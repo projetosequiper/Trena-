@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste da Trena Bosch — Equiper</title>
+<style>
+:root{--preto:#111;--cinza:#f2f2f2;--borda:#d8d8d8;--texto2:#666;--vermelho:#c8102e;--verde:#1a7f37}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff;color:var(--preto);line-height:1.4}
+main{max-width:560px;margin:0 auto;padding:0 16px 40px}
+header{max-width:560px;margin:0 auto;padding:18px 16px 12px}
+header h1{margin:0;font-size:20px;letter-spacing:.2px}
+header p{margin:2px 0 0;font-size:13px;color:var(--texto2)}
+.linha{height:3px;background:var(--vermelho)}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--preto);background:#fff;color:var(--preto);padding:14px 16px;min-height:50px;cursor:pointer;touch-action:manipulation}
+button.principal{background:var(--preto);color:#fff;width:100%;font-size:17px}
+button.acao{background:var(--vermelho);border-color:var(--vermelho);color:#fff;width:100%;font-size:17px}
+button.leve{border-color:var(--borda);font-weight:500;padding:10px 12px;min-height:42px;font-size:14px}
+button:disabled{opacity:.4;cursor:default}
+button:active:not(:disabled){transform:scale(.985)}
+.bloco{margin-top:16px}
+#status{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--cinza);font-size:14px;border-left:4px solid var(--borda)}
+#status.ok{border-left-color:var(--verde)}
+#status.erro{border-left-color:var(--vermelho)}
+#aviso{display:none;margin-top:16px;padding:12px;border:1px solid var(--vermelho);border-radius:10px;font-size:14px}
+.visor{margin-top:16px;border:1px solid var(--borda);border-radius:14px;padding:18px 16px;text-align:center}
+.visor small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--texto2)}
+#ultima{font-size:54px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+#ultimaMm{font-size:15px;color:var(--texto2);font-variant-numeric:tabular-nums}
+.visor.pisca{animation:pisca .5s ease-out}
+@keyframes pisca{from{background:#ffe9ec}to{background:#fff}}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:22px}
+.cab h2{margin:0;font-size:15px}
+.cab div{display:flex;gap:6px}
+ol#lista{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--borda);border-radius:12px;overflow:hidden}
+ol#lista li{display:flex;align-items:baseline;gap:10px;padding:11px 12px;border-top:1px solid var(--borda);font-variant-numeric:tabular-nums}
+ol#lista li:first-child{border-top:0}
+ol#lista li:nth-child(even){background:var(--cinza)}
+ol#lista .n{width:30px;color:var(--texto2);font-size:13px}
+ol#lista .v{font-weight:700;font-size:18px;flex:1}
+ol#lista .h{color:var(--texto2);font-size:12px}
+ol#lista .vazio{color:var(--texto2);font-size:14px;justify-content:center}
+details{margin-top:18px;border:1px solid var(--borda);border-radius:12px;padding:10px 12px;font-size:14px}
+details summary{font-weight:600;cursor:pointer}
+details ul{margin:8px 0 0;padding-left:18px}
+details li{margin:4px 0}
+#log{margin:8px 0;max-height:220px;overflow:auto;background:#111;color:#e6e6e6;border-radius:8px;padding:10px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+.nota{font-size:12px;color:var(--texto2);margin:6px 2px 0}
+footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:var(--texto2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Teste da Trena Bosch</h1>
+  <p>Equiper · conexão direta por Bluetooth (GLM 50-27 CG)</p>
+</header>
+<div class="linha"></div>
+
+<main>
+  <div id="aviso"></div>
+
+  <div class="bloco">
+    <button id="btnConectar" class="principal">Conectar trena</button>
+    <div id="status">Ligue a trena, ative o Bluetooth dela e toque em “Conectar trena”.</div>
+    <button id="btnReconectar" class="leve" style="display:none;margin-top:8px;width:100%">Reconectar na mesma trena</button>
+  </div>
+
+  <div class="visor" id="visor">
+    <small>Última medida</small>
+    <div id="ultima">—</div>
+    <div id="ultimaMm">aperte o botão de medir na trena</div>
+  </div>
+
+  <div class="bloco">
+    <button id="btnDisparar" class="acao" disabled>Medir pelo celular</button>
+    <p class="nota">Experimental: o 1º toque liga o laser, o 2º faz a medição.</p>
+  </div>
+
+  <div class="cab">
+    <h2>Medidas recebidas (<span id="qtd">0</span>)</h2>
+    <div>
+      <button id="btnCopiar" class="leve">Copiar</button>
+      <button id="btnLimpar" class="leve">Limpar</button>
+    </div>
+  </div>
+  <ol id="lista"><li class="vazio">Nenhuma medida ainda.</li></ol>
+
+  <details>
+    <summary>Antes de conectar</summary>
+    <ul>
+      <li>Ative o Bluetooth na trena (o símbolo aparece no visor).</li>
+      <li>Feche o app MeasureOn: a trena normalmente conversa com um app por vez.</li>
+      <li><b>Android:</b> abra esta página no Chrome, com Bluetooth e Localização ligados.</li>
+      <li><b>iPhone:</b> o Safari não tem Bluetooth para páginas. Abra este mesmo endereço no navegador gratuito <b>Bluefy</b>.</li>
+      <li>Se a trena não aparecer na lista, use “Mostrar todos os aparelhos”.</li>
+    </ul>
+    <button id="btnTodos" class="leve" style="margin-top:8px">Mostrar todos os aparelhos</button>
+  </details>
+
+  <details>
+    <summary>Registro técnico</summary>
+    <div id="log">(vazio)</div>
+    <button id="btnCopiarLog" class="leve">Copiar registro</button>
+    <p class="nota">Se algo não funcionar, copie este registro e mande para o Claude.</p>
+  </details>
+</main>
+
+<footer>v0.1 · teste de conexão · protocolo não oficial da Bosch</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // Protocolo "MT" das trenas Bosch (levantado pela comunidade, não oficial)
+  var SVC_GLM = '02a6c0d0-0451-4000-b000-fb3210111989';
+  var SVC_BOSCH = 0xfde8;
+  var CMD_SYNC = new Uint8Array([0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A]);   // faz a trena enviar cada medida
+  var CMD_DISPARO = new Uint8Array([0xC0, 0x56, 0x01, 0x00, 0x1E]);      // equivale ao botão de medir
+
+  var $ = function (id) { return document.getElementById(id); };
+  var device = null, txChar = null, ocupado = false;
+  var medidas = [], ultimaChave = '', linhasLog = [];
+
+  function log(msg) {
+    var t = new Date().toLocaleTimeString('pt-BR');
+    linhasLog.push(t + '  ' + msg);
+    if (linhasLog.length > 400) linhasLog.shift();
+    var el = $('log');
+    el.textContent = linhasLog.join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function hex(dv) {
+    var s = [];
+    for (var i = 0; i < dv.byteLength; i++) s.push(('0' + dv.getUint8(i).toString(16)).slice(-2));
+    return s.join(' ');
+  }
+
+  function status(txt, tipo) {
+    var el = $('status');
+    el.textContent = txt;
+    el.className = tipo || '';
+  }
+
+  function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function fmtM(m) { return m.toFixed(3).replace('.', ','); }
+
+  // Interpreta uma mensagem da trena. Devolve a distância em metros ou null.
+  function interpretar(dv) {
+    if (dv.byteLength < 11) return null;
+    if (dv.getUint8(0) !== 0xC0 || dv.getUint8(1) !== 0x55 || dv.getUint8(2) !== 0x10 || dv.getUint8(3) !== 0x06) return null;
+    var m = dv.getFloat32(7, true);
+    if (!isFinite(m) || m < 0.001 || m > 500) return null;
+    return m;
+  }
+  window.__interpretar = interpretar; // usado só para teste
+
+  function aoReceber(ev) {
+    var dv = ev.target.value;
+    log('← ' + hex(dv));
+    var m = interpretar(dv);
+    if (m === null) return;
+    var chave = dv.getUint8(5) + ':' + m;
+    if (chave === ultimaChave) return;      // mesma mensagem repetida
+    ultimaChave = chave;
+    registrar(m);
+  }
+
+  function registrar(m) {
+    medidas.push({ m: m, t: new Date() });
+    $('ultima').textContent = fmtM(m) + ' m';
+    $('ultimaMm').textContent = Math.round(m * 1000) + ' mm';
+    var v = $('visor');
+    v.classList.remove('pisca'); void v.offsetWidth; v.classList.add('pisca');
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+    desenharLista();
+  }
+
+  function desenharLista() {
+    var ol = $('lista');
+    $('qtd').textContent = medidas.length;
+    ol.textContent = '';
+    if (!medidas.length) {
+      var li0 = document.createElement('li');
+      li0.className = 'vazio';
+      li0.textContent = 'Nenhuma medida ainda.';
+      ol.appendChild(li0);
+      return;
+    }
+    for (var i = medidas.length - 1; i >= 0; i--) {
+      var li = document.createElement('li');
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = '#' + (i + 1);
+      var v = document.createElement('span'); v.className = 'v'; v.textContent = fmtM(medidas[i].m) + ' m';
+      var h = document.createElement('span'); h.className = 'h'; h.textContent = medidas[i].t.toLocaleTimeString('pt-BR');
+      li.appendChild(n); li.appendChild(v); li.appendChild(h);
+      ol.appendChild(li);
+    }
+  }
+
+  async function enviar(bytes) {
+    if (!txChar) throw new Error('Trena não conectada.');
+    var p = txChar.properties;
+    if (p.write && txChar.writeValueWithResponse) await txChar.writeValueWithResponse(bytes);
+    else if (p.writeWithoutResponse && txChar.writeValueWithoutResponse) await txChar.writeValueWithoutResponse(bytes);
+    else await txChar.writeValue(bytes);
+    log('→ ' + hex(new DataView(bytes.buffer)));
+  }
+
+  async function abrir() {
+    status('Conectando…');
+    var server = await device.gatt.connect();
+    txChar = null;
+    var assinadas = 0;
+    var servicos = [SVC_GLM, SVC_BOSCH];
+    for (var i = 0; i < servicos.length; i++) {
+      var svc;
+      try { svc = await server.getPrimaryService(servicos[i]); }
+      catch (e) { log('Serviço não encontrado: ' + (typeof servicos[i] === 'number' ? '0x' + servicos[i].toString(16) : servicos[i])); continue; }
+      log('Serviço encontrado: ' + svc.uuid);
+      var chars = await svc.getCharacteristics();
+      for (var j = 0; j < chars.length; j++) {
+        var c = chars[j], p = c.properties;
+        var avisa = p.notify || p.indicate;
+        var escreve = p.write || p.writeWithoutResponse;
+        log('  canal ' + c.uuid + ' [' + (p.read ? 'R ' : '') + (p.write ? 'W ' : '') + (p.writeWithoutResponse ? 'Wn ' : '') + (p.notify ? 'N ' : '') + (p.indicate ? 'I' : '') + ']');
+        if (avisa) {
+          try {
+            await c.startNotifications();
+            c.addEventListener('characteristicvaluechanged', aoReceber);
+            assinadas++;
+          } catch (e) { log('  não consegui assinar: ' + e.message); }
+        }
+        if (escreve) {
+          var atualAvisa = txChar && (txChar.properties.notify || txChar.properties.indicate);
+          if (!txChar || (avisa && !atualAvisa)) txChar = c;
+        }
+      }
+      if (txChar && assinadas) break;
+    }
+    if (!txChar || !assinadas) throw new Error('Conectei, mas não achei o canal de dados. Copie o registro técnico e mande para o Claude.');
+    await esperar(300);
+    await enviar(CMD_SYNC);
+    $('btnDisparar').disabled = false;
+    $('btnReconectar').style.display = 'none';
+    status('Conectada: ' + (device.name || 'trena') + '. Aperte o botão de medir na trena.', 'ok');
+  }
+
+  function aoDesconectar() {
+    txChar = null;
+    $('btnDisparar').disabled = true;
+    $('btnReconectar').style.display = '';
+    status('Trena desconectada (ela desliga sozinha depois de um tempo parada).', 'erro');
+    log('Desconectada.');
+  }
+
+  async function conectar(todos) {
+    if (ocupado) return;
+    if (!navigator.bluetooth) { semSuporte(); return; }
+    ocupado = true;
+    try {
+      status('Procurando a trena…');
+      var opcoes = todos
+        ? { acceptAllDevices: true, optionalServices: [SVC_GLM, SVC_BOSCH] }
+        : {
+            filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'GLM' }, { namePrefix: 'PLR' }, { services: [SVC_BOSCH] }, { services: [SVC_GLM] }],
+            optionalServices: [SVC_GLM, SVC_BOSCH]
+          };
+      device = await navigator.bluetooth.requestDevice(opcoes);
+      log('Aparelho escolhido: ' + (device.name || '(sem nome)'));
+      device.ongattserverdisconnected = aoDesconectar;
+      await abrir();
+    } catch (e) {
+      log('ERRO ' + e.name + ': ' + e.message);
+      if (e.name === 'NotFoundError') status('Nenhuma trena escolhida. Confira o Bluetooth da trena e tente de novo.');
+      else status('Não deu certo: ' + e.message, 'erro');
+    } finally { ocupado = false; }
+  }
+
+  async function reconectar() {
+    if (ocupado || !device) return;
+    ocupado = true;
+    try { await abrir(); }
+    catch (e) { log('ERRO ' + e.name + ': ' + e.message); status('Não consegui reconectar. Ligue a trena e toque em “Conectar trena”.', 'erro'); }
+    finally { ocupado = false; }
+  }
+
+  async function disparar() {
+    try { await enviar(CMD_DISPARO); }
+    catch (e) { log('ERRO ' + e.name + ': ' + e.message); status('Não consegui disparar: ' + e.message, 'erro'); }
+  }
+
+  function semSuporte() {
+    var a = $('aviso');
+    a.style.display = 'block';
+    a.textContent = 'Este navegador não tem Bluetooth para páginas. No Android, abra no Chrome. No iPhone, abra este mesmo endereço no navegador Bluefy (gratuito na App Store).';
+    status('Bluetooth indisponível neste navegador.', 'erro');
+    $('btnConectar').disabled = true;
+  }
+
+  function copiar(texto, botao) {
+    var ok = function () { var o = botao.textContent; botao.textContent = 'Copiado ✓'; setTimeout(function () { botao.textContent = o; }, 1500); };
+    var reserva = function () {
+      var ta = document.createElement('textarea');
+      ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, reserva);
+    else reserva();
+  }
+
+  $('btnConectar').addEventListener('click', function () { conectar(false); });
+  $('btnTodos').addEventListener('click', function () { conectar(true); });
+  $('btnReconectar').addEventListener('click', reconectar);
+  $('btnDisparar').addEventListener('click', disparar);
+  $('btnLimpar').addEventListener('click', function () { medidas = []; desenharLista(); });
+  $('btnCopiar').addEventListener('click', function () {
+    var linhas = medidas.map(function (x, i) { return (i + 1) + '\t' + fmtM(x.m); });
+    copiar(linhas.join('\n'), this);
+  });
+  $('btnCopiarLog').addEventListener('click', function () { copiar(linhasLog.join('\n'), this); });
+
+  if (!navigator.bluetooth) semSuporte();
+  log('Página carregada. Navegador: ' + navigator.userAgent);
+})();
+</script>
+</body>
+</html>
