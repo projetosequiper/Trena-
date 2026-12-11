@@ -24,32 +24,39 @@ button:disabled{opacity:.38}
 .linha{height:3px;background:var(--vermelho)}
 
 #area{flex:1;min-height:0;position:relative;margin:10px 10px 0;background:var(--card);border:1px solid var(--borda);border-radius:16px;overflow:hidden}
+#area.desenhando{border-color:var(--vermelho);box-shadow:0 0 0 1px var(--vermelho) inset}
 #tela{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #dica{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--texto2);font-size:16px;pointer-events:none}
 #dica b{color:var(--preto);font-size:18px;margin-bottom:6px}
 #dica small{font-size:13px;margin-top:8px;max-width:270px}
+#btnDesenhar{position:absolute;left:8px;top:8px;border:1px solid var(--borda);background:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#btnDesenhar.on{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
+#dicaDesenho{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.94);border:1px solid var(--vermelho);color:var(--vermelho);border-radius:10px;padding:7px 10px;font-size:13px;text-align:center;pointer-events:none}
 #toast{position:fixed;z-index:5;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 6px);background:rgba(17,17,17,.94);color:#fff;border-radius:12px;padding:11px 12px;font-size:14px;text-align:center;pointer-events:none}
 #alerta{margin:8px 10px 0;background:#fff;border:1px solid var(--vermelho);color:var(--vermelho);border-radius:12px;padding:8px 12px;font-size:13px;text-align:center}
 
 #painel{background:var(--card);margin:10px 10px 0;border:1px solid var(--borda);border-radius:16px 16px 0 0;border-bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 10px)}
-#alvo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-height:28px}
-#alvoNome{font-size:16px;font-weight:650}
-#alvoValor{font-size:16px;font-variant-numeric:tabular-nums;color:var(--texto2)}
+#alvo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-height:26px}
+#alvoNome{font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alvoValor{font-size:15px;font-variant-numeric:tabular-nums;color:var(--texto2);white-space:nowrap}
 #alvoValor.medida{color:var(--preto);font-weight:650}
-#acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-#acoes button,#linhaDigitar button,#btnAplicar{border:1px solid var(--borda);background:#fff;border-radius:10px;padding:10px 4px;font-size:14px;font-weight:600;min-height:44px}
-#btnMedir{background:var(--vermelho)!important;border-color:var(--vermelho)!important;color:#fff}
-#btnInclinada.sim{background:var(--preto);border-color:var(--preto);color:#fff}
-#btnAplicar{width:100%;margin-top:8px;background:var(--preto);border-color:var(--preto);color:#fff}
-#linhaDigitar{display:flex;gap:6px;margin-top:8px}
-#linhaDigitar input{flex:1;min-width:0;font:inherit;font-size:17px;padding:9px 12px;border:1px solid var(--borda);border-radius:10px;-webkit-user-select:text;user-select:text}
-#linhaDigitar button{padding:10px 14px}
+#filas{min-height:98px}
+.fila{display:grid;gap:6px;margin-top:7px}
+.fila button,#linhaDigitar button,#btnAplicar{border:1px solid var(--borda);background:#fff;border-radius:10px;padding:9px 3px;font-size:13.5px;font-weight:600;min-height:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila button.acao{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
+.fila button.sim{background:var(--preto);border-color:var(--preto);color:#fff}
+.fila button.campo{background:var(--fundo);font-weight:500}
+.fila button.campo.sim{background:#fff;border-color:var(--vermelho);color:var(--vermelho);font-weight:650}
+#btnAplicar{width:100%;margin-top:7px;background:var(--preto);border-color:var(--preto);color:#fff}
+#linhaDigitar{display:flex;gap:6px;margin-top:7px}
+#linhaDigitar input{flex:1;min-width:0;font:inherit;font-size:17px;padding:8px 12px;border:1px solid var(--borda);border-radius:10px;-webkit-user-select:text;user-select:text}
+#linhaDigitar button{padding:9px 13px}
 #btnOkDigitar{background:var(--preto)!important;border-color:var(--preto)!important;color:#fff}
-#resumo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:13px;color:var(--texto2);font-variant-numeric:tabular-nums}
+#resumo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:9px;font-size:13px;color:var(--texto2);font-variant-numeric:tabular-nums}
 #btnPe{border:1px solid var(--borda);background:var(--fundo);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--preto);white-space:nowrap}
 #btnPe.sel{border-color:var(--vermelho);color:var(--vermelho);background:#fff}
 #resumoTxt{flex:1 1 auto;text-align:right;white-space:nowrap}
-#geral{display:flex;justify-content:space-between;gap:6px;margin-top:8px;border-top:1px solid var(--borda);padding-top:6px}
+#geral{display:flex;justify-content:space-between;gap:6px;margin-top:7px;border-top:1px solid var(--borda);padding-top:5px}
 #geral button{border:0;background:transparent;font-size:14px;font-weight:600;padding:8px 6px;color:var(--preto)}
 
 #fundoFolha{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10}
@@ -86,27 +93,28 @@ button:disabled{opacity:.38}
     Faça o contorno num traço só, voltando ao ponto de partida.
     <small>As linhas ficam retas sozinhas. O que for inclinado, desenhe bem inclinado.</small>
   </div>
+  <button id="btnDesenhar" hidden>+ Desenhar</button>
+  <div id="dicaDesenho" hidden>Desenhe por cima: um quadrado no meio (traço fechado) ou uma parede interna (traço aberto).</div>
 </div>
 <div id="alerta" hidden></div>
 <div id="toast" hidden></div>
 
 <footer id="painel">
   <div id="alvo">
-    <div id="alvoNome">Nenhuma parede selecionada</div>
+    <div id="alvoNome">Desenhe o cômodo para começar</div>
     <div id="alvoValor"></div>
   </div>
-  <div id="acoes">
-    <button id="btnMedir">Medir</button>
-    <button id="btnDigitar">Digitar</button>
-    <button id="btnInclinada">Inclinada</button>
-    <button id="btnLimpar">Limpar</button>
+  <div id="filas">
+    <div id="acoes" class="fila"></div>
+    <div id="acoes2" class="fila"></div>
+    <div id="linhaDigitar" hidden>
+      <input id="txtDigitar" type="text" inputmode="decimal" autocomplete="off">
+      <button id="btnOkDigitar">OK</button>
+      <button id="btnTodasDigitar" hidden>Todas</button>
+      <button id="btnCancDigitar">✕</button>
+    </div>
   </div>
   <button id="btnAplicar" hidden></button>
-  <div id="linhaDigitar" hidden>
-    <input id="txtDigitar" type="text" inputmode="decimal" placeholder="Metros (ex.: 3,25)" autocomplete="off">
-    <button id="btnOkDigitar">OK</button>
-    <button id="btnCancDigitar">✕</button>
-  </div>
   <div id="resumo">
     <button id="btnPe">Pé-direito —</button>
     <div id="resumoTxt"></div>
@@ -120,7 +128,7 @@ button:disabled{opacity:.38}
 
 <div id="fundoFolha" hidden></div>
 <div id="folha" hidden>
-  <h2>Trena e ajustes <button id="btnFecharFolha">Fechar</button></h2>
+  <h2>Trena e ajuda <button id="btnFecharFolha">Fechar</button></h2>
   <div class="grupo">
     <h3>Trena Bosch</h3>
     <div id="statusConn">Trena desconectada.</div>
@@ -136,14 +144,18 @@ button:disabled{opacity:.38}
   </div>
   <div class="grupo">
     <h3>Como usar</h3>
-    <p>1. Desenhe o contorno do cômodo com o dedo.<br>2. Toque numa parede para selecionar (fica vermelha).<br>3. Aperte o botão da trena: a medida entra na parede e o app passa para a próxima.<br>4. Parede fora de esquadro: selecione e marque “Inclinada”.</p>
+    <p><b>Planta:</b> desenhe o contorno com o dedo, toque numa parede (fica vermelha) e aperte o botão da trena. A medida entra e o app passa para a próxima parede.</p>
+    <p><b>Desenhar por cima:</b> toque em “+ Desenhar” e faça um traço fechado (pilar, quadrado no meio) ou aberto (parede interna).</p>
+    <p><b>Porta e janela:</b> toque na parede no ponto onde ela fica e escolha “+ Porta” ou “+ Janela”. Depois meça a largura (“Larg.”) e a distância até o canto marcado em vermelho (“Canto”). “⇄ Canto” troca o canto de referência e “Inverter” muda o lado em que a porta abre.</p>
+    <p><b>Espessura:</b> selecione a parede, toque em “Espessura” e digite em centímetros. “Todas” aplica no contorno inteiro.</p>
+    <p><b>Fora de esquadro:</b> selecione a parede e marque “Inclinada”.</p>
   </div>
   <div class="grupo">
     <h3>Registro técnico</h3>
     <div id="log">(vazio)</div>
     <button id="btnCopiarLog">Copiar registro</button>
   </div>
-  <div class="ver">Equiper Medição v0.4 · protocolo não oficial da Bosch</div>
+  <div class="ver">Equiper Medição v0.5 · protocolo não oficial da Bosch</div>
 </div>
 
 <script>
@@ -153,14 +165,16 @@ button:disabled{opacity:.38}
 
   /* =====================================================================
      GEOMETRIA
-     Modelo: sala.pts = vértices (em metros, eixo y para baixo como na tela);
-     a parede i vai de pts[i] até pts[i+1]. Cada parede tem tipo 'h', 'v'
-     (reta, na horizontal/vertical) ou 'i' (inclinada, ângulo livre) e
-     med = medida real em metros (ou null).
+     sala.formas[f] = { pts, paredes, fechado }. A forma 0 é o contorno do
+     cômodo; as demais são desenhadas por cima (fechadas ou linhas abertas).
+     A parede i vai de pts[i] a pts[i+1]. Coordenadas em metros, eixo y para
+     baixo como na tela. Parede: { tipo:'h'|'v'|'i', med, esp, ab:[...] }.
      ===================================================================== */
   var TOL = 20; // graus de tolerância para considerar a parede reta
 
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function vec(a, b) { return { x: b.x - a.x, y: b.y - a.y }; }
+  function meio(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
   function rdp(p, eps) {
     if (p.length < 3) return p.slice();
@@ -201,29 +215,54 @@ button:disabled{opacity:.38}
     return s / 2;
   }
 
-  // Tira cantos que na verdade são linha reta e lados curtos demais (tremor da mão).
-  function limpar(p, diag) {
-    var minLado = Math.max(14, diag * 0.05), mudou = true, guarda = 0, i, n;
+  // Contorno fechado: tira cantos que são linha reta e lados curtos demais (tremor da mão).
+  function limpar(p, diag, minLado) {
+    var mudou = true, guarda = 0, i, n;
     while (mudou && guarda++ < 300) {
       mudou = false; n = p.length;
       if (n <= 3) break;
       for (i = 0; i < n; i++) {
         var a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n];
-        if (angEntre({ x: b.x - a.x, y: b.y - a.y }, { x: c.x - b.x, y: c.y - b.y }) < 16) { p.splice(i, 1); mudou = true; break; }
+        if (angEntre(vec(a, b), vec(b, c)) < 16) { p.splice(i, 1); mudou = true; break; }
       }
       if (mudou) continue;
       for (i = 0; i < n; i++) {
         var p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
         var l = dist(p1, p2);
         if (l >= minLado) continue;
-        var ang = angEntre({ x: p1.x - p0.x, y: p1.y - p0.y }, { x: p3.x - p2.x, y: p3.y - p2.y });
+        var ang = angEntre(vec(p0, p1), vec(p2, p3));
         if (ang > 30 && ang < 150) {          // canto arredondado: vira um canto só
           var q = inter(p0, p1, p2, p3);
           if (q && dist(q, p1) < diag * 0.25) { p[i] = q; p.splice((i + 1) % n, 1); mudou = true; break; }
         }
         if (l < Math.max(8, diag * 0.02)) {     // lado minúsculo: funde os dois pontos
-          p[i] = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }; p.splice((i + 1) % n, 1); mudou = true; break;
+          p[i] = meio(p1, p2); p.splice((i + 1) % n, 1); mudou = true; break;
         }
+      }
+    }
+    return p;
+  }
+
+  // Linha aberta: a mesma limpeza, sem dar a volta.
+  function limparAberto(p, diag, minLado) {
+    var mudou = true, guarda = 0, i, n;
+    while (mudou && guarda++ < 300 && p.length > 2) {
+      mudou = false; n = p.length;
+      for (i = 1; i < n - 1; i++) {
+        if (angEntre(vec(p[i - 1], p[i]), vec(p[i], p[i + 1])) < 16) { p.splice(i, 1); mudou = true; break; }
+      }
+      if (mudou) continue;
+      for (i = 0; i < n - 1; i++) {
+        if (dist(p[i], p[i + 1]) >= minLado) continue;
+        if (i === 0) p.splice(1, 1);
+        else if (i === n - 2) p.splice(n - 2, 1);
+        else {
+          var q = inter(p[i - 1], p[i], p[i + 1], p[i + 2]);
+          var ang = angEntre(vec(p[i - 1], p[i]), vec(p[i + 1], p[i + 2]));
+          p[i] = (q && ang > 30 && ang < 150 && dist(q, p[i]) < diag * 0.25) ? q : meio(p[i], p[i + 1]);
+          p.splice(i + 1, 1);
+        }
+        mudou = true; break;
       }
     }
     return p;
@@ -241,13 +280,29 @@ button:disabled{opacity:.38}
         if (tipoDe(p2.x - p1.x, p2.y - p1.y, TOL) !== 'i') continue;
         var ta = tipoDe(p1.x - p0.x, p1.y - p0.y, TOL), tb = tipoDe(p3.x - p2.x, p3.y - p2.y, TOL);
         if (ta === 'i' || tb === 'i' || ta === tb) continue;
-        if (dist(p1, p2) > diag * 0.13) continue;
+        if (dist(p1, p2) > Math.max(diag * 0.13, Math.min(34, diag * 0.2))) continue;
         var q = inter(p0, p1, p2, p3);
         if (!q) continue;
         p[i] = q; p.splice((i + 1) % n, 1); mudou = true; break;
       }
     }
     return p;
+  }
+
+  // Tipo de cada lado. Lado curto é onde a mão mais erra o ângulo: dente entre duas paredes
+  // paralelas é perpendicular a elas, e nos demais lados curtos a tolerância para "reto" é maior.
+  function classificar(p, fechado, diag) {
+    var n = p.length, nw = fechado ? n : n - 1, tipos = [], i;
+    for (i = 0; i < nw; i++) { var a = p[i], b = p[(i + 1) % n]; tipos.push(tipoDe(b.x - a.x, b.y - a.y, TOL)); }
+    for (i = 0; i < nw; i++) {
+      if (tipos[i] !== 'i') continue;
+      var c = p[i], d = p[(i + 1) % n], l = dist(c, d);
+      var ant = fechado ? tipos[(i - 1 + nw) % nw] : (i > 0 ? tipos[i - 1] : null);
+      var dep = fechado ? tipos[(i + 1) % nw] : (i < nw - 1 ? tipos[i + 1] : null);
+      if (l < diag * 0.2 && ant && ant !== 'i' && ant === dep) tipos[i] = ant === 'h' ? 'v' : 'h';
+      else if (l < diag * 0.12) tipos[i] = tipoDe(d.x - c.x, d.y - c.y, 32);
+    }
+    return tipos;
   }
 
   function resolverSistema(A, b) {
@@ -271,10 +326,11 @@ button:disabled{opacity:.38}
 
   // Ajusta os vértices para respeitar: paredes retas (h/v), medidas reais e, com peso fraco,
   // o tamanho e o ângulo atuais do que ainda não foi medido. Mínimos quadrados (Levenberg-Marquardt).
-  function ajustar(pts, paredes) {
-    var n = pts.length, i, j, k;
+  function ajustar(pts, paredes, fechado) {
+    var n = pts.length, nw = fechado ? n : n - 1, i, j, k;
+    if (n < 2) return { pts: pts.slice(), desvio: 0 };
     var L0 = [], U0 = [];
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < nw; i++) {
       var a0 = pts[i], b0 = pts[(i + 1) % n];
       var dx0 = b0.x - a0.x, dy0 = b0.y - a0.y, l0 = Math.hypot(dx0, dy0) || 1e-6;
       L0.push(l0); U0.push({ x: dx0 / l0, y: dy0 / l0 });
@@ -288,7 +344,7 @@ button:disabled{opacity:.38}
     function py(v, i) { return i === 0 ? y0 : v[2 * (i - 1) + 1]; }
     function res(v) {
       var r = [];
-      for (var i = 0; i < n; i++) {
+      for (var i = 0; i < nw; i++) {
         var i2 = (i + 1) % n;
         var dx = px(v, i2) - px(v, i), dy = py(v, i2) - py(v, i), l = Math.hypot(dx, dy);
         var w = paredes[i];
@@ -339,12 +395,13 @@ button:disabled{opacity:.38}
     }
     var novos = [{ x: x0, y: y0 }];
     for (i = 1; i < n; i++) novos.push({ x: x[2 * (i - 1)], y: x[2 * (i - 1) + 1] });
-    return { pts: novos, desvio: desvioDe(novos, paredes) };
+    return { pts: novos, desvio: desvioDe(novos, paredes, fechado) };
   }
 
   // Erro de fechamento (m): quanto sobra se as medidas reais forem colocadas exatamente
   // nas direções das paredes (retas no eixo; inclinadas no ângulo atual do desenho).
-  function desvioDe(pts, paredes) {
+  function desvioDe(pts, paredes, fechado) {
+    if (!fechado) return 0;
     var n = pts.length, sx = 0, sy = 0, alguma = false;
     for (var i = 0; i < n; i++) {
       var a = pts[i], b = pts[(i + 1) % n];
@@ -359,79 +416,126 @@ button:disabled{opacity:.38}
     return alguma ? Math.hypot(sx, sy) : 0;
   }
 
-  // Traço à mão livre (pixels) -> sala com paredes retas/inclinadas.
-  function processar(traco) {
-    if (!traco || traco.length < 6) return null;
-    var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity, i;
+  // Traço à mão livre (pixels) -> forma com lados retos/inclinados.
+  // Sem opt.inv é o contorno do cômodo (sempre fechado, escala provisória).
+  // Com opt.inv (função tela -> modelo) é um desenho por cima: fechado se o traço volta ao início, senão linha aberta.
+  function processar(traco, opt) {
+    opt = opt || {};
+    var primeira = !opt.inv;
+    if (!traco || traco.length < 4) return null;
+    var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity, i, n;
     for (i = 0; i < traco.length; i++) {
       minx = Math.min(minx, traco[i].x); maxx = Math.max(maxx, traco[i].x);
       miny = Math.min(miny, traco[i].y); maxy = Math.max(maxy, traco[i].y);
     }
     var w = maxx - minx, h = maxy - miny, diag = Math.hypot(w, h);
-    if (diag < 70) return null;
-    var eps = Math.max(7, diag * 0.028);
+    if (diag < (primeira ? 70 : 26)) return null;
+    var eps = Math.max(primeira ? 7 : 5, diag * 0.028);
+    var minLado = Math.max(primeira ? 14 : 10, diag * 0.05);
     var p = rdp(traco, eps).map(function (q) { return { x: q.x, y: q.y }; });
     var a = p[0], b = p[p.length - 1];
-    if (p.length > 3 && dist(a, b) < Math.max(eps * 3, diag * 0.15)) { p.pop(); p[0] = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
-    p = limpar(p, diag); p = tirarChanfros(p, diag); p = limpar(p, diag);
-    if (p.length < 3) return null;
+    var perto = dist(a, b) < Math.max(eps * 3, diag * (primeira ? 0.15 : 0.22));
+    var fechado = primeira ? true : (perto && p.length >= 4);
+    var mudou, guarda;
 
-    // paredes seguidas com a mesma direção viram uma só
-    var mudou = true, guarda = 0;
-    while (mudou && guarda++ < 100 && p.length > 3) {
-      mudou = false;
-      var n = p.length;
-      for (i = 0; i < n; i++) {
-        var pa = p[(i - 1 + n) % n], pb = p[i], pc = p[(i + 1) % n];
-        var t1 = tipoDe(pb.x - pa.x, pb.y - pa.y, TOL), t2 = tipoDe(pc.x - pb.x, pc.y - pb.y, TOL);
-        if (t1 !== 'i' && t1 === t2) { p.splice(i, 1); mudou = true; break; }
+    if (fechado) {
+      if (p.length > 3 && perto) { p.pop(); p[0] = meio(a, b); }
+      p = limpar(p, diag, minLado); p = tirarChanfros(p, diag); p = limpar(p, diag, minLado);
+      if (p.length < 3) return null;
+      mudou = true; guarda = 0;       // paredes seguidas com a mesma direção viram uma só
+      while (mudou && guarda++ < 100 && p.length > 3) {
+        mudou = false; n = p.length;
+        for (i = 0; i < n; i++) {
+          var pa = p[(i - 1 + n) % n], pb = p[i], pc = p[(i + 1) % n];
+          var t1 = tipoDe(pb.x - pa.x, pb.y - pa.y, TOL), t2 = tipoDe(pc.x - pb.x, pc.y - pb.y, TOL);
+          if (t1 !== 'i' && t1 === t2) { p.splice(i, 1); mudou = true; break; }
+        }
       }
+      if (p.length < 3) return null;
+      if (Math.abs(areaAssinada(p)) < diag * diag * 0.02) return null;
+      // o lado 1 é o que contém o ponto onde o traço começou
+      var ini = traco[0], melhor = 0, dmin = Infinity;
+      for (i = 0; i < p.length; i++) {
+        var s1 = p[i], s2 = p[(i + 1) % p.length];
+        var ex = s2.x - s1.x, ey = s2.y - s1.y, e2 = ex * ex + ey * ey;
+        var tt = e2 ? ((ini.x - s1.x) * ex + (ini.y - s1.y) * ey) / e2 : 0;
+        tt = Math.max(0, Math.min(1, tt));
+        var dd = Math.hypot(ini.x - (s1.x + tt * ex), ini.y - (s1.y + tt * ey));
+        if (dd < dmin) { dmin = dd; melhor = i; }
+      }
+      p = p.slice(melhor).concat(p.slice(0, melhor));
+    } else {
+      p = limparAberto(p, diag, minLado);
+      mudou = true; guarda = 0;
+      while (mudou && guarda++ < 100 && p.length > 2) {
+        mudou = false;
+        for (i = 1; i < p.length - 1; i++) {
+          var u1 = tipoDe(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y, TOL), u2 = tipoDe(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y, TOL);
+          if (u1 !== 'i' && u1 === u2) { p.splice(i, 1); mudou = true; break; }
+        }
+      }
+      if (p.length < 2) return null;
     }
-    if (p.length < 3) return null;
-    if (Math.abs(areaAssinada(p)) < diag * diag * 0.02) return null;
 
-    // a parede 1 é a que contém o ponto onde o traço começou
-    var ini = traco[0], melhor = 0, dmin = Infinity;
-    for (i = 0; i < p.length; i++) {
-      var s1 = p[i], s2 = p[(i + 1) % p.length];
-      var ex = s2.x - s1.x, ey = s2.y - s1.y, e2 = ex * ex + ey * ey;
-      var tt = e2 ? ((ini.x - s1.x) * ex + (ini.y - s1.y) * ey) / e2 : 0;
-      tt = Math.max(0, Math.min(1, tt));
-      var dd = Math.hypot(ini.x - (s1.x + tt * ex), ini.y - (s1.y + tt * ey));
-      if (dd < dmin) { dmin = dd; melhor = i; }
-    }
-    p = p.slice(melhor).concat(p.slice(0, melhor));
-
-    var k = 5 / Math.max(w, h), cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
-    var pts = p.map(function (q) { return { x: (q.x - cx) * k, y: (q.y - cy) * k }; });
-    var paredes = [], np = pts.length;
-    for (i = 0; i < np; i++) {
-      var u = pts[i], v = pts[(i + 1) % np];
-      paredes.push({ tipo: tipoDe(v.x - u.x, v.y - u.y, TOL), med: null });
-    }
-    // lado curto é onde a mão mais erra o ângulo: dente entre duas paredes paralelas é perpendicular a elas,
-    // e nos demais lados curtos a tolerância para "reto" é maior
-    for (i = 0; i < np; i++) {
-      if (paredes[i].tipo !== 'i') continue;
-      var lpx = dist(p[i], p[(i + 1) % np]);
-      var ant = paredes[(i - 1 + np) % np].tipo, dep = paredes[(i + 1) % np].tipo;
-      if (lpx < diag * 0.2 && ant !== 'i' && ant === dep) paredes[i].tipo = ant === 'h' ? 'v' : 'h';
-      else if (lpx < diag * 0.12) paredes[i].tipo = tipoDe(p[(i + 1) % np].x - p[i].x, p[(i + 1) % np].y - p[i].y, 32);
-    }
-    var r = ajustar(pts, paredes);
-    return { pts: r.pts, paredes: paredes, pe: null, temEscala: false };
+    var tipos = classificar(p, fechado, diag);
+    var pts;
+    if (primeira) {
+      var k = 5 / Math.max(w, h), cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+      pts = p.map(function (q) { return { x: (q.x - cx) * k, y: (q.y - cy) * k }; });
+    } else pts = p.map(opt.inv);
+    var paredes = tipos.map(function (t) { return { tipo: t, med: null, esp: 0, ab: [] }; });
+    var r = ajustar(pts, paredes, fechado);
+    return { pts: r.pts, paredes: paredes, fechado: fechado };
   }
 
   /* =====================================================================
      ESTADO
      ===================================================================== */
   var CHAVE = 'equiper-medicao-v1';
+  var PADRAO = { porta: 0.80, janela: 1.20 };
   var sala = null, sel = null, historico = [], pendente = null, desvio = 0;
-  var traco = null, vista = { esc: 1, ox: 0, oy: 0 }, digitando = false;
+  var traco = null, vista = { esc: 1, ox: 0, oy: 0 }, digitando = null, modoDesenho = false;
   var timerToast = null;
 
   function fmt3(m) { return m.toFixed(3).replace('.', ','); }
   function fmt2(m) { return m.toFixed(2).replace('.', ','); }
+  function fmtCm(m) { var c = Math.round(m * 1000) / 10; return String(c).replace('.', ',') + ' cm'; }
+
+  function nParedes(F) { return F.fechado ? F.pts.length : F.pts.length - 1; }
+  function pA(F, i) { return F.pts[i]; }
+  function pB(F, i) { return F.pts[(i + 1) % F.pts.length]; }
+  function comp(F, i) { return dist(pA(F, i), pB(F, i)); }
+  function centroDe(pts) { var x = 0, y = 0; for (var i = 0; i < pts.length; i++) { x += pts[i].x; y += pts[i].y; } return { x: x / pts.length, y: y / pts.length }; }
+  function caixaDe(pts) {
+    var c = { minx: Infinity, miny: Infinity, maxx: -Infinity, maxy: -Infinity };
+    for (var i = 0; i < pts.length; i++) {
+      c.minx = Math.min(c.minx, pts[i].x); c.maxx = Math.max(c.maxx, pts[i].x);
+      c.miny = Math.min(c.miny, pts[i].y); c.maxy = Math.max(c.maxy, pts[i].y);
+    }
+    c.w = Math.max(c.maxx - c.minx, 1e-9); c.h = Math.max(c.maxy - c.miny, 1e-9);
+    return c;
+  }
+  function nomeParede(f, i) { return f === 0 ? 'Parede ' + (i + 1) : 'Forma ' + (f + 1) + ' · lado ' + (i + 1); }
+
+  function atualizarDesvio() {
+    desvio = 0;
+    if (!sala) return;
+    sala.formas.forEach(function (F) { desvio = Math.max(desvio, desvioDe(F.pts, F.paredes, F.fechado)); });
+  }
+
+  function normalizar(s) {            // aceita plantas salvas por versões anteriores
+    if (!s) return null;
+    if (!s.formas && s.pts && s.paredes) s = { formas: [{ pts: s.pts, paredes: s.paredes, fechado: true }], pe: s.pe == null ? null : s.pe, temEscala: !!s.temEscala };
+    if (!s.formas || !s.formas.length) return null;
+    for (var f = 0; f < s.formas.length; f++) {
+      var F = s.formas[f];
+      if (F.fechado === undefined) F.fechado = true;
+      if (!F.pts || !F.paredes || F.paredes.length !== nParedes(F) || F.pts.length < 2) return null;
+      F.paredes.forEach(function (w) { if (!w.ab) w.ab = []; if (!w.esp) w.esp = 0; if (w.med === undefined) w.med = null; });
+    }
+    if (s.pe === undefined) s.pe = null;
+    return s;
+  }
 
   function guardarHistorico() {
     historico.push(JSON.stringify({ sala: sala, sel: sel }));
@@ -446,14 +550,19 @@ button:disabled{opacity:.38}
       if (!s) return;
       var o = JSON.parse(s);
       if (o && o.nome) $('nome').value = o.nome;
-      if (o && o.sala && o.sala.pts && o.sala.paredes && o.sala.pts.length >= 3 && o.sala.pts.length === o.sala.paredes.length) {
-        sala = o.sala; sel = o.sel || null; desvio = desvioDe(sala.pts, sala.paredes);
-      }
+      var n = normalizar(o && o.sala);
+      if (n) { sala = n; sel = selValida(o.sel); atualizarDesvio(); }
     } catch (e) {}
   }
-
-  function comp(i) { return dist(sala.pts[i], sala.pts[(i + 1) % sala.pts.length]); }
-  function recalcular() { var r = ajustar(sala.pts, sala.paredes); sala.pts = r.pts; desvio = r.desvio; }
+  function selValida(s) {
+    if (!s || !sala) return null;
+    if (s.t === 'pe') return s;
+    if (s.f === undefined) s.f = 0;
+    var F = sala.formas[s.f];
+    if (!F || s.i === undefined || s.i >= nParedes(F)) return null;
+    if (s.t === 'ab' && !F.paredes[s.i].ab[s.k]) return null;
+    return s;
+  }
 
   function toast(msg, ms) {
     var t = $('toast');
@@ -462,27 +571,98 @@ button:disabled{opacity:.38}
     timerToast = setTimeout(function () { t.hidden = true; }, ms || 3500);
   }
 
+  // Linha aberta: ponta que termina perto de uma parede de outra forma encosta nela.
+  function grudarPontas(g, limite) {
+    var G = sala.formas[g];
+    if (G.fechado || G.pts.length < 2) return;
+    var n = G.pts.length;
+    [[0, 1, 0], [n - 1, n - 2, n - 2]].forEach(function (c) {
+      var e = G.pts[c[0]], outro = G.pts[c[1]];
+      if (G.paredes[c[2]].med != null) return;
+      var melhor = null, dm = limite;
+      sala.formas.forEach(function (H, h) {
+        if (h === g) return;
+        for (var i = 0; i < nParedes(H); i++) {
+          var a = pA(H, i), b = pB(H, i);
+          var q = inter(e, outro, a, b);
+          if (!q) continue;
+          var ex = b.x - a.x, ey = b.y - a.y, e2 = ex * ex + ey * ey;
+          var t = e2 ? ((q.x - a.x) * ex + (q.y - a.y) * ey) / e2 : -1;
+          if (t < -0.02 || t > 1.02) continue;
+          if ((q.x - outro.x) * (e.x - outro.x) + (q.y - outro.y) * (e.y - outro.y) <= 0) continue;
+          var d = dist(q, e);
+          if (d < dm) { dm = d; melhor = q; }
+        }
+      });
+      if (melhor) G.pts[c[0]] = melhor;
+    });
+  }
+
+  // Recalcula uma forma depois de mudar medida/tipo. Se for o contorno, as outras formas
+  // acompanham a mesma posição relativa; uma forma fechada interna cresce em torno do próprio centro.
+  function resolverForma(f) {
+    var F = sala.formas[f];
+    var antes = f === 0 ? caixaDe(F.pts) : null, c0 = centroDe(F.pts);
+    var r = ajustar(F.pts, F.paredes, F.fechado);
+    F.pts = r.pts;
+    if (f === 0) {
+      var depois = caixaDe(F.pts);
+      for (var g = 1; g < sala.formas.length; g++) {
+        var G = sala.formas[g], c = centroDe(G.pts);
+        var nx = depois.minx + (c.x - antes.minx) / antes.w * depois.w, ny = depois.miny + (c.y - antes.miny) / antes.h * depois.h;
+        var dx = nx - c.x, dy = ny - c.y;
+        G.pts = G.pts.map(function (p) { return { x: p.x + dx, y: p.y + dy }; });
+        if (!G.fechado) grudarPontas(g, 0.08 * Math.max(depois.w, depois.h));
+      }
+    } else if (F.fechado) {
+      var c1 = centroDe(F.pts), ddx = c0.x - c1.x, ddy = c0.y - c1.y;
+      F.pts = F.pts.map(function (p) { return { x: p.x + ddx, y: p.y + ddy }; });
+    }
+    atualizarDesvio();
+  }
+
+  // Posição e largura (m) de uma porta/janela ao longo da parede.
+  function abGeo(F, i, k) {
+    var ab = F.paredes[i].ab[k], L = comp(F, i);
+    var w = sala.temEscala ? (ab.larg != null ? ab.larg : PADRAO[ab.tipo]) : L * (ab.tipo === 'porta' ? 0.25 : 0.35);
+    if (w > L * 0.95) w = L * 0.95;
+    var s;
+    if (ab.dist != null && sala.temEscala) s = ab.ref === 'a' ? ab.dist : L - ab.dist - w;
+    else s = ab.frac * L - w / 2;
+    s = Math.max(0, Math.min(L - w, s));
+    return { s: s, w: w, L: L };
+  }
+
   function aplicarMedida(m) {
     if (!sala || !sel) return false;
     guardarHistorico();
     if (sel.t === 'pe') {
       sala.pe = m; sel = null;
       toast('Pé-direito: ' + fmt3(m) + ' m');
+    } else if (sel.t === 'ab') {
+      var ab = sala.formas[sel.f].paredes[sel.i].ab[sel.k], rot = ab.tipo === 'porta' ? 'Porta' : 'Janela';
+      if (sel.campo === 'dist') { ab.dist = m; toast(rot + ': ' + fmt3(m) + ' m do canto.'); }
+      else {
+        ab.larg = m;
+        if (ab.dist == null) { sel.campo = 'dist'; toast(rot + ' com ' + fmt3(m) + ' m de largura. Agora meça do canto marcado até ela.', 4200); }
+        else toast(rot + ': largura ' + fmt3(m) + ' m.');
+      }
     } else {
-      var i = sel.i, n = sala.paredes.length;
+      var f = sel.f, i = sel.i, F = sala.formas[f], n = nParedes(F);
       if (!sala.temEscala) {
-        var k = m / comp(i);
-        sala.pts = sala.pts.map(function (p) { return { x: p.x * k, y: p.y * k }; });
+        var k = m / comp(F, i);
+        sala.formas.forEach(function (G) { G.pts = G.pts.map(function (p) { return { x: p.x * k, y: p.y * k }; }); });
         sala.temEscala = true;
       }
-      sala.paredes[i].med = m;
-      recalcular();
+      F.paredes[i].med = m;
+      resolverForma(f);
       var prox = null;
-      for (var d = 1; d < n; d++) { var j = (i + d) % n; if (sala.paredes[j].med == null) { prox = j; break; } }
-      sel = prox !== null ? { t: 'parede', i: prox } : (sala.pe == null ? { t: 'pe' } : null);
-      toast('Parede ' + (i + 1) + ': ' + fmt3(m) + ' m' + (prox !== null ? '  →  agora a parede ' + (prox + 1) : (sel ? '  →  agora o pé-direito' : '  ·  tudo medido')), 2600);
+      for (var d = 1; d < n; d++) { var j = (i + d) % n; if (F.paredes[j].med == null) { prox = j; break; } }
+      if (prox !== null) sel = { t: 'parede', f: f, i: prox };
+      else sel = (f === 0 && sala.pe == null) ? { t: 'pe' } : null;
+      toast(nomeParede(f, i) + ': ' + fmt3(m) + ' m' + (prox !== null ? '  →  agora ' + (f === 0 ? 'a parede ' : 'o lado ') + (prox + 1) : (sel ? '  →  agora o pé-direito' : '  ·  tudo medido')), 2600);
     }
-    pendente = null; digitando = false;
+    pendente = null; digitando = null;
     salvar(); render();
     return true;
   }
@@ -504,6 +684,151 @@ button:disabled{opacity:.38}
     return e;
   }
   function T(p) { return { x: p.x * vista.esc + vista.ox, y: p.y * vista.esc + vista.oy }; }
+  function pontos(lista) { var s = ''; for (var i = 0; i < lista.length; i++) s += lista[i].x.toFixed(1) + ',' + lista[i].y.toFixed(1) + ' '; return s; }
+
+  // Geometria de uma parede na tela: pontas, direção, normal para fora e faixa da espessura.
+  function paredeTela(F, i) {
+    var a = T(pA(F, i)), b = T(pB(F, i));
+    var dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+    var fora = !F.fechado || areaAssinada(F.pts) > 0;
+    var nx = (fora ? dy : -dy) / l, ny = (fora ? -dx : dx) / l;
+    var off = (F.paredes[i].esp || 0) * vista.esc;
+    return { a: a, b: b, ux: dx / l, uy: dy / l, nx: nx, ny: ny, l: l, off: off, b0: F.fechado ? 0 : -off / 2, b1: F.fechado ? off : off / 2 };
+  }
+
+  // Geometria de uma porta/janela na tela.
+  function abTela(F, i, k) {
+    var g = abGeo(F, i, k), w = paredeTela(F, i);
+    var s = g.s * vista.esc, lw = g.w * vista.esc;
+    var A = { x: w.a.x + w.ux * s, y: w.a.y + w.uy * s }, B = { x: w.a.x + w.ux * (s + lw), y: w.a.y + w.uy * (s + lw) };
+    var s0 = w.off > 0 ? w.b0 : -3.5, s1 = w.off > 0 ? w.b1 : 3.5;
+    return { A: A, B: B, w: w, lw: lw, s0: s0, s1: s1, g: g };
+  }
+  function desl(p, w, d) { return { x: p.x + w.nx * d, y: p.y + w.ny * d }; }
+
+  function desenharAbertura(tela, F, f, i, k) {
+    var ab = F.paredes[i].ab[k], t = abTela(F, i, k), w = t.w;
+    var selec = sel && sel.t === 'ab' && sel.f === f && sel.i === i && sel.k === k;
+    var cor = selec ? '#c8102e' : '#111';
+    var e0 = t.s0 - (w.off > 0 ? 2.5 : 0.8), e1 = t.s1 + (w.off > 0 ? 1.2 : 0.8);
+    tela.appendChild(el('polygon', { points: pontos([desl(t.A, w, e0), desl(t.B, w, e0), desl(t.B, w, e1), desl(t.A, w, e1)]), fill: '#fff', stroke: 'none' }));
+    function linha(p, q, larg) { tela.appendChild(el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: cor, 'stroke-width': larg || 1.4, 'stroke-linecap': 'round' })); }
+    linha(desl(t.A, w, t.s0), desl(t.A, w, t.s1), 1.8);
+    linha(desl(t.B, w, t.s0), desl(t.B, w, t.s1), 1.8);
+    var rot, lx, ly;
+    if (ab.tipo === 'janela') {
+      [t.s0, (t.s0 + t.s1) / 2, t.s1].forEach(function (d) { linha(desl(t.A, w, d), desl(t.B, w, d), 1.3); });
+      var c = meio(t.A, t.B); lx = c.x + w.nx * (t.s0 - 13); ly = c.y + w.ny * (t.s0 - 13);
+      rot = 'J';
+    } else {
+      var naB = (ab.giro || 0) & 1, praFora = (ab.giro || 0) & 2;
+      var H = desl(naB ? t.B : t.A, w, praFora ? t.s1 : t.s0), O = desl(naB ? t.A : t.B, w, praFora ? t.s1 : t.s0);
+      var sinal = praFora ? 1 : -1;
+      var E = { x: H.x + w.nx * sinal * t.lw, y: H.y + w.ny * sinal * t.lw };
+      linha(H, E, 2);
+      var arco = [];
+      for (var q = 0; q <= 12; q++) { var th = q / 12 * Math.PI / 2; arco.push({ x: H.x + Math.cos(th) * (E.x - H.x) + Math.sin(th) * (O.x - H.x), y: H.y + Math.cos(th) * (E.y - H.y) + Math.sin(th) * (O.y - H.y) }); }
+      tela.appendChild(el('polyline', { points: pontos(arco), fill: 'none', stroke: cor, 'stroke-width': 1, 'stroke-dasharray': '3 2.5' }));
+      lx = H.x + 0.42 * (E.x - H.x) + 0.42 * (O.x - H.x); ly = H.y + 0.42 * (E.y - H.y) + 0.42 * (O.y - H.y);
+      rot = 'P';
+    }
+    var medida = ab.larg != null;
+    tela.appendChild(el('text', {
+      x: lx, y: ly, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 10.5, 'font-weight': medida ? 700 : 500,
+      fill: selec ? '#c8102e' : (medida ? '#111' : '#8e8e93'), stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke'
+    }, rot + ' ' + (medida ? fmt2(ab.larg) : '?')));
+
+    if (selec && sel.campo === 'dist') {      // mostra de qual canto a distância é medida
+      var canto = ab.ref === 'a' ? w.a : w.b, borda = ab.ref === 'a' ? t.A : t.B;
+      var c1 = desl(canto, w, t.s0 - 9), c2 = desl(borda, w, t.s0 - 9);
+      tela.appendChild(el('line', { x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y, stroke: '#c8102e', 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }));
+      tela.appendChild(el('circle', { cx: canto.x, cy: canto.y, r: 7, fill: '#c8102e', stroke: '#fff', 'stroke-width': 2 }));
+    }
+  }
+
+  // Fração ao longo da parede onde cabe algo de meia-largura `meia` (px) sem cair sobre porta/janela.
+  function vaga(F, i, w, meia) {
+    var ab = F.paredes[i].ab;
+    if (!ab.length) return 0.5;
+    var ocup = [], k, c, cand = [0.5, 0.32, 0.68, 0.2, 0.8, 0.1, 0.9];
+    for (k = 0; k < ab.length; k++) { var g = abGeo(F, i, k); ocup.push([g.s * vista.esc - 6, (g.s + g.w) * vista.esc + 6]); }
+    for (c = 0; c < cand.length; c++) {
+      var x = cand[c] * w.l, livre = x - meia >= 2 && x + meia <= w.l - 2;
+      for (k = 0; livre && k < ocup.length; k++) if (!(x + meia < ocup[k][0] || x - meia > ocup[k][1])) livre = false;
+      if (livre) return cand[c];
+    }
+    return 0.5;
+  }
+
+  function desenharForma(tela, F, f) {
+    var n = F.pts.length, nw = nParedes(F), i;
+    var P = F.pts.map(T), W = [];
+    for (i = 0; i < nw; i++) W.push(paredeTela(F, i));
+
+    // espessura
+    if (F.fechado) {
+      var O = [], maxOff = 0;
+      for (i = 0; i < nw; i++) maxOff = Math.max(maxOff, W[i].off);
+      if (maxOff > 0) {
+        for (i = 0; i < n; i++) {
+          var wa = W[(i - 1 + nw) % nw], wb = W[i];
+          var q = inter(desl(wa.a, wa, wa.off), desl(wa.b, wa, wa.off), desl(wb.a, wb, wb.off), desl(wb.b, wb, wb.off));
+          if (!q || dist(q, P[i]) > 4 * maxOff + 2) q = desl(P[i], wb, wb.off);
+          O.push(q);
+        }
+        for (i = 0; i < nw; i++) {
+          if (W[i].off <= 0) continue;
+          tela.appendChild(el('polygon', { points: pontos([P[i], P[(i + 1) % n], O[(i + 1) % n], O[i]]), fill: '#d6d6dc', stroke: '#111', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
+        }
+      }
+    } else {
+      for (i = 0; i < nw; i++) {
+        if (W[i].off <= 0) continue;
+        var w0 = W[i];
+        tela.appendChild(el('polygon', { points: pontos([desl(w0.a, w0, w0.b0), desl(w0.b, w0, w0.b0), desl(w0.b, w0, w0.b1), desl(w0.a, w0, w0.b1)]), fill: '#d6d6dc', stroke: '#111', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
+      }
+    }
+
+    var ordem = [];
+    for (i = 0; i < nw; i++) if (!(sel && sel.t === 'parede' && sel.f === f && sel.i === i)) ordem.push(i);
+    if (sel && sel.t === 'parede' && sel.f === f && sel.i < nw) ordem.push(sel.i);
+
+    ordem.forEach(function (i) {
+      var w = W[i], par = F.paredes[i];
+      var selec = sel && sel.t === 'parede' && sel.f === f && sel.i === i;
+      var cor = selec ? '#c8102e' : (par.med != null ? '#111' : '#8e8e93');
+      var grossa = !F.fechado && w.off > 0 ? 1.5 : (selec ? 6 : 4);
+      if (!F.fechado && w.off > 0 && selec) grossa = 3;
+      tela.appendChild(el('line', { x1: w.a.x, y1: w.a.y, x2: w.b.x, y2: w.b.y, stroke: cor, 'stroke-width': grossa, 'stroke-linecap': 'round' }));
+      if (f === 0) {      // número da parede, do lado de dentro
+        var tb = vaga(F, i, w, 12);
+        var bx = w.a.x + (w.b.x - w.a.x) * tb - w.nx * 15, by = w.a.y + (w.b.y - w.a.y) * tb - w.ny * 15;
+        tela.appendChild(el('circle', { cx: bx, cy: by, r: 9.5, fill: '#fff', stroke: cor, 'stroke-width': 1.2 }));
+        tela.appendChild(el('text', { x: bx, y: by + 3.6, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: cor }, String(i + 1)));
+      }
+
+      var txt = null;      // cota, do lado de fora
+      if (par.med != null) txt = '✓ ' + fmt3(par.med);
+      else if (sala.temEscala) txt = '≈ ' + fmt2(comp(F, i));
+      if (par.tipo === 'i') txt = (txt ? txt + ' ' : '') + '∠';
+      if (f > 0 && F.fechado && w.l < 64 && !selec) txt = null;   // forma pequena: cota só no lado selecionado
+      if (txt) {
+        var afast = (f === 0 ? 20 : 13) + w.b1, tc = vaga(F, i, w, 30);
+        var tx = w.a.x + (w.b.x - w.a.x) * tc + w.nx * afast, ty = w.a.y + (w.b.y - w.a.y) * tc + w.ny * afast;
+        var ang = Math.atan2(w.uy, w.ux) * 180 / Math.PI;
+        if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
+        if (ang > 89) ang -= 180;   // vertical sempre lida de baixo para cima
+        tela.appendChild(el('text', {
+          x: tx, y: ty, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': f === 0 ? 13.5 : 11.5,
+          'font-weight': par.med != null ? 700 : 500, fill: cor, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke',
+          transform: 'rotate(' + ang.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')'
+        }, txt));
+      }
+    });
+
+    for (i = 0; i < nw; i++) for (var k = 0; k < F.paredes[i].ab.length; k++) desenharAbertura(tela, F, f, i, k);
+    for (i = 0; i < n; i++) tela.appendChild(el('circle', { cx: P[i].x, cy: P[i].y, r: f === 0 ? 4.5 : 3.5, fill: '#fff', stroke: '#111', 'stroke-width': 2 }));
+  }
 
   function render() {
     var al = $('alerta');
@@ -517,102 +842,103 @@ button:disabled{opacity:.38}
     tela.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     while (tela.firstChild) tela.removeChild(tela.firstChild);
     $('dica').hidden = !!sala || !!traco;
-
-    if (traco && traco.length > 1) {
-      var s = '';
-      for (var q = 0; q < traco.length; q++) s += traco[q].x.toFixed(1) + ',' + traco[q].y.toFixed(1) + ' ';
-      tela.appendChild(el('polyline', { points: s, fill: 'none', stroke: '#111', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .75 }));
-    }
+    var bd = $('btnDesenhar');
+    bd.hidden = !sala;
+    bd.className = modoDesenho ? 'on' : '';
+    bd.textContent = modoDesenho ? 'Cancelar desenho' : '+ Desenhar';
+    $('dicaDesenho').hidden = !(sala && modoDesenho && !traco);
+    $('area').className = sala && modoDesenho ? 'desenhando' : '';
 
     if (sala) {
-      var n = sala.pts.length, i;
-      var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
-      for (i = 0; i < n; i++) {
-        minx = Math.min(minx, sala.pts[i].x); maxx = Math.max(maxx, sala.pts[i].x);
-        miny = Math.min(miny, sala.pts[i].y); maxy = Math.max(maxy, sala.pts[i].y);
-      }
-      var bw = Math.max(maxx - minx, 1e-6), bh = Math.max(maxy - miny, 1e-6), pad = 62;
-      vista.esc = Math.min((W - 2 * pad) / bw, (H - 2 * pad) / bh);
-      vista.ox = W / 2 - (minx + bw / 2) * vista.esc;
-      vista.oy = H / 2 - (miny + bh / 2) * vista.esc;
-
-      var P = sala.pts.map(T), pol = '';
-      for (i = 0; i < n; i++) pol += P[i].x.toFixed(1) + ',' + P[i].y.toFixed(1) + ' ';
-      tela.appendChild(el('polygon', { points: pol, fill: '#f6f6f8', stroke: 'none' }));
-
-      var horario = areaAssinada(sala.pts) > 0;
-      var ordem = [];
-      for (i = 0; i < n; i++) if (!(sel && sel.t === 'parede' && sel.i === i)) ordem.push(i);
-      if (sel && sel.t === 'parede' && sel.i < n) ordem.push(sel.i);
-
-      ordem.forEach(function (i) {
-        var a = P[i], b = P[(i + 1) % n], w = sala.paredes[i];
-        var selec = sel && sel.t === 'parede' && sel.i === i;
-        var cor = selec ? '#c8102e' : (w.med != null ? '#111' : '#8e8e93');
-        var linha = { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: cor, 'stroke-width': selec ? 6 : 4, 'stroke-linecap': 'round' };
-        if (w.tipo === 'i' && !selec) linha['stroke-dasharray'] = '1 0';
-        tela.appendChild(el('line', linha));
-
-        var dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
-        var nx = (horario ? dy : -dy) / l, ny = (horario ? -dx : dx) / l;
-        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-
-        // número da parede, do lado de dentro
-        var bx = mx - nx * 15, by = my - ny * 15;
-        tela.appendChild(el('circle', { cx: bx, cy: by, r: 9.5, fill: '#fff', stroke: cor, 'stroke-width': 1.2 }));
-        tela.appendChild(el('text', { x: bx, y: by + 3.6, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: cor }, String(i + 1)));
-
-        // cota, do lado de fora
-        var txt = null;
-        if (w.med != null) txt = '✓ ' + fmt3(w.med);
-        else if (sala.temEscala) txt = '≈ ' + fmt2(dist(sala.pts[i], sala.pts[(i + 1) % n]));
-        if (w.tipo === 'i') txt = (txt ? txt + ' ' : '') + '∠';
-        if (txt) {
-          var tx = mx + nx * 20, ty = my + ny * 20;
-          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
-          if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
-          if (ang > 89) ang -= 180;   // vertical sempre lida de baixo para cima
-          tela.appendChild(el('text', {
-            x: tx, y: ty, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 13.5,
-            'font-weight': w.med != null ? 700 : 500, fill: cor, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke',
-            transform: 'rotate(' + ang.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')'
-          }, txt));
-        }
+      var todos = [], maxEsp = 0;
+      sala.formas.forEach(function (F) {
+        todos = todos.concat(F.pts);
+        F.paredes.forEach(function (w) { maxEsp = Math.max(maxEsp, w.esp || 0); });
       });
-      for (i = 0; i < n; i++) tela.appendChild(el('circle', { cx: P[i].x, cy: P[i].y, r: 4.5, fill: '#fff', stroke: '#111', 'stroke-width': 2 }));
+      var c = caixaDe(todos), pad = 62;
+      var bw = c.w + 2 * maxEsp, bh = c.h + 2 * maxEsp;
+      vista.esc = Math.min((W - 2 * pad) / bw, (H - 2 * pad) / bh);
+      vista.ox = W / 2 - (c.minx + c.w / 2) * vista.esc;
+      vista.oy = H / 2 - (c.miny + c.h / 2) * vista.esc;
+
+      sala.formas.forEach(function (F, f) {
+        if (F.fechado) tela.appendChild(el('polygon', { points: pontos(F.pts.map(T)), fill: f === 0 ? '#f6f6f8' : '#e6e6ec', stroke: 'none' }));
+      });
+      sala.formas.forEach(function (F, f) { desenharForma(tela, F, f); });
     }
 
+    if (traco && traco.length > 1) {
+      tela.appendChild(el('polyline', { points: pontos(traco), fill: 'none', stroke: sala ? '#c8102e' : '#111', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .75 }));
+    }
     renderPainel();
   }
 
+  function botoes(id, lista) {
+    var c = $(id);
+    while (c.firstChild) c.removeChild(c.firstChild);
+    c.hidden = !lista.length;
+    c.style.gridTemplateColumns = 'repeat(' + Math.max(lista.length, 1) + ',1fr)';
+    lista.forEach(function (b) {
+      var e = document.createElement('button');
+      e.textContent = b.t;
+      if (b.c) e.className = b.c;
+      e.disabled = !!b.d;
+      e.addEventListener('click', b.f);
+      c.appendChild(e);
+    });
+  }
+
   function renderPainel() {
-    var temParede = !!(sala && sel && sel.t === 'parede');
-    var temAlvo = !!(sala && sel);
     var nome = $('alvoNome'), val = $('alvoValor');
     val.className = '';
+    var a1 = [], a2 = [], temAlvo = !!(sala && sel);
+    var bMedir = { t: 'Medir', c: 'acao', f: disparar, d: !temAlvo };
+    var bDigitar = { t: 'Digitar', f: function () { abrirDigitar('med'); }, d: !temAlvo };
+
     if (!sala) { nome.textContent = 'Desenhe o cômodo para começar'; val.textContent = ''; }
-    else if (!sel) { nome.textContent = 'Toque numa parede para selecionar'; val.textContent = ''; }
-    else if (sel.t === 'pe') {
+    else if (!sel) {
+      nome.textContent = 'Toque numa parede para selecionar'; val.textContent = '';
+      a1 = [bMedir, bDigitar, { t: 'Inclinada', d: true, f: function () {} }, { t: 'Limpar', d: true, f: function () {} }];
+    } else if (sel.t === 'pe') {
       nome.textContent = 'Pé-direito';
       if (sala.pe != null) { val.textContent = '✓ ' + fmt3(sala.pe) + ' m'; val.className = 'medida'; } else val.textContent = 'aguardando a trena';
+      a1 = [bMedir, bDigitar, { t: 'Limpar', f: limparMedida, d: sala.pe == null }];
+    } else if (sel.t === 'ab') {
+      var Fa = sala.formas[sel.f], ab = Fa.paredes[sel.i].ab[sel.k], porta = ab.tipo === 'porta';
+      nome.textContent = (porta ? 'Porta' : 'Janela') + ' · ' + nomeParede(sel.f, sel.i).toLowerCase();
+      var v = sel.campo === 'dist' ? ab.dist : ab.larg;
+      if (v != null) { val.textContent = '✓ ' + fmt3(v) + ' m'; val.className = 'medida'; }
+      else val.textContent = (sel.campo === 'dist' ? 'distância' : 'largura') + ': aguardando';
+      a1 = [bMedir, bDigitar, { t: 'Limpar', f: limparMedida, d: v == null }, { t: 'Excluir', f: excluirAbertura }];
+      a2 = [
+        { t: 'Larg. ' + (ab.larg != null ? fmt2(ab.larg) : '—'), c: 'campo' + (sel.campo !== 'dist' ? ' sim' : ''), f: function () { sel.campo = 'larg'; digitando = null; salvar(); render(); } },
+        { t: 'Canto ' + (ab.dist != null ? fmt2(ab.dist) : '—'), c: 'campo' + (sel.campo === 'dist' ? ' sim' : ''), f: function () { sel.campo = 'dist'; digitando = null; salvar(); render(); } },
+        { t: '⇄ Canto', f: trocarCanto }
+      ];
+      if (porta) a2.push({ t: 'Inverter', f: inverterPorta });
     } else {
-      var w = sala.paredes[sel.i];
-      nome.textContent = 'Parede ' + (sel.i + 1) + (w.tipo === 'i' ? ' · inclinada' : '');
+      var F = sala.formas[sel.f], w = F.paredes[sel.i];
+      nome.textContent = nomeParede(sel.f, sel.i) + (w.tipo === 'i' ? ' · inclinada' : '');
       if (w.med != null) { val.textContent = '✓ ' + fmt3(w.med) + ' m'; val.className = 'medida'; }
-      else val.textContent = sala.temEscala ? '≈ ' + fmt2(comp(sel.i)) + ' m · aguardando a trena' : 'aguardando a trena';
+      else val.textContent = sala.temEscala ? '≈ ' + fmt2(comp(F, sel.i)) + ' m · aguardando' : 'aguardando a trena';
+      a1 = [bMedir, bDigitar, { t: w.tipo === 'i' ? 'Inclinada ✓' : 'Inclinada', c: w.tipo === 'i' ? 'sim' : '', f: alternarInclinada }, { t: 'Limpar', f: limparMedida, d: w.med == null }];
+      a2 = [
+        { t: '+ Porta', f: function () { adicionarAbertura('porta'); } },
+        { t: '+ Janela', f: function () { adicionarAbertura('janela'); } },
+        { t: w.esp ? 'Esp. ' + fmtCm(w.esp) : 'Espessura', c: w.esp ? 'sim' : '', f: function () { abrirDigitar('esp'); } }
+      ];
+      if (sel.f > 0) a2.push({ t: 'Excluir forma', f: excluirForma });
     }
 
-    $('btnMedir').disabled = !temAlvo;
-    $('btnDigitar').disabled = !temAlvo;
-    $('btnInclinada').disabled = !temParede;
-    $('btnLimpar').disabled = !temAlvo || (sel.t === 'pe' ? sala.pe == null : sala.paredes[sel.i].med == null);
-    var inc = $('btnInclinada');
-    if (temParede && sala.paredes[sel.i].tipo === 'i') { inc.className = 'sim'; inc.textContent = 'Inclinada ✓'; } else { inc.className = ''; inc.textContent = 'Inclinada'; }
+    var mostraDigitar = !!(digitando && temAlvo);
+    botoes('acoes', mostraDigitar ? [] : a1);
+    botoes('acoes2', mostraDigitar ? [] : a2);
+    $('linhaDigitar').hidden = !mostraDigitar;
+    $('btnTodasDigitar').hidden = digitando !== 'esp';
+    $('txtDigitar').placeholder = digitando === 'esp' ? 'Espessura em cm (ex.: 15)' : 'Metros (ex.: 3,25)';
 
     var ap = $('btnAplicar');
     if (pendente != null && temAlvo && !digitando) { ap.hidden = false; ap.textContent = 'Usar a medida recebida: ' + fmt3(pendente) + ' m'; } else ap.hidden = true;
-    $('linhaDigitar').hidden = !(digitando && temAlvo);
-    $('acoes').hidden = digitando && temAlvo;
 
     var pe = $('btnPe');
     pe.textContent = 'Pé-direito ' + (sala && sala.pe != null ? fmt3(sala.pe) + ' m' : '—');
@@ -621,10 +947,11 @@ button:disabled{opacity:.38}
 
     var rt = $('resumoTxt');
     if (sala && sala.temEscala) {
-      var todas = sala.paredes.every(function (w) { return w.med != null; });
-      var per = 0; for (var i = 0; i < sala.pts.length; i++) per += comp(i);
+      var R = sala.formas[0];
+      var todas = R.paredes.every(function (w) { return w.med != null; });
+      var per = 0; for (var i = 0; i < nParedes(R); i++) per += comp(R, i);
       var pre = todas ? '' : '≈ ';
-      rt.textContent = 'Área ' + pre + fmt2(Math.abs(areaAssinada(sala.pts))) + ' m² · Perím. ' + pre + fmt2(per) + ' m';
+      rt.textContent = 'Área ' + pre + fmt2(Math.abs(areaAssinada(R.pts))) + ' m² · Perím. ' + pre + fmt2(per) + ' m';
     } else rt.textContent = sala ? 'Meça a primeira parede para dar escala' : '';
 
     $('btnDesfazer').disabled = !historico.length;
@@ -642,18 +969,30 @@ button:disabled{opacity:.38}
     var dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
     var t = l2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2 : 0;
     t = Math.max(0, Math.min(1, t));
-    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    return { d: Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)), t: t };
   }
 
   function tocarEm(p) {
     if (!sala) return;
-    var n = sala.pts.length, melhor = -1, dm = 34;
-    for (var i = 0; i < n; i++) {
-      var d = distSegmento(p, T(sala.pts[i]), T(sala.pts[(i + 1) % n]));
-      if (d < dm) { dm = d; melhor = i; }
+    var achou = null, dm = 22;
+    sala.formas.forEach(function (F, f) {          // portas e janelas primeiro
+      for (var i = 0; i < nParedes(F); i++) for (var k = 0; k < F.paredes[i].ab.length; k++) {
+        var t = abTela(F, i, k), d = distSegmento(p, t.A, t.B).d;
+        if (d < dm) { dm = d; achou = { t: 'ab', f: f, i: i, k: k, campo: F.paredes[i].ab[k].larg != null && F.paredes[i].ab[k].dist == null ? 'dist' : 'larg' }; }
+      }
+    });
+    if (!achou) {
+      dm = 34;
+      sala.formas.forEach(function (F, f) {
+        for (var i = 0; i < nParedes(F); i++) {
+          var r = distSegmento(p, T(pA(F, i)), T(pB(F, i)));
+          var lim = f === 0 ? r.d : r.d - 6;        // formas por cima têm prioridade quando empatam
+          if (lim < dm) { dm = lim; achou = { t: 'parede', f: f, i: i, u: r.t }; }
+        }
+      });
     }
-    digitando = false;
-    sel = melhor >= 0 ? { t: 'parede', i: melhor } : null;
+    digitando = null;
+    sel = achou;
     salvar(); render();
   }
 
@@ -661,7 +1000,7 @@ button:disabled{opacity:.38}
     if (ev.button !== undefined && ev.button > 0) return;
     var p = pos(ev);
     try { $('tela').setPointerCapture(ev.pointerId); } catch (e) {}
-    if (!sala) { traco = [p]; render(); }
+    if (!sala || modoDesenho) { traco = [p]; render(); }
     else toque = { p: p, moveu: false };
     if (ev.cancelable) ev.preventDefault();
   }
@@ -675,12 +1014,26 @@ button:disabled{opacity:.38}
   function aoSoltar(ev) {
     if (traco) {
       var t = traco; traco = null;
-      var nova = processar(t);
-      if (!nova) { render(); toast('Não entendi o desenho. Faça o contorno do cômodo num traço só, voltando ao ponto de partida.', 4500); return; }
-      guardarHistorico();
-      sala = nova; sel = { t: 'parede', i: 0 }; desvio = 0;
-      salvar(); render();
-      toast('Planta com ' + sala.paredes.length + ' paredes. A parede 1 está selecionada: aperte o botão da trena.', 4200);
+      if (!sala) {
+        var nova = processar(t);
+        if (!nova) { render(); toast('Não entendi o desenho. Faça o contorno do cômodo num traço só, voltando ao ponto de partida.', 4500); return; }
+        guardarHistorico();
+        sala = { formas: [nova], pe: null, temEscala: false }; sel = { t: 'parede', f: 0, i: 0 }; desvio = 0;
+        salvar(); render();
+        toast('Planta com ' + nova.paredes.length + ' paredes. A parede 1 está selecionada: aperte o botão da trena.', 4200);
+      } else {
+        var inv = function (q) { return { x: (q.x - vista.ox) / vista.esc, y: (q.y - vista.oy) / vista.esc }; };
+        var forma = processar(t, { inv: inv });
+        if (!forma) { render(); toast('Não entendi o traço. Faça maior: fechado para um quadrado no meio, aberto para uma parede interna.', 4500); return; }
+        guardarHistorico();
+        sala.formas.push(forma);
+        var g = sala.formas.length - 1;
+        if (!forma.fechado) grudarPontas(g, 18 / vista.esc);
+        modoDesenho = false;
+        sel = { t: 'parede', f: g, i: 0 };
+        salvar(); render();
+        toast(forma.fechado ? 'Forma fechada com ' + forma.paredes.length + ' lados. O lado 1 está selecionado.' : 'Linha com ' + forma.paredes.length + (forma.paredes.length > 1 ? ' trechos' : ' trecho') + '. Selecionada para medir.', 3800);
+      }
     } else if (toque) {
       var p = pos(ev);
       if (!toque.moveu) tocarEm(p);
@@ -691,63 +1044,142 @@ button:disabled{opacity:.38}
   /* =====================================================================
      AÇÕES DO PAINEL
      ===================================================================== */
-  function lerNumero(txt) {
+  function lerNumero(txt, min, max) {
     var v = parseFloat(String(txt).replace(/\s/g, '').replace(',', '.'));
-    return isFinite(v) && v >= 0.01 && v <= 500 ? v : null;
+    return isFinite(v) && v >= min && v <= max ? v : null;
+  }
+
+  function abrirDigitar(modo) {
+    if (!sala || !sel) return;
+    digitando = modo; renderPainel();
+    var t = $('txtDigitar'); t.value = '';
+    try { t.focus(); } catch (e) {}
+  }
+  function confirmarDigitado(todas) {
+    if (!sala || !sel) return;
+    if (digitando === 'esp') {
+      var c = lerNumero($('txtDigitar').value, 0, 200);
+      if (c === null) { toast('Digite a espessura em centímetros, por exemplo 15. Use 0 para tirar.'); return; }
+      if (sel.t !== 'parede') return;
+      guardarHistorico();
+      var F = sala.formas[sel.f];
+      if (todas) F.paredes.forEach(function (w) { w.esp = c / 100; }); else F.paredes[sel.i].esp = c / 100;
+      digitando = null;
+      try { $('txtDigitar').blur(); } catch (e) {}
+      salvar(); render();
+      return;
+    }
+    var v = lerNumero($('txtDigitar').value, 0.01, 500);
+    if (v === null) { toast('Digite a medida em metros, por exemplo 3,25.'); return; }
+    try { $('txtDigitar').blur(); } catch (e) {}
+    aplicarMedida(Math.round(v * 1000) / 1000);
   }
 
   function alternarInclinada() {
     if (!sala || !sel || sel.t !== 'parede') return;
     guardarHistorico();
-    var w = sala.paredes[sel.i], n = sala.pts.length;
-    if (w.tipo === 'i') {
-      var a = sala.pts[sel.i], b = sala.pts[(sel.i + 1) % n];
-      w.tipo = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'h' : 'v';
-    } else w.tipo = 'i';
-    recalcular(); salvar(); render();
-    toast(w.tipo === 'i' ? 'Parede ' + (sel.i + 1) + ' livre para ficar inclinada: o ângulo sai das medidas.' : 'Parede ' + (sel.i + 1) + ' voltou a ser reta.');
+    var F = sala.formas[sel.f], w = F.paredes[sel.i];
+    if (w.tipo === 'i') { var a = pA(F, sel.i), b = pB(F, sel.i); w.tipo = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'h' : 'v'; }
+    else w.tipo = 'i';
+    resolverForma(sel.f); salvar(); render();
+    toast(w.tipo === 'i' ? nomeParede(sel.f, sel.i) + ' livre para ficar inclinada: o ângulo sai das medidas.' : nomeParede(sel.f, sel.i) + ' voltou a ser reta.');
   }
 
   function limparMedida() {
     if (!sala || !sel) return;
     guardarHistorico();
     if (sel.t === 'pe') sala.pe = null;
+    else if (sel.t === 'ab') { var ab = sala.formas[sel.f].paredes[sel.i].ab[sel.k]; if (sel.campo === 'dist') ab.dist = null; else ab.larg = null; }
     else {
-      sala.paredes[sel.i].med = null;
-      if (!sala.paredes.some(function (w) { return w.med != null; })) sala.temEscala = false;
-      desvio = desvioDe(sala.pts, sala.paredes);
+      sala.formas[sel.f].paredes[sel.i].med = null;
+      var alguma = sala.formas.some(function (F) { return F.paredes.some(function (w) { return w.med != null; }); });
+      if (!alguma) sala.temEscala = false;
+      atualizarDesvio();
     }
     salvar(); render();
+  }
+
+  function adicionarAbertura(tipo) {
+    if (!sala || !sel || sel.t !== 'parede') return;
+    guardarHistorico();
+    var w = sala.formas[sel.f].paredes[sel.i];
+    var u = sel.u != null ? Math.max(0.12, Math.min(0.88, sel.u)) : 0.5;
+    w.ab.push({ tipo: tipo, frac: u, larg: null, dist: null, ref: u <= 0.5 ? 'a' : 'b', giro: 0 });
+    sel = { t: 'ab', f: sel.f, i: sel.i, k: w.ab.length - 1, campo: 'larg' };
+    salvar(); render();
+    toast((tipo === 'porta' ? 'Porta' : 'Janela') + ' colocada. Meça a largura com a trena, ou toque em “Digitar”.', 3800);
+  }
+  function excluirAbertura() {
+    if (!sala || !sel || sel.t !== 'ab') return;
+    guardarHistorico();
+    sala.formas[sel.f].paredes[sel.i].ab.splice(sel.k, 1);
+    sel = { t: 'parede', f: sel.f, i: sel.i };
+    salvar(); render();
+  }
+  function inverterPorta() {
+    if (!sala || !sel || sel.t !== 'ab') return;
+    guardarHistorico();
+    var ab = sala.formas[sel.f].paredes[sel.i].ab[sel.k];
+    ab.giro = ((ab.giro || 0) + 1) % 4;
+    salvar(); render();
+  }
+  function trocarCanto() {
+    if (!sala || !sel || sel.t !== 'ab') return;
+    guardarHistorico();
+    var F = sala.formas[sel.f], ab = F.paredes[sel.i].ab[sel.k];
+    if (ab.dist != null && sala.temEscala) { var g = abGeo(F, sel.i, sel.k); ab.frac = (g.s + g.w / 2) / g.L; ab.dist = null; }
+    ab.ref = ab.ref === 'a' ? 'b' : 'a';
+    sel.campo = 'dist';
+    salvar(); render();
+  }
+  function excluirForma() {
+    if (!sala || !sel || sel.t !== 'parede' || sel.f === 0) return;
+    guardarHistorico();
+    sala.formas.splice(sel.f, 1);
+    sel = null; atualizarDesvio();
+    salvar(); render();
+    toast('Forma excluída. “Desfazer” traz de volta.');
   }
 
   function desfazer() {
     if (!historico.length) return;
     var o = JSON.parse(historico.pop());
-    sala = o.sala; sel = o.sel; digitando = false;
-    desvio = sala ? desvioDe(sala.pts, sala.paredes) : 0;
+    sala = o.sala; sel = o.sel; digitando = null; modoDesenho = false;
+    atualizarDesvio();
     salvar(); render();
   }
 
   function novoDesenho() {
     if (!sala) return;
     guardarHistorico();
-    sala = null; sel = null; desvio = 0; digitando = false;
+    sala = null; sel = null; desvio = 0; digitando = null; modoDesenho = false;
     salvar(); render();
     toast('Desenho apagado. “Desfazer” traz de volta.');
   }
 
   function textoMedidas() {
     var L = [$('nome').value || 'Cômodo'];
-    for (var i = 0; i < sala.paredes.length; i++) {
-      var w = sala.paredes[i];
-      var v = w.med != null ? fmt3(w.med) + ' m' : (sala.temEscala ? '≈ ' + fmt2(comp(i)) + ' m (estimada)' : 'sem medida');
-      L.push('Parede ' + (i + 1) + ': ' + v + (w.tipo === 'i' ? ' (inclinada)' : ''));
-    }
-    L.push('Pé-direito: ' + (sala.pe != null ? fmt3(sala.pe) + ' m' : 'sem medida'));
+    sala.formas.forEach(function (F, f) {
+      if (f > 0) L.push('', 'Forma ' + (f + 1) + (F.fechado ? ' (fechada)' : ' (linha)'));
+      for (var i = 0; i < nParedes(F); i++) {
+        var w = F.paredes[i];
+        var v = w.med != null ? fmt3(w.med) + ' m' : (sala.temEscala ? '≈ ' + fmt2(comp(F, i)) + ' m (estimada)' : 'sem medida');
+        L.push((f === 0 ? 'Parede ' : 'Lado ') + (i + 1) + ': ' + v + (w.tipo === 'i' ? ' (inclinada)' : '') + (w.esp ? ' · espessura ' + fmtCm(w.esp) : ''));
+        w.ab.forEach(function (ab) {
+          var nw = nParedes(F), viz = ab.ref === 'a' ? i - 1 : i + 1, canto;
+          if (F.fechado) canto = 'do canto com ' + (f === 0 ? 'a parede ' : 'o lado ') + (((viz % nw) + nw) % nw + 1);
+          else canto = (viz < 0 || viz >= nw) ? (ab.ref === 'a' ? 'da ponta inicial' : 'da ponta final') : 'do canto com o lado ' + (viz + 1);
+          L.push('   ' + (ab.tipo === 'porta' ? 'Porta' : 'Janela') + ': largura ' + (ab.larg != null ? fmt3(ab.larg) + ' m' : 'sem medida') +
+            ' · ' + (ab.dist != null ? 'a ' + fmt3(ab.dist) + ' m ' + canto : 'posição pelo desenho'));
+        });
+      }
+    });
+    L.push('', 'Pé-direito: ' + (sala.pe != null ? fmt3(sala.pe) + ' m' : 'sem medida'));
     if (sala.temEscala) {
-      var per = 0; for (i = 0; i < sala.pts.length; i++) per += comp(i);
-      var todas = sala.paredes.every(function (w) { return w.med != null; });
-      L.push('Área: ' + (todas ? '' : '≈ ') + fmt2(Math.abs(areaAssinada(sala.pts))) + ' m²');
+      var R = sala.formas[0], per = 0;
+      for (var i = 0; i < nParedes(R); i++) per += comp(R, i);
+      var todas = R.paredes.every(function (w) { return w.med != null; });
+      L.push('Área: ' + (todas ? '' : '≈ ') + fmt2(Math.abs(areaAssinada(R.pts))) + ' m²');
       L.push('Perímetro: ' + (todas ? '' : '≈ ') + fmt2(per) + ' m');
     }
     return L.join('\n');
@@ -1012,6 +1444,7 @@ button:disabled{opacity:.38}
   tela.addEventListener('pointerup', aoSoltar);
   tela.addEventListener('pointercancel', function () { traco = null; toque = null; render(); });
 
+  $('btnDesenhar').addEventListener('click', function () { modoDesenho = !modoDesenho; digitando = null; render(); });
   $('btnConn').addEventListener('click', function () { if (txChar) abrirFolha(); else conectar('sinal'); });
   $('btnConn2').addEventListener('click', function () { conectar('sinal'); });
   $('btnNome').addEventListener('click', function () { conectar('nome'); });
@@ -1022,26 +1455,12 @@ button:disabled{opacity:.38}
   $('fundoFolha').addEventListener('click', fecharFolha);
   $('btnCopiarLog').addEventListener('click', function () { copiar(linhasLog.join('\n'), this); });
 
-  $('btnMedir').addEventListener('click', disparar);
-  $('btnDigitar').addEventListener('click', function () {
-    if (!sala || !sel) return;
-    digitando = true; renderPainel();
-    var t = $('txtDigitar'); t.value = '';
-    try { t.focus(); } catch (e) {}
-  });
-  function confirmarDigitado() {
-    var v = lerNumero($('txtDigitar').value);
-    if (v === null) { toast('Digite a medida em metros, por exemplo 3,25.'); return; }
-    try { $('txtDigitar').blur(); } catch (e) {}
-    aplicarMedida(Math.round(v * 1000) / 1000);
-  }
-  $('btnOkDigitar').addEventListener('click', confirmarDigitado);
-  $('txtDigitar').addEventListener('keydown', function (ev) { if (ev && ev.key === 'Enter') confirmarDigitado(); });
-  $('btnCancDigitar').addEventListener('click', function () { digitando = false; renderPainel(); });
+  $('btnOkDigitar').addEventListener('click', function () { confirmarDigitado(false); });
+  $('btnTodasDigitar').addEventListener('click', function () { confirmarDigitado(true); });
+  $('txtDigitar').addEventListener('keydown', function (ev) { if (ev && ev.key === 'Enter') confirmarDigitado(false); });
+  $('btnCancDigitar').addEventListener('click', function () { digitando = null; renderPainel(); });
   $('btnAplicar').addEventListener('click', function () { if (pendente != null) aplicarMedida(pendente); });
-  $('btnInclinada').addEventListener('click', alternarInclinada);
-  $('btnLimpar').addEventListener('click', limparMedida);
-  $('btnPe').addEventListener('click', function () { if (!sala) return; digitando = false; sel = { t: 'pe' }; salvar(); render(); });
+  $('btnPe').addEventListener('click', function () { if (!sala) return; digitando = null; sel = { t: 'pe' }; salvar(); render(); });
   $('btnDesfazer').addEventListener('click', desfazer);
   $('btnNovo').addEventListener('click', novoDesenho);
   $('btnCopiar').addEventListener('click', function () { if (sala) copiar(textoMedidas(), this); });
@@ -1052,13 +1471,17 @@ button:disabled{opacity:.38}
   // ganchos usados só nos testes
   window.__app = {
     processar: processar, ajustar: ajustar, receberMedida: receberMedida, interpretar: interpretar,
-    estado: function () { return { sala: sala, sel: sel, desvio: desvio, pendente: pendente }; },
+    estado: function () { return { sala: sala, sel: sel, desvio: desvio, pendente: pendente, vista: vista }; },
     desenhar: function (pontos) { traco = pontos; aoSoltar({ clientX: 0, clientY: 0 }); },
+    modoDesenho: function (v) { modoDesenho = v; render(); },
     tocar: tocarEm, inclinada: alternarInclinada, texto: function () { return sala ? textoMedidas() : ''; },
-    selecionar: function (i) { sel = i === 'pe' ? { t: 'pe' } : { t: 'parede', i: i }; render(); }, desfazer: desfazer, limpar: limparMedida
+    selecionar: function (i, f) { sel = i === 'pe' ? { t: 'pe' } : { t: 'parede', f: f || 0, i: i }; render(); },
+    abertura: adicionarAbertura, campo: function (c) { sel.campo = c; render(); }, inverter: inverterPorta, outroCanto: trocarCanto,
+    espessura: function (cm, todas) { digitando = 'esp'; $('txtDigitar').value = String(cm); confirmarDigitado(todas); },
+    desfazer: desfazer, limpar: limparMedida, abGeo: function (f, i, k) { return abGeo(sala.formas[f], i, k); }
   };
 
-  log('Equiper Medição v0.4. Navegador: ' + navigator.userAgent);
+  log('Equiper Medição v0.5. Navegador: ' + navigator.userAgent);
   carregar();
   conn('off');
   render();
