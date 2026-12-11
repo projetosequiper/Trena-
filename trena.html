@@ -48,13 +48,18 @@ details ul{margin:8px 0 0;padding-left:18px}
 details li{margin:4px 0}
 #log{margin:8px 0;max-height:260px;overflow:auto;background:#111;color:#e6e6e6;border-radius:8px;padding:10px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
 .nota{font-size:12px;color:var(--texto2);margin:6px 2px 0}
+.busca{margin-top:14px;padding:12px;border:1px solid var(--borda);border-radius:12px;background:var(--cinza)}
+.busca label{display:block;font-size:13px;color:var(--texto2);margin-bottom:6px}
+.buscaLinha{display:flex;gap:8px}
+.buscaLinha input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--borda);border-radius:10px;background:#fff;color:var(--preto)}
+.buscaLinha button{background:#fff}
 footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:var(--texto2)}
 </style>
 </head>
 <body>
 <header>
   <h1>Teste da Trena Bosch</h1>
-  <p>Equiper · conexão direta por Bluetooth (GLM 50-27 CG) · v0.2</p>
+  <p>Equiper · conexão direta por Bluetooth (GLM 50-27 CG) · v0.3</p>
 </header>
 <div class="linha"></div>
 
@@ -63,8 +68,17 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
 
   <div class="bloco">
     <button id="btnConectar" class="principal">Conectar trena</button>
-    <div id="status">Ligue a trena, ative o Bluetooth dela e toque em “Conectar trena”. Na lista, escolha o aparelho com “GLM” no nome.</div>
+    <div id="status">Ligue a trena, ative o Bluetooth dela e toque em “Conectar trena”. A lista já vem filtrada: deve aparecer só a trena.</div>
     <button id="btnReconectar" class="leve" style="display:none;margin-top:8px;width:100%">Reconectar na mesma trena</button>
+  </div>
+
+  <div class="busca">
+    <label for="txtNome">A trena não apareceu? Procure pelo começo do nome:</label>
+    <div class="buscaLinha">
+      <input id="txtNome" type="text" value="Bosch" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="btnNome" class="leve">Procurar</button>
+    </div>
+    <button id="btnTodos" class="leve" style="margin-top:8px;width:100%">Mostrar todos os aparelhos</button>
   </div>
 
   <div class="visor" id="visor">
@@ -94,9 +108,8 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
       <li>Feche o app MeasureOn: a trena normalmente conversa com um app por vez.</li>
       <li><b>iPhone:</b> abra esta página no navegador Bluefy e confira em Ajustes → Bluefy se o Bluetooth está permitido.</li>
       <li><b>Android:</b> abra no Chrome, com Bluetooth e Localização ligados.</li>
-      <li>A lista mostra todos os aparelhos Bluetooth por perto. A trena aparece com “GLM” no nome.</li>
+      <li>“Conectar trena” filtra pelo sinal próprio da trena. A busca por nome filtra pelo começo do nome (ex.: Bosch, GLM).</li>
     </ul>
-    <button id="btnBosch" class="leve" style="margin-top:8px">Procurar só aparelhos Bosch</button>
   </details>
 
   <details id="detLog">
@@ -107,7 +120,7 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   </details>
 </main>
 
-<footer>v0.2 · teste de conexão · protocolo não oficial da Bosch</footer>
+<footer>v0.3 · teste de conexão · protocolo não oficial da Bosch</footer>
 
 <script>
 (function () {
@@ -330,7 +343,8 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   function falhou(e) {
     var d = txtErro(e);
     log('ERRO na etapa "' + etapa + '": ' + d + (e && e.name ? '  [' + e.name + ']' : ''));
-    status('Parou na etapa: ' + etapa + '. Detalhe: ' + d, 'erro');
+    var dica = etapa.indexOf('procurar a trena') === 0 ? ' Se a trena não apareceu na lista, tente a busca por nome logo abaixo.' : '';
+    status('Parou na etapa: ' + etapa + '. Detalhe: ' + d + '.' + dica, 'erro');
     $('detLog').open = true;
   }
 
@@ -351,17 +365,35 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
     }
   }
 
-  async function conectar(soBosch) {
+  // modo: 'sinal' (filtra pelo serviço que a trena anuncia), 'nome' (começo do nome) ou 'todos'
+  async function conectar(modo) {
     if (ocupado) return;
     if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') { semSuporte(); return; }
+    var opcoes, descricao;
+    if (modo === 'nome') {
+      var txt = ($('txtNome').value || '').trim();
+      if (!txt) { status('Digite o começo do nome do aparelho (ex.: Bosch).', 'erro'); return; }
+      var variantes = [txt, txt.toUpperCase(), txt.toLowerCase(), txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase()];
+      var filtros = [], vistos = {};
+      for (var k = 0; k < variantes.length; k++) {
+        if (vistos[variantes[k]]) continue;
+        vistos[variantes[k]] = true;
+        filtros.push({ namePrefix: variantes[k] });
+      }
+      opcoes = { filters: filtros, optionalServices: [SVC_GLM, SVC_BOSCH] };
+      descricao = 'nome começando com "' + txt + '"';
+    } else if (modo === 'todos') {
+      opcoes = { acceptAllDevices: true, optionalServices: [SVC_GLM, SVC_BOSCH] };
+      descricao = 'todos';
+    } else {
+      opcoes = { filters: [{ services: [SVC_GLM] }], optionalServices: [SVC_GLM, SVC_BOSCH] };
+      descricao = 'sinal da trena';
+    }
     ocupado = true;
-    etapa = 'procurar a trena';
+    etapa = 'procurar a trena (' + descricao + ')';
     try {
-      status('Procurando… escolha na lista o aparelho com “GLM” no nome.');
-      var opcoes = soBosch
-        ? { filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'BOSCH' }, { namePrefix: 'GLM' }], optionalServices: [SVC_GLM, SVC_BOSCH] }
-        : { acceptAllDevices: true, optionalServices: [SVC_GLM, SVC_BOSCH] };
-      log('Abrindo a lista de aparelhos (' + (soBosch ? 'só Bosch' : 'todos') + ')…');
+      status(modo === 'todos' ? 'Procurando… a trena aparece com “GLM” no nome.' : 'Procurando… escolha a trena na lista.');
+      log('Abrindo a lista de aparelhos: ' + descricao + '…');
       device = await navigator.bluetooth.requestDevice(opcoes);
       if (!device) throw new Error('nenhum aparelho foi escolhido');
       log('Aparelho escolhido: ' + (device.name || '(sem nome)'));
@@ -405,8 +437,10 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
     else reserva();
   }
 
-  $('btnConectar').addEventListener('click', function () { conectar(false); });
-  $('btnBosch').addEventListener('click', function () { conectar(true); });
+  $('btnConectar').addEventListener('click', function () { conectar('sinal'); });
+  $('btnNome').addEventListener('click', function () { conectar('nome'); });
+  $('btnTodos').addEventListener('click', function () { conectar('todos'); });
+  $('txtNome').addEventListener('keydown', function (ev) { if (ev && ev.key === 'Enter') conectar('nome'); });
   $('btnReconectar').addEventListener('click', reconectar);
   $('btnDisparar').addEventListener('click', disparar);
   $('btnLimpar').addEventListener('click', function () { medidas = []; desenharLista(); });
@@ -416,7 +450,7 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   });
   $('btnCopiarLog').addEventListener('click', function () { copiar(linhasLog.join('\n'), this); });
 
-  log('Página v0.2 carregada. Navegador: ' + navigator.userAgent);
+  log('Página v0.3 carregada. Navegador: ' + navigator.userAgent);
   if (!navigator.bluetooth) semSuporte();
   else {
     log('Bluetooth da página: requestDevice=' + typeof navigator.bluetooth.requestDevice);
