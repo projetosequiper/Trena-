@@ -21,7 +21,7 @@ button.leve{border-color:var(--borda);font-weight:500;padding:10px 12px;min-heig
 button:disabled{opacity:.4;cursor:default}
 button:active:not(:disabled){transform:scale(.985)}
 .bloco{margin-top:16px}
-#status{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--cinza);font-size:14px;border-left:4px solid var(--borda)}
+#status{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--cinza);font-size:14px;border-left:4px solid var(--borda);overflow-wrap:anywhere}
 #status.ok{border-left-color:var(--verde)}
 #status.erro{border-left-color:var(--vermelho)}
 #aviso{display:none;margin-top:16px;padding:12px;border:1px solid var(--vermelho);border-radius:10px;font-size:14px}
@@ -46,7 +46,7 @@ details{margin-top:18px;border:1px solid var(--borda);border-radius:12px;padding
 details summary{font-weight:600;cursor:pointer}
 details ul{margin:8px 0 0;padding-left:18px}
 details li{margin:4px 0}
-#log{margin:8px 0;max-height:220px;overflow:auto;background:#111;color:#e6e6e6;border-radius:8px;padding:10px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#log{margin:8px 0;max-height:260px;overflow:auto;background:#111;color:#e6e6e6;border-radius:8px;padding:10px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
 .nota{font-size:12px;color:var(--texto2);margin:6px 2px 0}
 footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:var(--texto2)}
 </style>
@@ -54,7 +54,7 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
 <body>
 <header>
   <h1>Teste da Trena Bosch</h1>
-  <p>Equiper · conexão direta por Bluetooth (GLM 50-27 CG)</p>
+  <p>Equiper · conexão direta por Bluetooth (GLM 50-27 CG) · v0.2</p>
 </header>
 <div class="linha"></div>
 
@@ -63,7 +63,7 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
 
   <div class="bloco">
     <button id="btnConectar" class="principal">Conectar trena</button>
-    <div id="status">Ligue a trena, ative o Bluetooth dela e toque em “Conectar trena”.</div>
+    <div id="status">Ligue a trena, ative o Bluetooth dela e toque em “Conectar trena”. Na lista, escolha o aparelho com “GLM” no nome.</div>
     <button id="btnReconectar" class="leve" style="display:none;margin-top:8px;width:100%">Reconectar na mesma trena</button>
   </div>
 
@@ -87,27 +87,27 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   </div>
   <ol id="lista"><li class="vazio">Nenhuma medida ainda.</li></ol>
 
-  <details>
+  <details id="detDicas">
     <summary>Antes de conectar</summary>
     <ul>
       <li>Ative o Bluetooth na trena (o símbolo aparece no visor).</li>
       <li>Feche o app MeasureOn: a trena normalmente conversa com um app por vez.</li>
-      <li><b>Android:</b> abra esta página no Chrome, com Bluetooth e Localização ligados.</li>
-      <li><b>iPhone:</b> o Safari não tem Bluetooth para páginas. Abra este mesmo endereço no navegador gratuito <b>Bluefy</b>.</li>
-      <li>Se a trena não aparecer na lista, use “Mostrar todos os aparelhos”.</li>
+      <li><b>iPhone:</b> abra esta página no navegador Bluefy e confira em Ajustes → Bluefy se o Bluetooth está permitido.</li>
+      <li><b>Android:</b> abra no Chrome, com Bluetooth e Localização ligados.</li>
+      <li>A lista mostra todos os aparelhos Bluetooth por perto. A trena aparece com “GLM” no nome.</li>
     </ul>
-    <button id="btnTodos" class="leve" style="margin-top:8px">Mostrar todos os aparelhos</button>
+    <button id="btnBosch" class="leve" style="margin-top:8px">Procurar só aparelhos Bosch</button>
   </details>
 
-  <details>
+  <details id="detLog">
     <summary>Registro técnico</summary>
     <div id="log">(vazio)</div>
     <button id="btnCopiarLog" class="leve">Copiar registro</button>
-    <p class="nota">Se algo não funcionar, copie este registro e mande para o Claude.</p>
+    <p class="nota">Se algo não funcionar, copie este registro (ou tire um print dele) e mande para o Claude.</p>
   </details>
 </main>
 
-<footer>v0.1 · teste de conexão · protocolo não oficial da Bosch</footer>
+<footer>v0.2 · teste de conexão · protocolo não oficial da Bosch</footer>
 
 <script>
 (function () {
@@ -115,12 +115,13 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
 
   // Protocolo "MT" das trenas Bosch (levantado pela comunidade, não oficial)
   var SVC_GLM = '02a6c0d0-0451-4000-b000-fb3210111989';
-  var SVC_BOSCH = 0xfde8;
-  var CMD_SYNC = new Uint8Array([0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A]);   // faz a trena enviar cada medida
-  var CMD_DISPARO = new Uint8Array([0xC0, 0x56, 0x01, 0x00, 0x1E]);      // equivale ao botão de medir
+  var SVC_BOSCH = '0000fde8-0000-1000-8000-00805f9b34fb';
+  var CANAIS = ['02a6c0d1-0451-4000-b000-fb3210111989', '02a6c0d2-0451-4000-b000-fb3210111989'];
+  var CMD_SYNC = [0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A];   // faz a trena enviar cada medida
+  var CMD_DISPARO = [0xC0, 0x56, 0x01, 0x00, 0x1E];      // equivale ao botão de medir
 
   var $ = function (id) { return document.getElementById(id); };
-  var device = null, txChar = null, ocupado = false;
+  var device = null, txChar = null, metodoEscrita = null, ocupado = false, etapa = 'início';
   var medidas = [], ultimaChave = '', linhasLog = [];
 
   function log(msg) {
@@ -132,10 +133,33 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
     el.scrollTop = el.scrollHeight;
   }
 
-  function hex(dv) {
+  // Alguns navegadores (Bluefy, no iPhone) devolvem o erro como texto solto, sem "message".
+  function txtErro(e) {
+    if (e === undefined || e === null) return 'sem detalhe informado pelo navegador';
+    if (typeof e === 'string') return e;
+    var s = e.message || e.name || '';
+    if (!s) { try { s = JSON.stringify(e); } catch (x) { s = ''; } }
+    if (!s || s === '{}') s = String(e);
+    return s;
+  }
+
+  function hexBytes(arr) {
     var s = [];
-    for (var i = 0; i < dv.byteLength; i++) s.push(('0' + dv.getUint8(i).toString(16)).slice(-2));
+    for (var i = 0; i < arr.length; i++) s.push(('0' + arr[i].toString(16)).slice(-2));
     return s.join(' ');
+  }
+  function hex(dv) {
+    var a = [];
+    for (var i = 0; i < dv.byteLength; i++) a.push(dv.getUint8(i));
+    return hexBytes(a);
+  }
+
+  function comoDataView(v) {
+    if (!v) return null;
+    if (typeof v.getUint8 === 'function') return v;
+    if (v.buffer) return new DataView(v.buffer, v.byteOffset || 0, v.byteLength);
+    if (v.byteLength !== undefined) return new DataView(v);
+    return null;
   }
 
   function status(txt, tipo) {
@@ -146,11 +170,18 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
 
   function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  function comPrazo(p, ms, oque) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('demorou demais para ' + oque)); }, ms);
+      Promise.resolve(p).then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+
   function fmtM(m) { return m.toFixed(3).replace('.', ','); }
 
   // Interpreta uma mensagem da trena. Devolve a distância em metros ou null.
   function interpretar(dv) {
-    if (dv.byteLength < 11) return null;
+    if (!dv || dv.byteLength < 11) return null;
     if (dv.getUint8(0) !== 0xC0 || dv.getUint8(1) !== 0x55 || dv.getUint8(2) !== 0x10 || dv.getUint8(3) !== 0x06) return null;
     var m = dv.getFloat32(7, true);
     if (!isFinite(m) || m < 0.001 || m > 500) return null;
@@ -159,7 +190,9 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   window.__interpretar = interpretar; // usado só para teste
 
   function aoReceber(ev) {
-    var dv = ev.target.value;
+    var alvo = ev && ev.target;
+    var dv = comoDataView(alvo && alvo.value);
+    if (!dv) { log('← (mensagem sem conteúdo legível)'); return; }
     log('← ' + hex(dv));
     var m = interpretar(dv);
     if (m === null) return;
@@ -200,52 +233,105 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
     }
   }
 
-  async function enviar(bytes) {
-    if (!txChar) throw new Error('Trena não conectada.');
-    var p = txChar.properties;
-    if (p.write && txChar.writeValueWithResponse) await txChar.writeValueWithResponse(bytes);
-    else if (p.writeWithoutResponse && txChar.writeValueWithoutResponse) await txChar.writeValueWithoutResponse(bytes);
-    else await txChar.writeValue(bytes);
-    log('→ ' + hex(new DataView(bytes.buffer)));
+  // Envia um comando. Tenta os jeitos de escrita que o navegador oferecer e guarda o que funcionou.
+  async function enviar(arr) {
+    if (!txChar) throw new Error('trena não conectada');
+    var metodos = metodoEscrita ? [metodoEscrita] : ['writeValueWithResponse', 'writeValue', 'writeValueWithoutResponse'];
+    var ultimo = null, tentou = false;
+    for (var i = 0; i < metodos.length; i++) {
+      var m = metodos[i];
+      if (typeof txChar[m] !== 'function') continue;
+      tentou = true;
+      try {
+        await comPrazo(txChar[m](new Uint8Array(arr)), 8000, 'enviar o comando');
+        metodoEscrita = m;
+        log('→ ' + hexBytes(arr) + '  (' + m + ')');
+        return;
+      } catch (e) { ultimo = e; log('Envio por ' + m + ' falhou: ' + txtErro(e)); }
+    }
+    if (!tentou) throw new Error('este navegador não oferece envio de comandos por Bluetooth');
+    throw ultimo;
   }
 
   async function abrir() {
+    etapa = 'conectar na trena';
     status('Conectando…');
-    var server = await device.gatt.connect();
-    txChar = null;
-    var assinadas = 0;
-    var servicos = [SVC_GLM, SVC_BOSCH];
-    for (var i = 0; i < servicos.length; i++) {
-      var svc;
-      try { svc = await server.getPrimaryService(servicos[i]); }
-      catch (e) { log('Serviço não encontrado: ' + (typeof servicos[i] === 'number' ? '0x' + servicos[i].toString(16) : servicos[i])); continue; }
-      log('Serviço encontrado: ' + svc.uuid);
-      var chars = await svc.getCharacteristics();
-      for (var j = 0; j < chars.length; j++) {
-        var c = chars[j], p = c.properties;
-        var avisa = p.notify || p.indicate;
-        var escreve = p.write || p.writeWithoutResponse;
-        log('  canal ' + c.uuid + ' [' + (p.read ? 'R ' : '') + (p.write ? 'W ' : '') + (p.writeWithoutResponse ? 'Wn ' : '') + (p.notify ? 'N ' : '') + (p.indicate ? 'I' : '') + ']');
-        if (avisa) {
-          try {
-            await c.startNotifications();
-            c.addEventListener('characteristicvaluechanged', aoReceber);
-            assinadas++;
-          } catch (e) { log('  não consegui assinar: ' + e.message); }
-        }
-        if (escreve) {
-          var atualAvisa = txChar && (txChar.properties.notify || txChar.properties.indicate);
-          if (!txChar || (avisa && !atualAvisa)) txChar = c;
-        }
-      }
-      if (txChar && assinadas) break;
+    txChar = null; metodoEscrita = null;
+    var server = await comPrazo(device.gatt.connect(), 20000, 'conectar');
+    if (!server || typeof server.getPrimaryService !== 'function') server = device.gatt;
+    log('Conectado ao aparelho.');
+
+    etapa = 'abrir o serviço de dados';
+    var servicos = [], i, j;
+    var uuids = [SVC_GLM, SVC_BOSCH];
+    for (i = 0; i < uuids.length; i++) {
+      try {
+        var s = await comPrazo(server.getPrimaryService(uuids[i]), 10000, 'abrir o serviço');
+        if (s) { servicos.push(s); log('Serviço encontrado: ' + uuids[i]); }
+      } catch (e) { log('Serviço ' + uuids[i].slice(0, 8) + ' indisponível: ' + txtErro(e)); }
     }
-    if (!txChar || !assinadas) throw new Error('Conectei, mas não achei o canal de dados. Copie o registro técnico e mande para o Claude.');
+    if (!servicos.length) {
+      try {
+        var todos = await comPrazo(server.getPrimaryServices(), 10000, 'listar os serviços');
+        var nomes = [];
+        for (i = 0; i < todos.length; i++) nomes.push(todos[i].uuid);
+        log('Serviços que o aparelho mostrou: ' + (nomes.join(', ') || 'nenhum'));
+      } catch (e) { log('Não consegui listar os serviços: ' + txtErro(e)); }
+      throw new Error('o aparelho escolhido não mostrou o serviço de dados da trena Bosch. Confira se escolheu a GLM na lista');
+    }
+
+    etapa = 'abrir o canal de dados';
+    var canais = [];
+    for (i = 0; i < servicos.length; i++) {
+      for (j = 0; j < CANAIS.length; j++) {
+        try {
+          var c = await comPrazo(servicos[i].getCharacteristic(CANAIS[j]), 10000, 'abrir o canal');
+          if (c) { canais.push(c); log('Canal encontrado: ' + CANAIS[j]); }
+        } catch (e) { log('Canal ' + CANAIS[j].slice(0, 8) + ' indisponível: ' + txtErro(e)); }
+      }
+    }
+    if (!canais.length) {
+      for (i = 0; i < servicos.length; i++) {
+        if (typeof servicos[i].getCharacteristics !== 'function') continue;
+        try {
+          var lista = await comPrazo(servicos[i].getCharacteristics(), 10000, 'listar os canais');
+          for (j = 0; j < lista.length; j++) { canais.push(lista[j]); log('Canal listado: ' + lista[j].uuid); }
+        } catch (e) { log('Não consegui listar os canais: ' + txtErro(e)); }
+      }
+    }
+    if (!canais.length) throw new Error('não achei o canal de dados da trena');
+
+    etapa = 'ligar o recebimento das medidas';
+    var assinados = [];
+    for (i = 0; i < canais.length; i++) {
+      var p = canais[i].properties;
+      if (p && !(p.notify || p.indicate)) continue;
+      try {
+        await comPrazo(canais[i].startNotifications(), 10000, 'ligar o recebimento');
+        try { canais[i].removeEventListener('characteristicvaluechanged', aoReceber); } catch (x) {}
+        canais[i].addEventListener('characteristicvaluechanged', aoReceber);
+        assinados.push(canais[i]);
+        log('Recebimento ligado em ' + canais[i].uuid);
+      } catch (e) { log('Recebimento recusado em ' + canais[i].uuid + ': ' + txtErro(e)); }
+    }
+    if (!assinados.length) throw new Error('a trena não aceitou ligar o envio das medidas');
+    txChar = assinados[0];
+
+    etapa = 'ativar o envio automático';
     await esperar(300);
     await enviar(CMD_SYNC);
+
+    etapa = 'pronto';
     $('btnDisparar').disabled = false;
     $('btnReconectar').style.display = 'none';
     status('Conectada: ' + (device.name || 'trena') + '. Aperte o botão de medir na trena.', 'ok');
+  }
+
+  function falhou(e) {
+    var d = txtErro(e);
+    log('ERRO na etapa "' + etapa + '": ' + d + (e && e.name ? '  [' + e.name + ']' : ''));
+    status('Parou na etapa: ' + etapa + '. Detalhe: ' + d, 'erro');
+    $('detLog').open = true;
   }
 
   function aoDesconectar() {
@@ -256,46 +342,52 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
     log('Desconectada.');
   }
 
-  async function conectar(todos) {
-    if (ocupado) return;
-    if (!navigator.bluetooth) { semSuporte(); return; }
-    ocupado = true;
+  function escutarQueda(d) {
     try {
-      status('Procurando a trena…');
-      var opcoes = todos
-        ? { acceptAllDevices: true, optionalServices: [SVC_GLM, SVC_BOSCH] }
-        : {
-            filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'GLM' }, { namePrefix: 'PLR' }, { services: [SVC_BOSCH] }, { services: [SVC_GLM] }],
-            optionalServices: [SVC_GLM, SVC_BOSCH]
-          };
-      device = await navigator.bluetooth.requestDevice(opcoes);
-      log('Aparelho escolhido: ' + (device.name || '(sem nome)'));
-      device.ongattserverdisconnected = aoDesconectar;
-      await abrir();
+      d.removeEventListener('gattserverdisconnected', aoDesconectar);
+      d.addEventListener('gattserverdisconnected', aoDesconectar);
     } catch (e) {
-      log('ERRO ' + e.name + ': ' + e.message);
-      if (e.name === 'NotFoundError') status('Nenhuma trena escolhida. Confira o Bluetooth da trena e tente de novo.');
-      else status('Não deu certo: ' + e.message, 'erro');
-    } finally { ocupado = false; }
+      try { d.ongattserverdisconnected = aoDesconectar; } catch (x) {}
+    }
+  }
+
+  async function conectar(soBosch) {
+    if (ocupado) return;
+    if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') { semSuporte(); return; }
+    ocupado = true;
+    etapa = 'procurar a trena';
+    try {
+      status('Procurando… escolha na lista o aparelho com “GLM” no nome.');
+      var opcoes = soBosch
+        ? { filters: [{ namePrefix: 'Bosch' }, { namePrefix: 'BOSCH' }, { namePrefix: 'GLM' }], optionalServices: [SVC_GLM, SVC_BOSCH] }
+        : { acceptAllDevices: true, optionalServices: [SVC_GLM, SVC_BOSCH] };
+      log('Abrindo a lista de aparelhos (' + (soBosch ? 'só Bosch' : 'todos') + ')…');
+      device = await navigator.bluetooth.requestDevice(opcoes);
+      if (!device) throw new Error('nenhum aparelho foi escolhido');
+      log('Aparelho escolhido: ' + (device.name || '(sem nome)'));
+      escutarQueda(device);
+      await abrir();
+    } catch (e) { falhou(e); }
+    finally { ocupado = false; }
   }
 
   async function reconectar() {
     if (ocupado || !device) return;
     ocupado = true;
     try { await abrir(); }
-    catch (e) { log('ERRO ' + e.name + ': ' + e.message); status('Não consegui reconectar. Ligue a trena e toque em “Conectar trena”.', 'erro'); }
+    catch (e) { falhou(e); }
     finally { ocupado = false; }
   }
 
   async function disparar() {
     try { await enviar(CMD_DISPARO); }
-    catch (e) { log('ERRO ' + e.name + ': ' + e.message); status('Não consegui disparar: ' + e.message, 'erro'); }
+    catch (e) { etapa = 'disparar a medição'; falhou(e); }
   }
 
   function semSuporte() {
     var a = $('aviso');
     a.style.display = 'block';
-    a.textContent = 'Este navegador não tem Bluetooth para páginas. No Android, abra no Chrome. No iPhone, abra este mesmo endereço no navegador Bluefy (gratuito na App Store).';
+    a.textContent = 'Este navegador não tem Bluetooth para páginas. No iPhone, abra este mesmo endereço no navegador Bluefy (gratuito na App Store). No Android, abra no Chrome.';
     status('Bluetooth indisponível neste navegador.', 'erro');
     $('btnConectar').disabled = true;
   }
@@ -314,7 +406,7 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   }
 
   $('btnConectar').addEventListener('click', function () { conectar(false); });
-  $('btnTodos').addEventListener('click', function () { conectar(true); });
+  $('btnBosch').addEventListener('click', function () { conectar(true); });
   $('btnReconectar').addEventListener('click', reconectar);
   $('btnDisparar').addEventListener('click', disparar);
   $('btnLimpar').addEventListener('click', function () { medidas = []; desenharLista(); });
@@ -324,8 +416,18 @@ footer{max-width:560px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:va
   });
   $('btnCopiarLog').addEventListener('click', function () { copiar(linhasLog.join('\n'), this); });
 
+  log('Página v0.2 carregada. Navegador: ' + navigator.userAgent);
   if (!navigator.bluetooth) semSuporte();
-  log('Página carregada. Navegador: ' + navigator.userAgent);
+  else {
+    log('Bluetooth da página: requestDevice=' + typeof navigator.bluetooth.requestDevice);
+    try {
+      if (typeof navigator.bluetooth.getAvailability === 'function') {
+        Promise.resolve(navigator.bluetooth.getAvailability()).then(
+          function (v) { log('Bluetooth disponível no aparelho: ' + v); },
+          function (e) { log('Não consegui checar a disponibilidade: ' + txtErro(e)); });
+      }
+    } catch (e) {}
+  }
 })();
 </script>
 </body>
