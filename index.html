@@ -78,7 +78,7 @@ button:disabled{opacity:.38}
 #gerTela{width:100%;height:100%;display:block;touch-action:none}
 #gerZoom{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
 #gerZoom button{width:35px;height:35px;border-radius:50%;border:1px solid var(--borda);background:#fff;font-size:20px;font-weight:600;line-height:1;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-#gerInfo{padding:8px 14px 0;font-size:13.5px;line-height:17px;height:44px;overflow:hidden;color:var(--texto2);display:flex;align-items:center}
+#gerInfo{padding:8px 14px 0;font-size:13.5px;line-height:17px;height:60px;overflow:hidden;color:var(--texto2);display:flex;align-items:center}
 #gerBarra{padding:0 10px calc(env(safe-area-inset-bottom) + 10px)}
 #gerAcoes{min-height:44px}
 #edFoto{position:fixed;inset:0;z-index:40;background:#111;color:#fff;display:flex;flex-direction:column}
@@ -192,7 +192,7 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.2</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.3</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -277,7 +277,7 @@ button:disabled{opacity:.38}
       <p><b>Cortes:</b> cada linha de corte vira uma aba “Corte n”, montada a partir da planta. Em obra você só mede as alturas.</p>
       <p><b>Detalhes:</b> material, tipo de folha, aberto/fechado e outras propriedades ficam em “Detalhes”. Toque em ◎ ao lado de um campo para a trena preenchê-lo.</p>
       <p><b>Vista 3D:</b> o botão “3D”, ao lado das abas de planta e cortes, levanta o ambiente: paredes na altura do pé-direito, portas e janelas, bancos, equipamentos e peças da biblioteca. Arraste para girar, use dois dedos para aproximar. As paredes do lado de quem olha ficam baixas para mostrar o interior. “Imagem” gera uma figura para mandar ao cliente.</p>
-      <p><b>Planta geral:</b> em ≡ → “Planta geral: juntar os cômodos”, os ambientes do cliente aparecem juntos. Toque na bolinha da porta de um cômodo e depois na porta do cômodo vizinho: o segundo encaixa no primeiro, com a parede no meio. Arrastar move, “Girar 90°” gira, “Soltar” desfaz o encaixe. A planta geral entra no PDF com a área de cada cômodo e o total.</p>
+      <p><b>Planta geral:</b> em ≡ → “Planta geral: juntar os cômodos”, os ambientes do cliente aparecem juntos. Toque na bolinha da porta de um cômodo e depois na porta do cômodo vizinho: o segundo vem encaixar no primeiro. Um cômodo pode ter várias portas encaixadas, em qualquer ordem. As portas ficam alinhadas e a parede entre os cômodos engrossa ou afina para o conjunto fechar; a parede externa sai alinhada na fachada. Ponto laranja = portas que não fecham (confira a distância delas). Tocar numa porta já encaixada mostra a parede que ficou e deixa desfazer só aquele encaixe. Arrastar move o grupo, “Girar 90°” gira, “Soltar” desfaz os encaixes do cômodo. A planta geral entra no PDF com a área de cada cômodo e o total.</p>
       <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede.</p>
       <p><b>Equipamento da sauna:</b> o botão “✓” ao lado das alturas mostra o gerador de vapor ou o aquecedor Incisor / Namarra indicado para o volume medido (escolha antes o clima da obra). Ao escolher o modelo, as medidas dele vão para o desenho (planta e cortes) e a bitola da saída de vapor vai para a entrada de vapor. O gerador de vapor pode ser desenhado em qualquer ambiente: parede → “+ Item” → Gerador de vapor.</p>
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
@@ -325,7 +325,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.2';
+  var VERSAO = '2.3';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2155,9 +2155,11 @@ button:disabled{opacity:.38}
      ===================================================================== */
   var NS = 'http://www.w3.org/2000/svg', XL = 'http://www.w3.org/1999/xlink';
   var U = 1, IMP = false;
-  // GER: desenhando a planta geral. As cotas, textos e auxiliares de cada cômodo ficam de fora (camadas em OCULTA_GER),
-  // as paredes sem espessura informada ganham a espessura padrão e as portas em GER_VAO saem só como vão.
-  var GER = false, GER_VAO = {}, OCULTA_GER = { COTA: 1, TEXTO: 1, AUX: 1, NIVEL: 1, CORTE: 1, NOTA: 1, FOTO: 1, VIGA: 1, VISTA: 1 }, ESP_GERAL = 0.15;
+  // GER: desenhando a planta geral. As cotas, textos e auxiliares de cada cômodo ficam de fora (camadas em OCULTA_GER).
+  // A espessura das paredes do contorno não é desenhada cômodo a cômodo: sai da massa única (massaGeral).
+  // GER_PROF[id] = quanto cada porta ou janela do contorno atravessa (m); as portas em GER_VAO não são desenhadas
+  // (é a porta do outro lado do encaixe que aparece).
+  var GER = false, GER_VAO = {}, GER_PROF = {}, OCULTA_GER = { COTA: 1, TEXTO: 1, AUX: 1, NIVEL: 1, CORTE: 1, NOTA: 1, FOTO: 1, VIGA: 1, VISTA: 1 }, ESP_GERAL = 0.15;
   var COR = { p: '#111', c: '#8e8e93', v: '#c8102e', l: '#d97706', fundo: '#f6f6f8', par: '#d6d6dc', claro: '#e6e6ec', agua: '#5b8db8' };
   var cacheConf = [], cachePres = [];
   function el(nome, attrs, txt, cam) {
@@ -2250,13 +2252,15 @@ button:disabled{opacity:.38}
     var dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
     var fora = !F.fechado || areaAssinada(F.pts) > 0;
     var nx = (fora ? dy : -dy) / l, ny = (fora ? -dx : dx) / l;
-    var off = (F.paredes[i].esp || (GER && F.fechado && sala && F === sala.formas[0] ? ESP_GERAL : 0)) * vista.esc;
+    var off = (GER && F.fechado && sala && F === sala.formas[0] ? 0 : (F.paredes[i].esp || 0)) * vista.esc;
     return { a: a, b: b, ux: dx / l, uy: dy / l, nx: nx, ny: ny, l: l, off: off, b0: F.fechado ? 0 : -off / 2, b1: F.fechado ? off : off / 2, fl: (F.paredes[i].fl || 0) * vista.esc };
   }
   function abTela(F, i, k) {
     var g = abGeo(F, i, k), w = paredeTela(F, i);
     var s = g.s * vista.esc, lw = g.w * vista.esc;
     var A = { x: w.a.x + w.ux * s, y: w.a.y + w.uy * s }, B = { x: w.a.x + w.ux * (s + lw), y: w.a.y + w.uy * (s + lw) };
+    var pg = GER ? GER_PROF[F.paredes[i].ab[k].id] : null;
+    if (pg != null) { w.off = pg * vista.esc; w.b0 = 0; w.b1 = w.off; }      // planta geral: a abertura atravessa a parede inteira
     var s0 = w.off > 0 ? w.b0 : -3.5 * U, s1 = w.off > 0 ? w.b1 : 3.5 * U;
     return { A: A, B: B, w: w, lw: lw, s0: s0, s1: s1, g: g };
   }
@@ -2331,13 +2335,13 @@ button:disabled{opacity:.38}
 
   function desenharAbertura(g, F, f, i, k) {
     var ab = F.paredes[i].ab[k], t = abTela(F, i, k), w = t.w;
+    if (GER && GER_VAO[ab.id]) return;      // planta geral: esta porta é o outro lado de um encaixe; quem aparece é a porta do cômodo vizinho
     var selec = ehSel('ab', f, i, k), cor = selec ? COR.v : COR.p;
     var e0 = t.s0 - (w.off > 0 ? 2.5 * U : 0.8 * U), e1 = t.s1 + (w.off > 0 ? 1.2 * U : 0.8 * U);
     poli(g, [desl(t.A, w, e0), desl(t.B, w, e0), desl(t.B, w, e1), desl(t.A, w, e1)], true, { fill: '#fff' });
     var L = function (p, q, larg, dash) { linha(g, p, q, cor, larg || 1.4, 'ESQUADRIA', dash); };
     L(desl(t.A, w, t.s0), desl(t.A, w, t.s1), 1.8);
     L(desl(t.B, w, t.s0), desl(t.B, w, t.s1), 1.8);
-    if (GER && GER_VAO[ab.id]) return;      // porta já desenhada pelo cômodo vizinho: aqui só o vão
     var lx, ly, mid = meio(t.A, t.B);
     if (ab.tipo === 'janela') {
       var ds = ab.abre === 'fixa' ? [t.s0, t.s1] : [t.s0, (t.s0 + t.s1) / 2, t.s1];
@@ -2776,7 +2780,7 @@ button:disabled{opacity:.38}
       texto(g, T(centroDe(F.pts)), 'h ' + (aM != null ? fmt2(aM) : '?'), { tam: 9.5, peso: 700, cor: ehSel('parede', f) ? COR.v : (aM != null ? COR.p : COR.c), haloL: 3 }, 'COTA');
     }
     for (i = 0; i < nw; i++) {
-      for (var k = 0; k < F.paredes[i].ab.length; k++) desenharAbertura(g, F, f, i, k);
+      if (!(GER && f === 0)) for (var k = 0; k < F.paredes[i].ab.length; k++) desenharAbertura(g, F, f, i, k);      // na planta geral as do contorno saem depois, por cima de todos os cômodos
       for (var k2 = 0; k2 < F.paredes[i].el.length; k2++) desenharElemParede(g, F, f, i, k2);
     }
 
@@ -2880,17 +2884,32 @@ button:disabled{opacity:.38}
 
   /* =====================================================================
      PLANTA GERAL: os cômodos (ambientes) do cliente juntos numa planta só.
-     lev.geral = { pos: {ambId: {x, y, rot}}, pai: {ambId: {de, pa, pb}}, usada }
-       pos = onde cai a origem do cômodo na planta geral (m) e o giro (graus);
-       pai = este cômodo está encaixado no cômodo "de" por uma porta (pa = porta de lá, pb = porta daqui).
-     Quem tem pai tem a posição recalculada a partir do pai; quem não tem fica onde foi arrastado.
+     lev.geral = { pos: {ambId: {x, y, rot}}, elos: [{a, pa, b, pb}], usada }
+       pos  = onde cai a origem do cômodo na planta geral (m) e o giro (graus);
+       elos = encaixes porta com porta: a porta pa do cômodo a é a mesma passagem da porta pb do cômodo b.
+     Um cômodo pode ter vários encaixes, e a ordem dos toques não importa. Os cômodos ligados formam um grupo,
+     resolvido de uma vez só: as portas ficam alinhadas e a espessura da parede entre os cômodos é a que sobrar
+     (parte da espessura informada, ou de ESP_GERAL, e engrossa ou afina para o conjunto fechar).
+     O primeiro cômodo do grupo, na ordem da lista de ambientes, segura a posição; os outros saem do cálculo.
+     Até a versão 2.2 era { pai: {ambId: {de, pa, pb}} }, um encaixe só por cômodo; geralDados() converte.
      ===================================================================== */
   var gv = null;      // tela aberta: { esc, ox, oy, sel, porta, gesto, pinca, dedos, salas, aviso }
+  // Resultado do último cálculo: por encaixe, a folga (espessura que a parede ficou) e o desencontro lateral das portas;
+  // e os pares de cômodos que ficaram um em cima do outro.
+  var geralInfo = { elos: [], sobre: [] };
+  var FOLGA_MIN = 0.05;          // a parede entre dois cômodos encaixados não afina além disto (m)
+  var PESO_ESP = 0.01;           // quanto a espessura padrão "segura" o cálculo (o alinhamento das portas pesa 1)
+  var PESO_ESP_INF = 0.1;        // o mesmo, quando a espessura da parede foi informada no cômodo
+  var ALCANCE_GERAL = 0.6;       // até esta distância, duas paredes de frente uma para a outra são a mesma parede (m)
+  var TOL_FACHADA = 0.12;        // paredes externas vizinhas com até esta diferença saem alinhadas pela mais de fora (m)
+  var DESENCONTRO = 0.03;        // acima disto o encaixe aparece como "não fecha" (m)
   function geralDados() {
     var G = lev.geral;
     if (!G || typeof G !== 'object') G = lev.geral = {};
     if (!G.pos || typeof G.pos !== 'object') G.pos = {};
-    if (!G.pai || typeof G.pai !== 'object') G.pai = {};
+    if (!Array.isArray(G.elos)) G.elos = [];
+    if (G.pai && typeof G.pai === 'object') Object.keys(G.pai).forEach(function (id) { var l = G.pai[id]; if (l && l.de) G.elos.push({ a: l.de, pa: l.pa, b: id, pb: l.pb }); });
+    delete G.pai;
     return G;
   }
   function ambsDesenhados() {
@@ -2898,6 +2917,7 @@ button:disabled{opacity:.38}
   }
   function ambPorId(id) { for (var i = 0; i < lev.ambientes.length; i++) if (lev.ambientes[i].id === id) return lev.ambientes[i]; return null; }
   function girarPt(p, r) { var c = Math.cos(r), s = Math.sin(r); return { x: p.x * c - p.y * s, y: p.x * s + p.y * c }; }
+  function normGraus(d) { d = ((d % 360) + 360) % 360; return Math.abs(d - Math.round(d)) < 1e-7 ? Math.round(d) % 360 : d; }
   function caixaGlobal(ambs) {
     var G = geralDados(), B = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     ambs.forEach(function (a) {
@@ -2909,113 +2929,379 @@ button:disabled{opacity:.38}
     });
     return B;
   }
-  // Porta do contorno do cômodo: centro, normal para dentro e espessura da parede, nas coordenadas do cômodo.
-  function portaGeral(a, id) {
-    var r = null;
-    comAmb(a, function () {
+  // Portas do contorno do cômodo (com "todas", as janelas também), nas coordenadas dele:
+  // centro na face de dentro, normal para dentro, parede, largura e espessura informada da parede.
+  function portasGeral(a, todas) {
+    var s0 = sala, a0 = amb, out = {};
+    sala = a.sala; amb = a;
+    try {
       var F = sala.formas[0];
       for (var i = 0; i < nParedes(F); i++) F.paredes[i].ab.forEach(function (ab, k) {
-        if (ab.id !== id || r) return;
+        if (ab.tipo !== 'porta' && !todas) return;
         var gp = abGeo(F, i, k), nd = normalDentro(F, i), A = pA(F, i), sm = gp.s + gp.w / 2;
-        r = { c: { x: A.x + nd.ux * sm, y: A.y + nd.uy * sm }, n: { x: nd.x, y: nd.y }, esp: F.paredes[i].esp };
+        out[ab.id] = { c: { x: A.x + nd.ux * sm, y: A.y + nd.uy * sm }, n: { x: nd.x, y: nd.y }, esp: F.paredes[i].esp || 0, i: i, larg: gp.w };
       });
+    } finally { sala = s0; amb = a0; }
+    return out;
+  }
+  function portaGeral(a, id) { return portasGeral(a)[id] || null; }
+  // Grupos de cômodos ligados por encaixes, na ordem da lista de ambientes: { de: {ambId: nº do grupo}, grupos: [[amb, ...], ...] }.
+  function gruposGeral(ambs) {
+    var G = geralDados(), de = {}, grupos = [], viz = {};
+    ambs = ambs || ambsDesenhados();
+    ambs.forEach(function (a) { viz[a.id] = []; });
+    G.elos.forEach(function (e) { if (viz[e.a] && viz[e.b]) { viz[e.a].push(e.b); viz[e.b].push(e.a); } });
+    ambs.forEach(function (a) {
+      if (de[a.id] != null) return;
+      var k = grupos.length, fila = [a.id], g = [];
+      de[a.id] = k;
+      while (fila.length) { var id = fila.shift(); viz[id].forEach(function (v) { if (de[v] == null) { de[v] = k; fila.push(v); } }); }
+      ambs.forEach(function (x) { if (de[x.id] === k) g.push(x); });
+      grupos.push(g);
     });
-    return r;
+    return { de: de, grupos: grupos };
   }
-  // Posição do cômodo B encaixado em A: as duas portas coincidem, com a parede (espessura) no meio.
-  function encaixeGeral(B, A, lig) {
-    var ga = portaGeral(A, lig.pa), gb = portaGeral(B, lig.pb), pa = geralDados().pos[A.id];
-    if (!ga || !gb || !pa) return null;
-    var ra = pa.rot * Math.PI / 180, nA = girarPt(ga.n, ra), cA = girarPt(ga.c, ra), esp = ga.esp || gb.esp || ESP_GERAL;
-    var rb = Math.atan2(-nA.y, -nA.x) - Math.atan2(gb.n.y, gb.n.x), cB = girarPt(gb.c, rb);
-    return { x: cA.x + pa.x - nA.x * esp - cB.x, y: cA.y + pa.y - nA.y * esp - cB.y, rot: rb * 180 / Math.PI };
+  function grupoGeral(a) { var R = gruposGeral(); return R.de[a.id] != null ? R.grupos[R.de[a.id]] : [a]; }
+  function elosDe(id) { return geralDados().elos.filter(function (e) { return e.a === id || e.b === id; }); }
+  function eloDaPorta(id) { var r = null; geralDados().elos.forEach(function (e) { if (e.pa === id || e.pb === id) r = e; }); return r; }
+  function usaPorta(e, id, porta) { return (e.a === id && e.pa === porta) || (e.b === id && e.pb === porta); }
+  // Sistema linear pequeno (eliminação de Gauss com pivô parcial). A é n×n, b tem n. Devolve x, ou null se não tem solução única.
+  function resolverLinear(A, b) {
+    var n = b.length, i, j, k;
+    for (i = 0; i < n; i++) {
+      var p = i;
+      for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+      if (Math.abs(A[p][i]) < 1e-12) return null;
+      if (p !== i) { var t = A[p]; A[p] = A[i]; A[i] = t; var tb = b[p]; b[p] = b[i]; b[i] = tb; }
+      for (j = i + 1; j < n; j++) {
+        var f = A[j][i] / A[i][i];
+        if (!f) continue;
+        for (k = i; k < n; k++) A[j][k] -= f * A[i][k];
+        b[j] -= f * b[i];
+      }
+    }
+    var x = [];
+    for (i = n - 1; i >= 0; i--) { var s = b[i]; for (k = i + 1; k < n; k++) s -= A[i][k] * x[k]; x[i] = s / A[i][i]; }
+    return x;
   }
+  // Contorno do cômodo na planta geral (m).
+  function contornoGeral(a) {
+    var q = geralDados().pos[a.id], r = q.rot * Math.PI / 180;
+    return contornoModelo(a.sala.formas[0], 12).map(function (p) { var g = girarPt(p, r); return { x: g.x + q.x, y: g.y + q.y }; });
+  }
+  // Algum ponto da borda de P, recuado 3 cm para dentro, cai dentro de Q? (P entra em Q pelo menos esse tanto)
+  function sobrepoeGeral(P, Q) {
+    var n = P.length, sg = areaAssinada(P) > 0 ? 1 : -1;
+    for (var i = 0; i < n; i++) {
+      var a = P[i], b = P[(i + 1) % n], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
+      if (l < 1e-6) continue;
+      var nx = sg * dy / l, ny = -sg * dx / l;      // para fora
+      for (var k = 1; k < 10; k += 2) if (dentro({ x: a.x + dx * k / 10 - nx * 0.03, y: a.y + dy * k / 10 - ny * 0.03 }, Q)) return true;
+    }
+    return false;
+  }
+  // Recalcula a posição de todos os cômodos. Cada grupo de cômodos encaixados é resolvido junto, por mínimos quadrados:
+  //   - as duas portas de cada encaixe ficam alinhadas ao longo da parede (peso 1);
+  //   - a distância entre as duas faces (a parede) puxa para a espessura informada ou padrão, com peso pequeno:
+  //     é ela que cede quando o conjunto não fecha, e nunca fica abaixo de FOLGA_MIN.
+  // Com um encaixe só por cômodo o resultado é exato (porta com porta, parede na espessura).
   function recalcularGeral() {
-    var G = geralDados(), ambs = ambsDesenhados(), porId = {}, feito = {};
-    ambs.forEach(function (a) { porId[a.id] = a; });
-    Object.keys(G.pai).forEach(function (id) { if (!porId[id] || !porId[G.pai[id].de]) delete G.pai[id]; });
+    var G = geralDados(), ambs = ambsDesenhados(), porId = {}, portas = {};
+    ambs.forEach(function (a) { porId[a.id] = a; portas[a.id] = portasGeral(a); });
+    G.elos = G.elos.filter(function (e) { return e && porId[e.a] && porId[e.b] && e.a !== e.b && portas[e.a][e.pa] && portas[e.b][e.pb]; });
     Object.keys(G.pos).forEach(function (id) { if (!porId[id]) delete G.pos[id]; });
     // cômodos novos entram em fila, à direita do que já está colocado
     var postos = ambs.filter(function (a) { return G.pos[a.id]; }), x = 0, y = 0;
     if (postos.length) { var B = caixaGlobal(postos); x = B.x1 + 1; y = B.y0; }
     ambs.forEach(function (a) {
-      if (G.pos[a.id] || G.pai[a.id]) return;
+      if (G.pos[a.id]) return;
       var c = caixaDe(a.sala.formas[0].pts);
       G.pos[a.id] = { x: x - c.minx, y: y - c.miny, rot: 0 };
       x += c.w + 1;
     });
-    var resolver = function (a, pilha) {
-      if (feito[a.id]) return;
-      var l = G.pai[a.id];
-      if (l && !pilha[a.id]) {
-        pilha[a.id] = 1; resolver(porId[l.de], pilha);
-        var p = encaixeGeral(a, porId[l.de], l);
-        if (p) G.pos[a.id] = p; else delete G.pai[a.id];
+    geralInfo = { elos: [], sobre: [] };
+    gruposGeral(ambs).grupos.forEach(function (grupo) {
+      if (grupo.length < 2) return;
+      var ids = {}, ancora = grupo[0], rot = {}, idx = {}, n = 0;
+      grupo.forEach(function (a) { ids[a.id] = 1; });
+      var elos = G.elos.filter(function (e) { return ids[e.a]; });
+      // giro de cada cômodo: sai da âncora e atravessa os encaixes (a parede de um fica de costas para a do outro)
+      rot[ancora.id] = G.pos[ancora.id].rot * Math.PI / 180;
+      var fila = [ancora.id];
+      while (fila.length) {
+        var i = fila.shift();
+        elos.forEach(function (e) {
+          var j = e.a === i ? e.b : (e.b === i ? e.a : null);
+          if (j == null || rot[j] != null) return;
+          var di = portas[i][e.a === i ? e.pa : e.pb], dj = portas[j][e.a === i ? e.pb : e.pa], nI = girarPt(di.n, rot[i]);
+          rot[j] = Math.atan2(-nI.y, -nI.x) - Math.atan2(dj.n.y, dj.n.x);
+          fila.push(j);
+        });
       }
-      if (!G.pos[a.id]) G.pos[a.id] = { x: 0, y: 0, rot: 0 };
-      feito[a.id] = 1;
-    };
-    ambs.forEach(function (a) { resolver(a, {}); });
+      grupo.forEach(function (a) { if (a !== ancora) idx[a.id] = n++; });
+      // cada encaixe no referencial geral, ainda sem a posição dos cômodos: centro das duas portas,
+      // normal (para dentro do cômodo a) e direção ao longo da parede
+      var L = elos.map(function (e) {
+        var da = portas[e.a][e.pa], db = portas[e.b][e.pb], na = girarPt(da.n, rot[e.a]), nb = girarPt(db.n, rot[e.b]);
+        var nx = na.x - nb.x, ny = na.y - nb.y, l = Math.hypot(nx, ny);
+        if (l < 1e-6) { nx = na.x; ny = na.y; l = 1; }
+        var inf = da.esp || db.esp, t = inf || ESP_GERAL;
+        return { e: e, ca: girarPt(da.c, rot[e.a]), cb: girarPt(db.c, rot[e.b]), n: { x: nx / l, y: ny / l }, u: { x: -ny / l, y: nx / l }, t: t, t0: t, w: inf ? PESO_ESP_INF : PESO_ESP, piso: Math.min(FOLGA_MIN, t), folga: t, lat: 0 };
+      });
+      var pa0 = G.pos[ancora.id], P = null;
+      for (var volta = 0; volta < 8; volta++) {
+        var N = 2 * n, A = [], b = [], r, c;
+        for (r = 0; r < N; r++) { A.push([]); for (c = 0; c < N; c++) A[r].push(0); b.push(0); }
+        // uma equação  coef · (pb − pa) = alvo, com peso w; a posição da âncora é conhecida e passa para o outro lado
+        var eq = function (l, coef, alvo, w) {
+          var ia = idx[l.e.a], ib = idx[l.e.b], v = [], k1, k2;
+          if (ib != null) v.push([2 * ib, coef.x], [2 * ib + 1, coef.y]); else alvo -= coef.x * pa0.x + coef.y * pa0.y;
+          if (ia != null) v.push([2 * ia, -coef.x], [2 * ia + 1, -coef.y]); else alvo += coef.x * pa0.x + coef.y * pa0.y;
+          for (k1 = 0; k1 < v.length; k1++) { b[v[k1][0]] += w * v[k1][1] * alvo; for (k2 = 0; k2 < v.length; k2++) A[v[k1][0]][v[k2][0]] += w * v[k1][1] * v[k2][1]; }
+        };
+        L.forEach(function (l) {
+          var dx = l.cb.x - l.ca.x, dy = l.cb.y - l.ca.y;
+          eq(l, l.u, -(l.u.x * dx + l.u.y * dy), 1);                                    // portas alinhadas ao longo da parede
+          eq(l, { x: -l.n.x, y: -l.n.y }, l.t + l.n.x * dx + l.n.y * dy, l.w);       // folga puxa para a espessura da parede
+        });
+        var sol = resolverLinear(A, b);
+        if (!sol) break;
+        P = {}; P[ancora.id] = { x: pa0.x, y: pa0.y };
+        grupo.forEach(function (a) { if (a !== ancora) P[a.id] = { x: sol[2 * idx[a.id]], y: sol[2 * idx[a.id] + 1] }; });
+        var apertou = false;
+        L.forEach(function (l) {
+          var dx = l.cb.x + P[l.e.b].x - l.ca.x - P[l.e.a].x, dy = l.cb.y + P[l.e.b].y - l.ca.y - P[l.e.a].y;
+          l.folga = -(l.n.x * dx + l.n.y * dy); l.lat = l.u.x * dx + l.u.y * dy;
+          if (l.folga < l.piso - 1e-4 && !l.preso) { l.preso = true; l.t = l.piso; l.w = 1; apertou = true; }      // afinou demais: prende no mínimo e refaz
+        });
+        if (!apertou) break;
+      }
+      if (P) grupo.forEach(function (a) { G.pos[a.id] = { x: P[a.id].x, y: P[a.id].y, rot: a === ancora ? G.pos[a.id].rot : normGraus(rot[a.id] * 180 / Math.PI) }; });
+      L.forEach(function (l) { geralInfo.elos.push({ e: l.e, folga: l.folga, lat: l.lat, t0: l.t0 }); });
+    });
+    // cômodos um em cima do outro: alguma medida não fecha. Só avisa.
+    var cont = ambs.map(contornoGeral);
+    for (var i2 = 0; i2 < ambs.length; i2++) for (var j2 = i2 + 1; j2 < ambs.length; j2++) {
+      if (sobrepoeGeral(cont[i2], cont[j2]) || sobrepoeGeral(cont[j2], cont[i2])) geralInfo.sobre.push([ambs[i2].id, ambs[j2].id]);
+    }
     return ambs;
   }
-  function raizGeral(a) { var G = geralDados(), n = 0; while (G.pai[a.id] && n++ < 60) { var p = ambPorId(G.pai[a.id].de); if (!p) break; a = p; } return a; }
-  function descendeDe(a, b) {
-    var G = geralDados(), n = 0;
-    while (a && G.pai[a.id] && n++ < 60) { if (G.pai[a.id].de === b.id) return true; a = ambPorId(G.pai[a.id].de); }
-    return false;
+  // Depois de um cálculo, leva o grupo inteiro de volta para o cômodo "a" ficar na posição "antes" (move e gira tudo junto).
+  function manterNoLugar(a, antes) {
+    var G = geralDados(), p = G.pos[a.id];
+    if (!p || !antes) return;
+    var dr = (antes.rot - p.rot) * Math.PI / 180, px = p.x, py = p.y;
+    if (Math.abs(dr) < 1e-9 && Math.abs(antes.x - px) < 1e-9 && Math.abs(antes.y - py) < 1e-9) return;
+    grupoGeral(a).forEach(function (x) {
+      var q = G.pos[x.id], g = girarPt({ x: q.x - px, y: q.y - py }, dr);
+      G.pos[x.id] = { x: antes.x + g.x, y: antes.y + g.y, rot: normGraus(q.rot + dr * 180 / Math.PI) };
+    });
   }
-  function grupoGeral(a) { var r = raizGeral(a); return ambsDesenhados().filter(function (x) { return raizGeral(x) === r; }); }
-  // Encaixa o cômodo B (ele se move, com o que estiver ligado nele) no cômodo A, porta com porta.
+  // Encaixes que contradizem o giro dos cômodos, partindo de A e seguindo primeiro os encaixes do começo da lista:
+  // as duas paredes do encaixe têm de ficar de costas uma para a outra (tolerância de uns 20°).
+  function elosIncompativeis(A) {
+    var G = geralDados(), portas = {}, rot = {}, ruins = [], visto = [];
+    ambsDesenhados().forEach(function (a) { portas[a.id] = portasGeral(a); });
+    rot[A.id] = 0;
+    var fila = [A.id];
+    while (fila.length) {
+      var i = fila.shift();
+      G.elos.forEach(function (e) {
+        if (visto.indexOf(e) >= 0) return;
+        var j = e.a === i ? e.b : (e.b === i ? e.a : null);
+        if (j == null) return;
+        var di = portas[i] && portas[i][e.a === i ? e.pa : e.pb], dj = portas[j] && portas[j][e.a === i ? e.pb : e.pa];
+        if (!di || !dj) return;
+        visto.push(e);
+        var nI = girarPt(di.n, rot[i]);
+        if (rot[j] == null) { rot[j] = Math.atan2(-nI.y, -nI.x) - Math.atan2(dj.n.y, dj.n.x); fila.push(j); return; }
+        var nJ = girarPt(dj.n, rot[j]);
+        if (nI.x * nJ.x + nI.y * nJ.y > -0.94) ruins.push(e);
+      });
+    }
+    return ruins;
+  }
+  // Encaixa a porta pb do cômodo B na porta pa do cômodo A. A fica onde está e o grupo de B vem até ele.
+  // Os outros encaixes dos dois continuam valendo. Cada porta entra num encaixe só; se o encaixe novo obriga um cômodo
+  // a girar de um jeito que um encaixe antigo não aceita, o antigo é desfeito (vale o último pedido).
+  // Devolve { desfeitos, lat } (lat = desencontro que sobrou neste encaixe, em m), ou false.
   function ligarGeral(A, pa, B, pb) {
     var G = geralDados();
     if (!A || !B || A === B) return false;
-    if (descendeDe(A, B)) { var t = A; A = B; B = t; t = pa; pa = pb; pb = t; }      // A dependia de B: inverte, para não fechar um laço
-    G.pai[B.id] = { de: A.id, pa: pa, pb: pb };
+    recalcularGeral();
+    if (!G.pos[A.id] || !G.pos[B.id]) return false;
+    var antes = copia(G.pos[A.id]), novo = { a: A.id, pa: pa, b: B.id, pb: pb };
+    G.elos = G.elos.filter(function (e) { return !usaPorta(e, A.id, pa) && !usaPorta(e, B.id, pb); });
+    G.elos.unshift(novo);
+    var ruins = elosIncompativeis(A);
+    if (ruins.length) G.elos = G.elos.filter(function (e) { return ruins.indexOf(e) < 0; });
     G.usada = true;
-    recalcularGeral(); salvar();
-    return true;
+    recalcularGeral();
+    manterNoLugar(A, antes);
+    salvar();
+    var lat = 0;
+    geralInfo.elos.forEach(function (x) { if (x.e.pa === pa && x.e.pb === pb) lat = x.lat; });
+    return { desfeitos: ruins.length, lat: lat };
   }
-  function soltarGeral(a) { var G = geralDados(); delete G.pai[a.id]; G.usada = true; recalcularGeral(); salvar(); }
+  // Solta o cômodo: desfaz todos os encaixes dele. Ninguém sai do lugar.
+  function soltarGeral(a) { var G = geralDados(); G.elos = G.elos.filter(function (e) { return e.a !== a.id && e.b !== a.id; }); G.usada = true; recalcularGeral(); salvar(); }
+  // Desfaz só o encaixe de uma porta.
+  function desligarPortaGeral(id) { var G = geralDados(); G.elos = G.elos.filter(function (e) { return e.pa !== id && e.pb !== id; }); G.usada = true; recalcularGeral(); salvar(); }
+  // Gira 90° o cômodo com tudo que está encaixado nele, em volta do meio do grupo.
   function girarGeral(a) {
-    var G = geralDados(), r = raizGeral(a), B = caixaGlobal(grupoGeral(a)), cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, p = G.pos[r.id];
-    var q = girarPt({ x: p.x - cx, y: p.y - cy }, Math.PI / 2);
-    p.x = cx + q.x; p.y = cy + q.y; p.rot = (p.rot + 90) % 360;
+    var G = geralDados();
+    recalcularGeral();
+    var gr = grupoGeral(a), B = caixaGlobal(gr), cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;
+    gr.forEach(function (x) { var p = G.pos[x.id], q = girarPt({ x: p.x - cx, y: p.y - cy }, Math.PI / 2); p.x = cx + q.x; p.y = cy + q.y; p.rot = normGraus(p.rot + 90); });
     G.usada = true; recalcularGeral(); salvar();
   }
   // Coloca os grupos em fila, lado a lado, sem desfazer os encaixes.
   function arrumarGeral() {
     var G = geralDados(), x = 0;
     recalcularGeral();
-    ambsDesenhados().forEach(function (a) {
-      if (G.pai[a.id]) return;
-      var B = caixaGlobal(grupoGeral(a)), p = G.pos[a.id];
-      p.x += x - B.x0; p.y -= B.y0;
-      recalcularGeral();
+    gruposGeral().grupos.forEach(function (gr) {
+      var B = caixaGlobal(gr), dx = x - B.x0, dy = -B.y0;
+      gr.forEach(function (a) { var p = G.pos[a.id]; p.x += dx; p.y += dy; });
       x += (B.x1 - B.x0) + 1;
     });
-    salvar();
+    recalcularGeral(); salvar();
+  }
+  // Massa das paredes da planta geral, em coordenadas gerais (m). Os cômodos são medidos por dentro; a parede é o que sobra:
+  //   fora[ambId]   = contorno do cômodo deslocado para fora pela espessura da parede. Entre dois cômodos as massas se
+  //                   sobrepõem e o piso do vizinho é pintado por cima, então a parede interna fica com a espessura que
+  //                   existir entre eles. Parede externa: espessura informada ou ESP_GERAL, e as que formam a mesma
+  //                   fachada engrossam até a linha da mais de fora;
+  //   pontes[ambId] = retângulos que fecham o miolo quando a parede entre dois cômodos passa de duas espessuras;
+  //   prof[abId]    = quanto cada porta ou janela do contorno atravessa: até o cômodo da frente, ou a espessura da parede externa.
+  function massaGeral(ambs) {
+    var G = geralDados(), salas = [], todas = [], M = { fora: {}, pontes: {}, prof: {} };
+    ambs.forEach(function (a) {
+      var F = a.sala.formas[0], q = G.pos[a.id], r = q.rot * Math.PI / 180, fora = areaAssinada(F.pts) > 0, ar = [];
+      var mundo = function (p) { var g2 = girarPt(p, r); return { x: g2.x + q.x, y: g2.y + q.y }; };
+      for (var i = 0; i < nParedes(F); i++) {
+        var w = F.paredes[i], pts = (w.fl ? arcoPts(pA(F, i), pB(F, i), w.fl, normalFora(F, i), 12) : [pA(F, i), pB(F, i)]).map(mundo);
+        for (var k = 0; k + 1 < pts.length; k++) {
+          var dx = pts[k + 1].x - pts[k].x, dy = pts[k + 1].y - pts[k].y, l = Math.hypot(dx, dy);
+          if (l < 1e-6) continue;
+          ar.push({ a: pts[k], b: pts[k + 1], u: { x: dx / l, y: dy / l }, n: { x: (fora ? dy : -dy) / l, y: (fora ? -dx : dx) / l }, l: l, i: i, e: w.esp || ESP_GERAL, reta: !w.fl, s: a.id });
+        }
+      }
+      salas.push({ a: a, ar: ar, mundo: mundo, r: r });
+      todas = todas.concat(ar);
+      M.pontes[a.id] = [];
+    });
+    // distância, saindo de p na direção n, até a parede de outro cômodo (até ALCANCE_GERAL); null se não tem
+    var raio = function (p, n, dono) {
+      var m = null;
+      todas.forEach(function (w) {
+        if (w.s === dono) return;
+        var ex = w.b.x - w.a.x, ey = w.b.y - w.a.y, den = n.x * ey - n.y * ex;
+        if (Math.abs(den) < 1e-9) return;
+        var qx = w.a.x - p.x, qy = w.a.y - p.y, t = (qx * ey - qy * ex) / den, s = (qx * n.y - qy * n.x) / den;
+        if (t > 0.002 && t <= ALCANCE_GERAL && s >= -0.001 && s <= 1.001 && (m == null || t < m)) m = t;
+      });
+      return m;
+    };
+    // parede externa = reta e sem cômodo na frente; as de uma mesma fachada saem alinhadas pela mais de fora
+    var ext = todas.filter(function (w) {
+      if (!w.reta || w.l < 0.2) return false;
+      for (var k = 1; k < 10; k += 2) if (raio({ x: w.a.x + w.u.x * w.l * k / 10, y: w.a.y + w.u.y * w.l * k / 10 }, w.n, w.s) != null) return false;
+      return true;
+    });
+    var chefe = ext.map(function (w, i) { return i; }), raiz = function (i) { while (chefe[i] !== i) i = chefe[i] = chefe[chefe[i]]; return i; };
+    for (var i1 = 0; i1 < ext.length; i1++) for (var i2 = i1 + 1; i2 < ext.length; i2++) {
+      var w1 = ext[i1], w2 = ext[i2];
+      if (w1.s === w2.s || w1.n.x * w2.n.x + w1.n.y * w2.n.y < 0.9986) continue;
+      var alem = (w2.a.x - w1.a.x) * w1.n.x + (w2.a.y - w1.a.y) * w1.n.y + w2.e - w1.e;      // quanto a face de fora de w2 passa da de w1
+      if (Math.abs(alem) > TOL_FACHADA) continue;
+      var sa = (w2.a.x - w1.a.x) * w1.u.x + (w2.a.y - w1.a.y) * w1.u.y, sb = (w2.b.x - w1.a.x) * w1.u.x + (w2.b.y - w1.a.y) * w1.u.y;
+      if (Math.max(0, Math.min(sa, sb)) - Math.min(w1.l, Math.max(sa, sb)) > ALCANCE_GERAL) continue;      // longe uma da outra ao longo da fachada
+      chefe[raiz(i1)] = raiz(i2);
+    }
+    var fach = {};
+    ext.forEach(function (w, i) { var k = raiz(i); (fach[k] = fach[k] || []).push(w); });
+    Object.keys(fach).forEach(function (k) {
+      var ws = fach[k], n0 = ws[0].n, face = function (w) { return w.a.x * n0.x + w.a.y * n0.y + w.e; }, mx = -Infinity;
+      if (ws.length < 2) return;
+      ws.forEach(function (w) { mx = Math.max(mx, face(w)); });
+      ws.forEach(function (w) { w.e += Math.min(Math.max(mx - face(w), 0), 0.2); });
+    });
+    // contorno de fora de cada cômodo
+    salas.forEach(function (S) {
+      var ar = S.ar, n = ar.length, O = [];
+      for (var k = 0; k < n; k++) {
+        var wa = ar[(k - 1 + n) % n], wb = ar[k];
+        var A1 = { x: wa.a.x + wa.n.x * wa.e, y: wa.a.y + wa.n.y * wa.e }, A2 = { x: wa.b.x + wa.n.x * wa.e, y: wa.b.y + wa.n.y * wa.e };
+        var B1 = { x: wb.a.x + wb.n.x * wb.e, y: wb.a.y + wb.n.y * wb.e }, B2 = { x: wb.b.x + wb.n.x * wb.e, y: wb.b.y + wb.n.y * wb.e };
+        var cr = wa.u.x * wb.u.y - wa.u.y * wb.u.x, q = Math.abs(cr) < 0.05 ? null : inter(A1, A2, B1, B2);
+        if (q && dist(q, wb.a) <= 3 * Math.max(wa.e, wb.e) + 0.05) O.push(q);
+        else { O.push(A2); if (dist(A2, B1) > 1e-4) O.push(B1); }
+      }
+      M.fora[S.a.id] = O;
+    });
+    // miolo da parede entre dois cômodos de frente um para o outro
+    for (var a1 = 0; a1 < salas.length; a1++) for (var a2 = a1 + 1; a2 < salas.length; a2++) (function (S1, S2) {
+      S1.ar.forEach(function (p1) {
+        S2.ar.forEach(function (p2) {
+          var den = p2.n.x * p1.n.x + p2.n.y * p1.n.y;
+          if (den > -0.97) return;
+          var da = (p2.a.x - p1.a.x) * p1.n.x + (p2.a.y - p1.a.y) * p1.n.y, db = (p2.b.x - p1.a.x) * p1.n.x + (p2.b.y - p1.a.y) * p1.n.y;
+          if (Math.min(da, db) < -0.02 || Math.max(da, db) > ALCANCE_GERAL || Math.max(da, db) < 0.005) return;
+          var sa = (p2.a.x - p1.a.x) * p1.u.x + (p2.a.y - p1.a.y) * p1.u.y, sb = (p2.b.x - p1.a.x) * p1.u.x + (p2.b.y - p1.a.y) * p1.u.y;
+          var lo = Math.max(0, Math.min(sa, sb)), hi = Math.min(p1.l, Math.max(sa, sb));
+          if (hi - lo < 0.05) return;
+          var par = function (s) {
+            var p = { x: p1.a.x + p1.u.x * s, y: p1.a.y + p1.u.y * s }, t = ((p2.a.x - p.x) * p2.n.x + (p2.a.y - p.y) * p2.n.y) / den;
+            return [p, { x: p.x + p1.n.x * t, y: p.y + p1.n.y * t }];
+          };
+          var Lo = par(lo), Hi = par(hi);
+          M.pontes[S1.a.id].push([Lo[0], Hi[0], Hi[1], Lo[1]]);
+        });
+      });
+    })(salas[a1], salas[a2]);
+    // quanto cada porta ou janela atravessa
+    salas.forEach(function (S) {
+      var abs = portasGeral(S.a, true);
+      Object.keys(abs).forEach(function (id) {
+        var d = abs[id], nI = girarPt(d.n, S.r), t = raio(S.mundo(d.c), { x: -nI.x, y: -nI.y }, S.a.id), e = ESP_GERAL;
+        S.ar.forEach(function (w) { if (w.i === d.i) e = w.e; });
+        M.prof[id] = t != null ? t : e;
+      });
+    });
+    return M;
   }
   // Desenha os cômodos: esc = pontos por metro, (ox, oy) = onde cai a origem da planta geral.
-  // Devolve, por cômodo, o grupo SVG, o contorno e as portas na tela (para os toques) e a área.
+  // Em camadas, para a parede sair como uma massa só: 0 traço da massa, 1 massa, 2 pisos, 3 conteúdo dos cômodos,
+  // 4 portas e janelas do contorno, 5 nomes e marcas. Cada cômodo tem um grupo em cada camada (gs), para arrastar junto.
+  // Devolve, por cômodo, os grupos, o contorno e as portas na tela (para os toques) e a área.
   function desenharGeral(g, esc, ox, oy, o) {
     o = o || {};
     var ambs = recalcularGeral(), G = geralDados(), v0 = { esc: vista.esc, ox: vista.ox, oy: vista.oy }, I0 = IMP, saida = [];
-    GER_VAO = {};
-    Object.keys(G.pai).forEach(function (id) { GER_VAO[G.pai[id].pb] = 1; });
+    var M = massaGeral(ambs), tela = function (p) { return { x: ox + p.x * esc, y: oy + p.y * esc }; };
+    var cam = [0, 1, 2, 3, 4, 5].map(function () { var c = el('g', {}); g.appendChild(c); return c; });
+    GER_VAO = {}; GER_PROF = M.prof;
+    G.elos.forEach(function (e) { GER_VAO[e.pb] = 1; });      // a porta do lado b não é desenhada: vale a do lado a, que atravessa a parede inteira
     GER = true; IMP = true;
     try {
       ambs.forEach(function (a) {
-        var p = G.pos[a.id], r = p.rot * Math.PI / 180, ga = el('g', { 'data-amb': a.id }), inf = { a: a, g: ga, portas: [] };
-        g.appendChild(ga);
+        var p = G.pos[a.id], r = p.rot * Math.PI / 180;
+        var gs = cam.map(function (c) { var x = el('g', { 'data-amb': a.id }); c.appendChild(x); return x; });
+        var inf = { a: a, g: gs[5], gs: gs, portas: [] };
+        [M.fora[a.id]].concat(M.pontes[a.id]).forEach(function (pl) {
+          var t = pl.map(tela);
+          poli(gs[0], t, true, { fill: COR.par, stroke: COR.p, w: 2 }, 'PAREDE');      // metade deste traço some debaixo da massa: sobra o contorno de fora do conjunto
+          poli(gs[1], t, true, { fill: COR.par }, 'PAREDE');
+        });
         comAmb(a, function () {
           vista.esc = esc; vista.c = Math.cos(r); vista.s = Math.sin(r); vista.ox = ox + p.x * esc; vista.oy = oy + p.y * esc;
           var F0 = sala.formas[0];
           inf.pol = contornoModelo(F0, 20).map(T);
-          poli(ga, inf.pol, true, { fill: o.sel === a.id ? '#fdeef1' : COR.fundo }, null);
-          sala.formas.forEach(function (F, f) { if (f > 0 && F.fechado) poli(ga, contornoModelo(F, 20).map(T), true, { fill: COR.claro }, null); });
-          sala.formas.forEach(function (F, f) { desenharForma(ga, F, f, -1); });
-          amb.elems.forEach(function (e, k) { desenharElemPiso(ga, e, k); });
+          poli(gs[2], inf.pol, true, { fill: o.sel === a.id ? '#fdeef1' : COR.fundo }, null);
+          sala.formas.forEach(function (F, f) { if (f > 0 && F.fechado) poli(gs[3], contornoModelo(F, 20).map(T), true, { fill: ehMeia(F.paredes[0]) ? '#fff' : COR.claro }, null); });
+          sala.formas.forEach(function (F, f) { desenharForma(gs[3], F, f, -1); });
+          amb.elems.forEach(function (e, k) { desenharElemPiso(gs[3], e, k); });
           for (var i = 0; i < nParedes(F0); i++) F0.paredes[i].ab.forEach(function (ab, k) {
+            desenharAbertura(gs[4], F0, 0, i, k);
             if (ab.tipo !== 'porta') return;
             var t = abTela(F0, i, k);
             inf.portas.push({ id: ab.id, c: meio(t.A, t.B) });
@@ -3027,7 +3313,7 @@ button:disabled{opacity:.38}
         saida.push(inf);
       });
     } finally {
-      GER = false; IMP = I0; GER_VAO = {};
+      GER = false; IMP = I0; GER_VAO = {}; GER_PROF = {};
       vista.esc = v0.esc; vista.ox = v0.ox; vista.oy = v0.oy; delete vista.c; delete vista.s;
     }
     saida.forEach(function (q) {      // nome e área por cima de tudo
@@ -3061,32 +3347,60 @@ button:disabled{opacity:.38}
     sv.appendChild(raiz);
     if (gv.esc == null) gerEnquadrar(W, H);
     gv.salas = desenharGeral(raiz, gv.esc, gv.ox, gv.oy, { sel: gv.sel });
-    var G = geralDados(), ligadas = {}, GER_FILHO = {};
-    Object.keys(G.pai).forEach(function (id) { ligadas[G.pai[id].pa] = 1; ligadas[G.pai[id].pb] = 1; GER_FILHO[G.pai[id].pb] = 1; });
+    var G = geralDados(), centro = {}, ligada = {}, sobre = {};
+    G.elos.forEach(function (e) { ligada[e.pa] = 1; ligada[e.pb] = 1; });
+    geralInfo.sobre.forEach(function (par) { sobre[par[0]] = 1; sobre[par[1]] = 1; });
     gv.salas.forEach(function (q) {
+      if (sobre[q.a.id]) poli(q.g, q.pol, true, { stroke: COR.l, w: 2, dash: '4 3' }, 'GERAL');      // em cima de outro cômodo
       if (gv.sel === q.a.id) poli(q.g, q.pol, true, { stroke: COR.v, w: 2, dash: '6 4' }, 'GERAL');
       q.portas.forEach(function (p) {
-        var m = gv.porta && gv.porta.id === p.id, lg = ligadas[p.id];
-        if (lg && !m) { if (GER_FILHO[p.id]) circ(q.g, p.c, 3.5, { fill: COR.p }, 'GERAL'); }      // porta já encaixada: um ponto só
-        else circ(q.g, p.c, m ? 10 : 7, { fill: m ? COR.v : '#fff', stroke: COR.v, w: 2 }, 'GERAL');
+        var m = gv.porta && gv.porta.id === p.id;
+        centro[p.id] = p.c;
+        if (m) circ(q.g, p.c, 10, { fill: COR.v, stroke: COR.v, w: 2 }, 'GERAL');
+        else if (!ligada[p.id]) circ(q.g, p.c, 7, { fill: '#fff', stroke: COR.v, w: 2 }, 'GERAL');
       });
+    });
+    geralInfo.elos.forEach(function (x) {      // encaixe: um ponto no meio da parede; laranja quando as portas não fecham
+      var ca = centro[x.e.pa], cb = centro[x.e.pb], q = null;
+      if (!ca || !cb || (gv.porta && (gv.porta.id === x.e.pa || gv.porta.id === x.e.pb))) return;
+      gv.salas.forEach(function (s) { if (s.a.id === x.e.a) q = s; });
+      if (!q) return;
+      if (Math.abs(x.lat) > DESENCONTRO) circ(q.g, meio(ca, cb), 6, { fill: COR.l, stroke: '#fff', w: 1.5 }, 'GERAL');
+      else circ(q.g, meio(ca, cb), 3.5, { fill: COR.p }, 'GERAL');
     });
     gerPainel();
   }
+  // Aviso do que não fechou no último cálculo: o encaixe mais desencontrado, ou cômodos um em cima do outro.
+  function avisoGeral() {
+    var pior = null, nome = function (id) { var a = ambPorId(id); return a ? a.nome : '?'; };
+    geralInfo.elos.forEach(function (x) { if (Math.abs(x.lat) > DESENCONTRO && (!pior || Math.abs(x.lat) > Math.abs(pior.lat))) pior = x; });
+    if (pior) return 'As portas de “' + nome(pior.e.a) + '” e “' + nome(pior.e.b) + '” não fecham: desencontram ' + Math.round(Math.abs(pior.lat) * 100) + ' cm. Confira a distância dessas portas nos dois cômodos.';
+    if (geralInfo.sobre.length) return '“' + nome(geralInfo.sobre[0][0]) + '” e “' + nome(geralInfo.sobre[0][1]) + '” ficaram um em cima do outro. Confira as medidas e a distância das portas.';
+    return null;
+  }
   function gerPainel() {
-    var G = geralDados(), tot = areaTotalGeral(gv.salas), s = null, ac;
+    var tot = areaTotalGeral(gv.salas), s = null, ac, info, nome = function (id) { var a = ambPorId(id); return a ? a.nome : '?'; };
     gv.salas.forEach(function (q) { if (q.a.id === gv.sel) s = q; });
     $('gerTit').textContent = 'Planta geral · ' + gv.salas.length + ' cômodos' + (tot != null ? ' · ' + fmt2(tot) + ' m²' : '');
-    var info;
-    if (gv.porta) info = 'Porta de “' + gv.porta.a.nome + '” marcada. Toque na porta do cômodo vizinho: ele vem encaixar aqui.';
-    else if (s) { var pai = G.pai[s.a.id] && ambPorId(G.pai[s.a.id].de); info = '“' + s.a.nome + '”' + (s.area != null ? ' · ' + fmt2(s.area) + ' m²' : '') + (pai ? ' · encaixado em “' + pai.nome + '”' : ' · solto: arraste para mover'); }
-    else info = 'Toque na bolinha da porta de um cômodo e depois na porta do vizinho para encaixar. Arraste para mover.';
-    $('gerInfo').textContent = gv.aviso || info;
-    if (s) {
+    var elo = gv.porta ? eloDaPorta(gv.porta.id) : null;
+    if (elo) {      // porta já encaixada: mostra com quem e como ficou a parede; dá para desfazer só este encaixe
+      var x0 = null, pid = gv.porta.id;
+      geralInfo.elos.forEach(function (x) { if (x.e === elo) x0 = x; });
+      info = 'Porta de “' + gv.porta.a.nome + '” encaixada em “' + nome(elo.a === gv.porta.a.id ? elo.b : elo.a) + '”' + (x0 ? ' · parede de ' + Math.round(x0.folga * 100) + ' cm' + (Math.abs(x0.lat) > DESENCONTRO ? ' · desencontro de ' + Math.round(Math.abs(x0.lat) * 100) + ' cm' : '') : '') + '. Toque em outra porta para trocar.';
+      ac = [{ t: 'Desfazer este encaixe', f: function () { desligarPortaGeral(pid); gv.porta = null; gv.aviso = 'Encaixe desfeito. Os cômodos ficam onde estão.'; gerRender(); } }, { t: 'Cancelar', f: function () { gv.porta = null; gv.aviso = null; gerRender(); } }];
+    } else if (s) {
+      var viz = [];
+      elosDe(s.a.id).forEach(function (e) { var n = '“' + nome(e.a === s.a.id ? e.b : e.a) + '”'; if (viz.indexOf(n) < 0) viz.push(n); });
+      info = gv.porta ? 'Porta de “' + gv.porta.a.nome + '” marcada. Toque na porta do cômodo vizinho: ele vem encaixar aqui.'
+        : '“' + s.a.nome + '”' + (s.area != null ? ' · ' + fmt2(s.area) + ' m²' : '') + (viz.length ? ' · encaixado em ' + viz.join(', ') : ' · solto: arraste para mover');
       ac = [{ t: 'Girar 90°', f: function () { girarGeral(s.a); gv.aviso = null; gerRender(); } }];
-      if (G.pai[s.a.id]) ac.push({ t: 'Soltar', f: function () { soltarGeral(s.a); gv.aviso = '“' + s.a.nome + '” solto. Arraste para onde quiser.'; gerRender(); } });
+      if (viz.length) ac.push({ t: 'Soltar', f: function () { soltarGeral(s.a); gv.aviso = '“' + s.a.nome + '” solto. Arraste para onde quiser.'; gerRender(); } });
       ac.push({ t: 'Abrir cômodo', f: function () { var k = lev.ambientes.indexOf(s.a); fecharGeral(); if (k >= 0) { abrirAmb(k); render(); } } });
-    } else ac = [{ t: 'Arrumar em fila', f: function () { arrumarGeral(); gv.esc = null; gv.aviso = null; gerRender(); } }, { t: 'Ver tudo', f: function () { gv.esc = null; gerRender(); } }];
+    } else {
+      info = avisoGeral() || 'Toque na bolinha da porta de um cômodo e depois na porta do vizinho para encaixar. Arraste para mover.';
+      ac = [{ t: 'Arrumar em fila', f: function () { arrumarGeral(); gv.esc = null; gv.aviso = null; gerRender(); } }, { t: 'Ver tudo', f: function () { gv.esc = null; gerRender(); } }];
+    }
+    $('gerInfo').textContent = gv.aviso || info;
     botoes('gerAcoes', ac);
     $('gerAcoes').hidden = false;
   }
@@ -3143,7 +3457,7 @@ button:disabled{opacity:.38}
     if (!g.moveu && dist(p, g.p0) > 8) { g.moveu = true; if (g.sala) g.grupo = grupoGeral(g.sala.a).map(function (x) { return x.id; }); }
     if (!g.moveu) return;
     var tr = 'translate(' + (p.x - g.p0.x).toFixed(2) + ' ' + (p.y - g.p0.y).toFixed(2) + ')';
-    if (g.sala) gv.salas.forEach(function (q) { if (g.grupo.indexOf(q.a.id) >= 0) q.g.setAttribute('transform', tr); });
+    if (g.sala) gv.salas.forEach(function (q) { if (g.grupo.indexOf(q.a.id) >= 0) q.gs.forEach(function (x) { x.setAttribute('transform', tr); }); });
     else { var r2 = $('gerRaiz'); if (r2) r2.setAttribute('transform', tr); }
   }
   function gerSoltar(ev) {
@@ -3157,8 +3471,9 @@ button:disabled{opacity:.38}
     if (g.moveu) {
       var dx = p.x - g.p0.x, dy = p.y - g.p0.y;
       if (g.sala) {
-        var G = geralDados(), rz = raizGeral(g.sala.a), q = G.pos[rz.id];
-        q.x += dx / gv.esc; q.y += dy / gv.esc; G.usada = true;
+        var G = geralDados();      // o grupo inteiro anda junto
+        (g.grupo || [g.sala.a.id]).forEach(function (id) { var q = G.pos[id]; if (q) { q.x += dx / gv.esc; q.y += dy / gv.esc; } });
+        G.usada = true;
         recalcularGeral(); salvar();
         gv.sel = g.sala.a.id; gv.aviso = null;
       } else { gv.ox += dx; gv.oy += dy; }
@@ -3175,8 +3490,12 @@ button:disabled{opacity:.38}
     gv.aviso = null;
     if (gv.porta && gv.porta.id === q.id) { gv.porta = null; return; }
     if (!gv.porta || gv.porta.a === q.a) { gv.porta = q; gv.sel = q.a.id; return; }
-    var A = gv.porta.a, B = q.a;
-    if (ligarGeral(A, gv.porta.id, B, q.id)) gv.aviso = '✓ “' + B.nome + '” e “' + A.nome + '” encaixados pela porta.';
+    var A = gv.porta.a, B = q.a, r = ligarGeral(A, gv.porta.id, B, q.id);
+    if (r) {
+      gv.aviso = '✓ “' + B.nome + '” e “' + A.nome + '” encaixados pela porta.';
+      if (r.desfeitos) gv.aviso += r.desfeitos === 1 ? ' Desfiz um encaixe antigo que não combinava com este.' : ' Desfiz ' + r.desfeitos + ' encaixes antigos que não combinavam com este.';
+      if (Math.abs(r.lat) > DESENCONTRO) gv.aviso += ' As portas desencontram ' + Math.round(Math.abs(r.lat) * 100) + ' cm: confira a distância delas.';
+    }
     gv.porta = null; gv.sel = null;
   }
   // Folha do PDF com a planta geral, a área de cada cômodo e o total. Só entra depois que o usuário juntou ou moveu algo.
@@ -3204,7 +3523,9 @@ button:disabled{opacity:.38}
       var linhas = [{ txt: 'Cômodos:', neg: true }], tot = areaTotalGeral(salas);
       salas.forEach(function (q) { linhas.push({ txt: q.a.nome + ': ' + (q.area != null ? fmt2(q.area) + ' m²' : 'sem medidas'), rec: true }); });
       if (tot != null) linhas.push({ txt: 'Área total dos cômodos: ' + fmt2(tot) + ' m²', neg: true });
-      linhas.push({ txt: 'Cômodos encaixados pelas portas. Onde a espessura da parede não foi informada, o desenho usa ' + Math.round(ESP_GERAL * 100) + ' cm.' });
+      linhas.push({ txt: 'Cômodos encaixados pelas portas. A parede entre dois cômodos sai com a espessura que resulta do encaixe; a parede externa, com ' + Math.round(ESP_GERAL * 100) + ' cm onde a espessura não foi informada.' });
+      var avG = avisoGeral();
+      if (avG) linhas.push({ txt: 'Atenção: ' + avG });
       var box = { x: xc + 8, y: M + 32, w: PG.CW - 16, fim: PG.H - M - PG.CH - 8 }, tam = 8;
       while (tam > 6.5 && colunaTexto(null, linhas, box, tam) < linhas.length) tam -= 0.5;
       colunaTexto(pg, linhas, box, tam);
@@ -6920,7 +7241,8 @@ button:disabled{opacity:.38}
     equip: { cat: EQUIP, indicado: indicado, definir: function (id) { definirEquip(modeloPorId(id)); }, linhas: function () { return linhasEquip(calculos()); }, regiao: function (g) { lev.cab.regiao = g; salvar(); render(); } },
     geral: { abrir: abrirGeral, fechar: fecharGeral, dados: geralDados, recalcular: recalcularGeral, gv: function () { return gv; }, render: gerRender,
       ligar: function (ia, pa, ib, pb) { return ligarGeral(lev.ambientes[ia], pa, lev.ambientes[ib], pb); },
-      soltar: function (i) { soltarGeral(lev.ambientes[i]); }, girar: function (i) { girarGeral(lev.ambientes[i]); }, arrumar: arrumarGeral },
+      soltar: function (i) { soltarGeral(lev.ambientes[i]); }, girar: function (i) { girarGeral(lev.ambientes[i]); }, arrumar: arrumarGeral,
+      info: function () { return geralInfo; }, desligar: desligarPortaGeral, grupos: gruposGeral, massa: function () { return massaGeral(recalcularGeral()); } },
     v3: { abrir: abrir3D, fechar: fechar3D, estado: function () { return v3; }, render: render3D, modelo: construir3D },
     conferencia: abrirConferencia, editorFoto: abrirEditorFoto, ed: function () { return ed; }, edFechar: edFechar, fotoPut: fotoPut, fotoRiscada: fotoRiscada, fotoGet: fotoGet,
     selecionar: function (s) { sel = s; render(); },
