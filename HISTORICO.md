@@ -262,6 +262,12 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v1.6 (12/12/2026)
+
+- **Abrir outro cliente ficou à vista.** O menu ≡ virou "Cliente e ambientes" e começa por **Clientes**: "+ Novo cliente" (abre um levantamento vazio com o cursor no campo Cliente) e a lista dos outros clientes guardados no aparelho (toque abre). Antes isso ficava no fim do menu, como "Levantamentos neste aparelho → + Novo levantamento", e o usuário não achava. "Excluir este cliente e seus ambientes" foi para o fim. No código continua sendo um levantamento (`lev`); só o nome na tela mudou.
+- **Nome do cliente no topo**, numa linha pequena acima do nome do ambiente (`cliTopo`): "Cliente · Obra", ou "Sem cliente" em laranja. Tocar nela abre o menu.
+- **Rótulos dos campos de texto voltaram a aparecer** (Cliente, Obra, Endereço, Técnico, Nome…): a caixa ocupava a linha toda e escondia o rótulo. Agora a caixa tem 68% da largura.
+
 ### v1.5 (12/12/2026)
 
 - **Banco aberto na planta:** traços soltos curtos, em vários sentidos, cinza claro (`tracosSoltos`, ladrilho `TRACOS` no referencial da parede, só entram traços inteiros dentro do banco). O usuário recusou ripas paralelas (alinham com o banco) e a hachura quadriculada (parece piso); escolheu esta entre 6 opções. Banco fechado continua com tampo cinza.

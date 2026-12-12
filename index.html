@@ -15,7 +15,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.38}
 
 #topo{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--card)}
-#nome{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:650;border:0;background:transparent;color:var(--preto);padding:6px 4px;border-radius:8px;-webkit-user-select:text;user-select:text}
+#titTopo{flex:1;min-width:0;display:flex;flex-direction:column}
+#cliTopo{border:0;background:transparent;padding:0 4px;font:inherit;font-size:11.5px;color:var(--cinza,#6e6e73);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#cliTopo.vazio{color:#9a5300}
+#nome{width:100%;min-width:0;padding-top:0 !important;font:inherit;font-size:17px;font-weight:650;border:0;background:transparent;color:var(--preto);padding:6px 4px;border-radius:8px;-webkit-user-select:text;user-select:text}
 #nome:focus{outline:2px solid var(--borda);background:var(--fundo)}
 #btnConn{border:1px solid var(--preto);background:var(--preto);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px}
 #btnConn.on{background:#fff;color:var(--preto);border-color:var(--borda)}
@@ -136,7 +139,8 @@ button:disabled{opacity:.38}
 .lc label{flex:1;min-width:0}
 .lc label small{display:block;color:var(--texto2);font-size:12px}
 .lc input,.lc textarea{width:132px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--borda);border-radius:9px;-webkit-user-select:text;user-select:text;text-align:right}
-.lc input.largo,.lc textarea{width:100%;text-align:left}
+.lc textarea{width:100%;text-align:left}
+.lc input.largo{width:68%;flex:none;text-align:left}
 .lc .trena{border:1px solid var(--borda);background:var(--fundo);border-radius:9px;width:40px;height:38px;margin:0;padding:0;min-height:0;font-size:15px}
 .lc .trena.sim{background:#fff;border-color:var(--vermelho);color:var(--vermelho)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -159,10 +163,13 @@ button:disabled{opacity:.38}
 <body>
 
 <header id="topo">
-  <button id="btnLev" aria-label="Levantamento e ambientes">≡</button>
-  <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button id="btnLev" aria-label="Clientes e ambientes">≡</button>
+  <div id="titTopo">
+    <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
+    <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
+  </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">1.5</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">1.6</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -278,7 +285,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '1.5';
+  var VERSAO = '1.6';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1165,7 +1172,7 @@ button:disabled{opacity:.38}
     l.atual = clamp(l.atual || 0, 0, l.ambientes.length - 1);
     return l;
   }
-  function tituloLev(l) { var c = l.cab || {}; return [c.obra, c.cliente].filter(Boolean).join(' · ') || 'Levantamento sem nome'; }
+  function tituloLev(l) { var c = l.cab || {}; return [c.obra, c.cliente].filter(Boolean).join(' · ') || 'Cliente sem nome'; }
 
   function listaLev() { try { return JSON.parse(localStorage.getItem(CH_LISTA)) || []; } catch (e) { return []; } }
   function salvar() {
@@ -1179,6 +1186,13 @@ button:disabled{opacity:.38}
     } catch (e) { toast('Não consegui gravar no aparelho (memória cheia?). Faça um backup em “Exportar”.', 5000); }
   }
   function carregarLev(id) { try { var s = localStorage.getItem(CH_PREF + id); return s ? normalizarLev(JSON.parse(s)) : null; } catch (e) { return null; } }
+  // Linha do cliente no topo: "Cliente · Obra"; vazio fica laranja e convida a preencher.
+  function cliTopo() {
+    var c = lev.cab || {}, t = [c.cliente, c.obra].filter(Boolean).join(' · '), b = $('cliTopo');
+    if (!b) return;
+    b.textContent = t || 'Sem cliente';
+    b.classList.toggle('vazio', !t);
+  }
   function abrirLev(l) {
     lev = l; historico = []; sel = null; aba = 0; modo = null; escolhaDiag = null; pendente = null;
     abrirAmb(lev.atual, true);
@@ -1188,6 +1202,7 @@ button:disabled{opacity:.38}
     amb = lev.ambientes[lev.atual]; sala = amb.sala;
     historico = []; sel = null; aba = 0; modo = null; escolhaDiag = null; digitando = null;
     $('nome').value = amb.nome;
+    cliTopo();
     if (!semSalvar) salvar();
   }
   function iniciarDados() {
@@ -4797,13 +4812,24 @@ button:disabled{opacity:.38}
   /* =====================================================================
      LEVANTAMENTO (≡): cabeçalho, ambientes, levantamentos guardados
      ===================================================================== */
+  function novoCliente() {
+    abrirLev(novoLev()); salvar(); render(); refazerFolha();
+    toast('Novo cliente aberto. Preencha o nome e desenhe o primeiro ambiente.', 4000);
+    setTimeout(function () { var i = $('folhaCorpo').querySelector('input'); if (i) try { i.focus(); } catch (e) {} }, 60);
+  }
   function abrirLevantamento() {
-    folha('Levantamento', function (c) {
-      var g = grupo(c, 'Dados da obra'), cab = lev.cab;
-      var campoCab = function (rot, k, tipo) { entrada(g, rot, cab[k], function (v) { cab[k] = v; salvar(); }, { tipo: tipo }); };
+    folha('Cliente e ambientes', function (c) {
+      var gc = grupo(c, 'Clientes'), outros = listaLev().filter(function (x) { return x.id !== lev.id; });
+      botao(gc, '+ Novo cliente', novoCliente, 'forte');
+      outros.forEach(function (x) {
+        var b = botao(gc, x.nome, function () { var l = carregarLev(x.id); if (!l) { toast('Não consegui abrir.'); return; } abrirLev(l); salvar(); fecharFolha(); render(); toast('Aberto: ' + tituloLev(l)); }, 'item');
+        add2(b, 'small', new Date(x.data).toLocaleDateString('pt-BR') + ' · ' + x.n + (x.n === 1 ? ' ambiente' : ' ambientes'));
+      });
+      var g = grupo(c, 'Cliente aberto'), cab = lev.cab;
+      var campoCab = function (rot, k, tipo) { entrada(g, rot, cab[k], function (v) { cab[k] = v; salvar(); cliTopo(); }, { tipo: tipo }); };
       campoCab('Cliente', 'cliente'); campoCab('Obra', 'obra'); campoCab('Endereço', 'endereco'); campoCab('Data', 'data', 'date'); campoCab('Técnico', 'tecnico');
       entrada(g, 'Observações', cab.obs, function (v) { cab.obs = v; salvar(); }, { multi: true });
-      var ga = grupo(c, 'Ambientes');
+      var ga = grupo(c, 'Ambientes deste cliente');
       lev.ambientes.forEach(function (a, k) {
         var area = a.sala && a.sala.temEscala ? fmt2(Math.abs(areaForma(a.sala.formas[0]))) + ' m²' : (a.sala ? 'sem escala' : 'sem desenho');
         var b = botao(ga, a.nome, function () { abrirAmb(k); fecharFolha(); render(); }, 'item' + (k === lev.atual ? ' sel' : ''));
@@ -4822,14 +4848,8 @@ button:disabled{opacity:.38}
           lev.ambientes.splice(lev.atual, 1); abrirAmb(Math.max(0, lev.atual - 1)); render(); refazerFolha();
         }, 'perigo');
       }
-      var gl = grupo(c, 'Levantamentos neste aparelho');
-      listaLev().forEach(function (x) {
-        if (x.id === lev.id) return;
-        var b = botao(gl, x.nome, function () { var l = carregarLev(x.id); if (!l) { toast('Não consegui abrir.'); return; } abrirLev(l); salvar(); fecharFolha(); render(); }, 'item');
-        add2(b, 'small', new Date(x.data).toLocaleDateString('pt-BR') + ' · ' + x.n + (x.n === 1 ? ' ambiente' : ' ambientes'));
-      });
-      botao(gl, '+ Novo levantamento', function () { abrirLev(novoLev()); salvar(); render(); refazerFolha(); });
-      var bl = botao(gl, 'Excluir este levantamento', function () {
+      var gx = grupo(c, 'Excluir');
+      var bl = botao(gx, 'Excluir este cliente e seus ambientes', function () {
         if (bl.dataset.ok !== '1') { bl.dataset.ok = '1'; bl.textContent = 'Toque de novo para excluir “' + tituloLev(lev) + '”'; return; }
         lev.ambientes.forEach(function (a) { a.fotos.forEach(function (f) { fotoDel(f.id); }); });
         try { localStorage.removeItem(CH_PREF + lev.id); localStorage.setItem(CH_LISTA, JSON.stringify(listaLev().filter(function (x) { return x.id !== lev.id; }))); } catch (e) {}
@@ -5806,6 +5826,7 @@ button:disabled{opacity:.38}
   $('btnReconectar').addEventListener('click', reconectar);
   $('btnMenu').addEventListener('click', abrirFolha);
   $('btnLev').addEventListener('click', abrirLevantamento);
+  $('cliTopo').addEventListener('click', abrirLevantamento);
   $('btnVersao').addEventListener('click', function () { buscarAtualizacao(false); });
   $('btnFecharFolha').addEventListener('click', fecharFolha);
   $('fundoFolha').addEventListener('click', fecharFolha);
