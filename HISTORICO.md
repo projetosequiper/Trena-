@@ -18,7 +18,7 @@ A Equiper (projetos e instalações: piscina, sauna, hidráulica, elétrica etc.
 6. Poder colocar **espessura de parede** nas linhas.
 7. Marcar **porta e janela** com um desenho padrão, que se ajusta quando o tamanho é informado.
 
-Itens 1, 2, 4, 5, 6 e 7 estão implementados na v0.5. O item 3 (corte) ainda não: hoje só existe o campo de pé-direito.
+Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seção 11 para o que entrou na v1.0.
 
 ## 2. Equipamento e ambiente de uso
 
@@ -33,7 +33,7 @@ Itens 1, 2, 4, 5, 6 e 7 estão implementados na v0.5. O item 3 (corte) ainda nã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a **v0.5** está no ar (conferido no fim da conversa, em 11/12/2026). Para conferir a qualquer momento: abra o app, toque em `⋯` e veja o rodapé ("Equiper Medição v0.5"). Outro sinal: na v0.5 aparece o botão "+ Desenhar" no canto do desenho quando já existe uma planta.
+**Versão publicada:** v1.0 (12/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -190,3 +190,47 @@ A ordem depende do que o usuário relatar depois de usar em obra. Antes de const
 5. v0.4 (`index.html`): desenho da planta à mão livre com a medida entrando na parede selecionada. Publicada; o usuário abriu por engano o endereço antigo (`trena.html`), depois abriu o certo e confirmou.
 6. v0.5: desenhar por cima, espessura de parede, porta e janela. Publicada pelo usuário e conferida no ar; teste em obra pendente.
 7. Pedido deste documento, para continuar em outra conversa.
+8. 12/12/2026: v1.0 completa (seção 11), publicada pelo Claude Code.
+
+
+## 11. v1.0 (12/12/2026): o que mudou
+
+Feita a partir de uma conversa no Claude Code (Windows, pasta `C:\Equiper\Sync_Claude_Equiper\Medição`, clone do repositório). O usuário pediu, e foi feito tudo de uma vez (v0.6 a v1.0):
+
+- **Vistas numeradas:** abas "① Planta baixa", "② Corte 1", "③ Corte 2"… A bola sob cada desenho tem o número sequencial do desenho; a linha de corte na planta mostra a mesma bola.
+- **Editar arrastando:** arrastar os nós da forma selecionada (com lupa e ímã que alinha com outros nós); arrastar a parede selecionada (move paralela); "+ Nó" divide a parede onde foi tocada; "Apagar nó" junta. Forma já definida pelas medidas volta ao lugar.
+- **Esquadro por canto:** cada canto é Esquadro (90° travado, conferido), Presumido (padrão, cede às medidas) ou Livre. "Todos 90°" trava todos de uma vez. Diagonais de canto a canto.
+- **"Falta medir":** selo no canto do desenho conta o que falta (graus de liberdade só com medidas e cantos travados) e leva ao próximo item. A trena segue essa fila sozinha.
+- **Tipos de ambiente:** genérico, sauna seca, sauna úmida, piscina, cisterna, depósito/casa de máquinas. Mudam ferramentas, alturas e cálculos.
+- **Piso elevado / rebaixo / níveis e rampas** (regiões de nível desenhadas com o dedo).
+- **Sauna:** banco aberto ou fechado (fechado desconta do volume; 1 ou 2 níveis), aquecedor, saída de vapor, entradas/saídas de ar. Volume corrigido = volume + fator × m² de vidro/pedra/alvenaria. **Fator padrão 1,2 m³/m², a confirmar no catálogo do fabricante** (pergunta ao usuário ainda sem resposta).
+- **Portas e janelas:** altura, peitoril, tipo de abertura, folha (maciça, veneziana, vidro, mista), material, 1 ou 2 folhas, códigos P1/J1, quadro de esquadrias. Porta de depósito nasce veneziana; de sauna, vidro.
+- **Cisterna:** tampa (retangular ou redonda, amarrada às paredes), profundidade da boca ao fundo, pescoço, laje, nível da água, entrada, extravasor, saída, dreno. Volume total, útil e atual em litros.
+- **Piscina:** ralos de fundo, retorno, hidro, aspiração, ladrão, coadeira, refletor, nivelador, cascata, escada. Profundidade, nível d'água (ou o ladrão mais alto), níveis/rampas, volume em litros. Conferência com a NBR 10339 (ralo único, 1,5 m entre ralos, coadeiras e retornos por área/volume, profundidade de retornos e aspiração), escrita com palavras próprias.
+- **Outros:** pilares/muretas amarrados por medida às paredes, vigas, parede curva (corda + flecha), círculo (diâmetro), fotos presas a um ponto da planta (guardadas no IndexedDB), notas.
+- **Levantamento (≡):** cliente, obra, endereço, data, técnico, observações; vários ambientes; vários levantamentos guardados no aparelho.
+- **Exportar:** resumo, PDF (gerador próprio: capa/resumo, planta e cortes em escala-padrão com carimbo Equiper, dados, fotos), DXF R12 em metros com camadas, texto, backup .json (com fotos) e importação.
+- **Uso sem internet:** `sw.js` (segundo arquivo do site). Pode não funcionar no Bluefy; no Safari/Chrome funciona.
+- **Botão de versão:** redondo, no alto; busca atualização no site.
+
+### v1.1 (12/12/2026)
+
+"Novo desenho" virou **"Apagar desenho"**: apaga na hora (planta, cortes, itens) e mostra um aviso com o botão **Desfazer** por 8 segundos. O botão Desfazer de baixo também traz de volta.
+
+### Modelo de dados (v1.0)
+
+`localStorage`: `equiper-lev-lista`, `equiper-lev-atual`, `equiper-lev-<id>`. Levantamento `{v:2, id, cab, ambientes:[amb], atual}`. Ambiente `{id, nome, tipo, sala:{formas, pe, temEscala}, forro, elems (itens no piso), regs (níveis), vigas, cortes, fotos, notas, prof, na, pesc, laje, agua, fat}`. Forma `{pts, paredes, fechado, cantos:[{e:'conf'|'pres'|'livre', a}], diags:[{a,b,med}], am, circ}`. Parede `{tipo, med, esp, ab:[portas/janelas], el:[itens de parede], mat, fl}`. A planta da v0.4/v0.5 (`equiper-medicao-v1`) é importada sozinha na primeira abertura (testado).
+
+### Testes feitos na v1.0
+
+No navegador do Claude Code (servidor local), pelos ganchos `window.__app`: retângulo e L, medidas e fila, diagonal, Todos 90°, arrasto de nó (L se ajusta como CAD), forma definida volta ao lugar, + nó / apagar nó, porta e janela, região elevada, cortes de sala, sauna, piscina e cisterna, volumes conferidos à mão (sauna com banco fechado e porta de vidro; piscina com rampa; cisterna total/útil/atual), NBR 10339, migração da v0.5, PDF (6 páginas, validado com pdftotext), DXF, botão de versão. **Nada disso foi testado com a trena nem com o dedo no iPhone.**
+
+### Publicação
+
+A partir da v1.0, o Claude Code publica com `git push` do clone local, quando o usuário autoriza.
+
+### Próximos passos
+
+1. Teste em obra da v1.0 e ajustes do que o usuário relatar.
+2. Confirmar o fator de vidro da sauna com o catálogo do fabricante usado pela Equiper.
+3. Conferir no Bluefy: compartilhar PDF/DXF, foto pela câmera, uso offline.
