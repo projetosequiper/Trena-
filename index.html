@@ -104,6 +104,10 @@ button:disabled{opacity:.38}
 #btnPe{border:1px solid var(--borda);background:var(--fundo);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--preto);white-space:nowrap;flex:none}
 #btnPe.sel{border-color:var(--vermelho);color:var(--vermelho);background:#fff}
 #resumoTxt{flex:1 1 auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resumo.quebra{flex-wrap:wrap}
+#resumoTxt.grade4{flex:1 1 100%;order:5;display:grid;grid-template-columns:repeat(4,1fr);gap:0 6px;text-align:left;white-space:nowrap;border-top:1px solid var(--borda);padding-top:6px}
+#resumoTxt.grade4 small{display:block;font-size:11px;color:var(--texto2)}
+#resumoTxt.grade4 b{font-size:14px;color:var(--preto);font-weight:700}
 #geral{display:flex;justify-content:space-between;gap:6px;margin-top:6px;border-top:1px solid var(--borda);padding-top:4px}
 #geral button{border:0;background:transparent;font-size:14px;font-weight:600;padding:8px 6px;color:var(--preto)}
 
@@ -158,7 +162,7 @@ button:disabled{opacity:.38}
   <button id="btnLev" aria-label="Levantamento e ambientes">≡</button>
   <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">1.3</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">1.4</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -274,7 +278,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '1.3';
+  var VERSAO = '1.4';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -925,9 +929,9 @@ button:disabled{opacity:.38}
   // onde: parede (vai em parede.el) | piso (amb.elems, amarrado a duas paredes)
   var ELEM = {
     banco: { nome: 'Banco', sig: 'B', onde: 'parede', amb: ['sauna_seca', 'sauna_umida', 'generico'], campos: ['comp', 'dist', 'prof', 'alt'] },
-    aquecedor: { nome: 'Aquecedor', sig: 'AQ', onde: 'parede', amb: ['sauna_seca'], campos: ['larg', 'dist', 'fundo', 'h'], larg: 0.45, caixa: 1, equip: 'seca' },
+    aquecedor: { nome: 'Aquecedor', sig: 'AQ', onde: 'parede', amb: ['sauna_seca'], campos: ['larg', 'dist', 'afast', 'fundo', 'h'], larg: 0.45, caixa: 1, equip: 'seca' },
     gerador: { nome: 'Entrada de vapor', sig: 'EV', onde: 'parede', amb: ['sauna_umida'], campos: ['dist', 'alt'], tubo: 1 },
-    maq_vapor: { nome: 'Gerador de vapor', sig: 'GE', onde: 'parede', amb: ['deposito', 'generico', 'sauna_umida'], campos: ['larg', 'dist', 'fundo', 'h', 'alt'], larg: 0.60, caixa: 1, equip: 'vapor' },
+    maq_vapor: { nome: 'Gerador de vapor', sig: 'GE', onde: 'parede', amb: ['deposito', 'generico', 'sauna_umida'], campos: ['larg', 'dist', 'afast', 'fundo', 'h', 'alt'], larg: 0.60, caixa: 1, equip: 'vapor' },
     entrada_ar: { nome: 'Entrada de ar', sig: 'EA', onde: 'parede', amb: ['sauna_seca', 'sauna_umida', 'deposito'], campos: ['larg', 'dist', 'alt'], larg: 0.15 },
     saida_ar: { nome: 'Saída de ar', sig: 'SA', onde: 'parede', amb: ['sauna_seca', 'sauna_umida', 'deposito'], campos: ['larg', 'dist', 'alt'], larg: 0.15 },
     grelha: { nome: 'Grelha de ventilação', sig: 'GV', onde: 'parede', amb: ['deposito', 'generico'], campos: ['larg', 'dist', 'h', 'peit'], larg: 0.40 },
@@ -956,11 +960,14 @@ button:disabled{opacity:.38}
   };
   var CAMPO = {
     dist: 'Canto', alt: 'Altura', prof: 'Prof.', larg: 'Larg.', comp: 'Compr.', h: 'Alt. peça', peit: 'Peitoril',
-    fundo: 'Prof. peça', prof2: 'Prof. inf.', alt2: 'Alt. inf.', diam: 'Diâm.', med: 'Compr.', fl: 'Flecha', cota: 'Cota', cota2: 'Cota final'
+    fundo: 'Prof. peça', prof2: 'Prof. inf.', alt2: 'Alt. inf.', diam: 'Diâm.', med: 'Compr.', fl: 'Flecha', cota: 'Cota', cota2: 'Cota final',
+    afast: 'Afast.', nlarg: 'Larg. nicho', nalt: 'Alt. nicho', nprof: 'Prof. nicho', vlarg: 'Larg. visor', valt: 'Alt. visor'
   };
+  var CAMPO_OPC = { afast: 1, nlarg: 1, nalt: 1, nprof: 1 };
   var CAMPO_LONGO = {
     dist: 'Distância do canto', alt: 'Altura acima do piso', prof: 'Profundidade abaixo da referência', larg: 'Largura', comp: 'Comprimento',
-    h: 'Altura da peça', peit: 'Peitoril', fundo: 'Profundidade da peça', prof2: 'Profundidade do nível de baixo', alt2: 'Altura do nível de baixo', diam: 'Diâmetro'
+    h: 'Altura da peça', peit: 'Peitoril', fundo: 'Profundidade da peça', prof2: 'Profundidade do nível de baixo', alt2: 'Altura do nível de baixo', diam: 'Diâmetro',
+    afast: 'Afastamento da parede de trás', nlarg: 'Largura do nicho', nalt: 'Altura do nicho', nprof: 'Profundidade do nicho', vlarg: 'Largura do visor de vidro', valt: 'Altura do visor de vidro'
   };
   var BITOLAS = ['1/2"', '3/4"', '1"', '1.1/4"', '1.1/2"', '2"', '2.1/2"', '3"', '4"'];
   // Conferência de obra por tipo de ambiente: o que precisa voltar anotado para o projeto e o orçamento.
@@ -1026,9 +1033,11 @@ button:disabled{opacity:.38}
   var NAO_APLICA = 'Não se aplica';
   var ABRE_PORTA = [['giro', 'De giro'], ['correr', 'De correr'], ['pivotante', 'Pivotante'], ['sanfonada', 'Sanfonada']];
   var ABRE_JANELA = [['correr', 'De correr'], ['maximar', 'Maxim-ar'], ['basculante', 'Basculante'], ['giro', 'De abrir'], ['fixa', 'Fixa']];
-  var FOLHAS = [['macica', 'Maciça'], ['veneziana', 'Veneziana'], ['vidro', 'Vidro'], ['mista', 'Mista']];
+  var FOLHAS = [['macica', 'Maciça'], ['visor', 'Maciça c/ visor'], ['veneziana', 'Veneziana'], ['vidro', 'Vidro'], ['mista', 'Mista']];
+  var VISOR_PADRAO = { l: 0.25, h: 0.60 };     // estimativa até medir o visor
   var MAT_ESQ = [['madeira', 'Madeira'], ['vidro', 'Vidro temperado'], ['aluminio', 'Alumínio'], ['pvc', 'PVC'], ['metal', 'Aço / metal']];
   var MAT_PAREDE = [['', 'Comum'], ['madeira', 'Madeira (isolada)'], ['vidro', 'Vidro'], ['alvenaria', 'Alvenaria / concreto'], ['pedra', 'Pedra'], ['azulejo', 'Azulejo / pastilha']];
+  var PISO_MAT = [['ceramica', 'Cerâmica / porcelanato'], ['pedra', 'Pedra'], ['estrado', 'Estrado de madeira'], ['madeira', 'Madeira'], ['outro', 'Outro']];
   var NAO_ISOLADO = { vidro: 1 };      // regra Incisor / Namarra: só vidro soma ao volume (2 m³ por m²)
   /* Equipamentos Incisor / Namarra (site e manuais do fabricante, dez/2026).
      A = frente, B = profundidade, C = altura (m). frio / quente = volume máximo da cabine (m³) em região fria ou inverno / região quente.
@@ -1128,7 +1137,9 @@ button:disabled{opacity:.38}
     if (!a.nome) a.nome = 'Ambiente';
     if (!TIPOS[a.tipo]) a.tipo = 'generico';
     a.sala = a.sala ? normalizarSala(a.sala) : null;
-    if (!a.forro) a.forro = { inc: false, lado: 0, baixo: null };
+    if (!a.forro) a.forro = a.tipo === 'sauna_umida' ? { inc: true, lado: 0, baixo: null, pct: 10 } : { inc: false, lado: 0, baixo: null };
+    if (a.forro.pct === undefined) a.forro.pct = null;
+    if (!a.piso) a.piso = { mat: null, sent: null, desn: null };
     ['elems', 'regs', 'vigas', 'cortes', 'fotos', 'notas'].forEach(function (k) { if (!Array.isArray(a[k])) a[k] = []; });
     ['prof', 'na', 'pesc', 'laje', 'agua'].forEach(function (k) { if (a[k] === undefined) a[k] = null; });
     if (!a.fat || a.fat === 1.2) a.fat = 2;      // 1,2 era provisório; a regra do fabricante é 2 m³ por m² de vidro
@@ -1579,7 +1590,8 @@ button:disabled{opacity:.38}
       L.push(campo('agua', 'Até a água', amb.agua, prop(amb, 'agua'), { obrig: false }));
     } else {
       L.push(campo('pe', 'Pé-direito', sala ? sala.pe : null, function (m) { sala.pe = m; }));
-      if (amb.forro.inc) L.push(campo('baixo', 'Pé-dir. mín.', amb.forro.baixo, function (m) { amb.forro.baixo = m; }));
+      if (amb.forro.inc) L.push(campo('baixo', 'Pé-dir. mín.', amb.forro.baixo, function (m) { amb.forro.baixo = m; }, { obrig: amb.forro.pct == null }));
+      if (amb.piso.sent) L.push(campo('pisod', 'Degrau piso', amb.piso.desn, function (m) { amb.piso.desn = m; }, { obrig: false, min: 0 }));
     }
     return L;
   }
@@ -1602,13 +1614,16 @@ button:disabled{opacity:.38}
         L.push(campo('dist', 'Canto', o.dist, prop(o, 'dist'), { min: 0 }));
         L.push(campo('alt', 'Altura', o.alt, prop(o, 'alt')));
         if (o.tipo === 'janela') L.push(campo('peit', 'Peitoril', o.peit, prop(o, 'peit'), { min: 0 }));
+        if (o.folha === 'visor') { L.push(campo('vlarg', 'Larg. visor', o.vlarg, prop(o, 'vlarg'))); L.push(campo('valt', 'Alt. visor', o.valt, prop(o, 'valt'))); }
         return L;
       }
       case 'el': {
         o = F.paredes[s.i].el[s.k];
         var cs = ELEM[o.tipo].campos.slice();
         if (o.tipo === 'banco' && o.niveis === 2) cs.push('prof2', 'alt2');
-        return cs.map(function (c) { return campo(c, CAMPO[c], o[c], prop(o, c), { min: c === 'dist' ? 0 : 0.005, obrig: !(o.tipo === 'banco' && !o.compEst && (c === 'comp' || (c === 'dist' && o.comp == null))) && !(o.tipo === 'maq_vapor' && c === 'alt') }); });
+        if (o.tipo === 'gerador' && o.pos === 'nicho') cs.push('nlarg', 'nalt', 'nprof');
+        if (o.tipo === 'gerador' && o.pos === 'banco') cs.push('afast');
+        return cs.map(function (c) { return campo(c, CAMPO[c], o[c], prop(o, c), { min: c === 'dist' || c === 'afast' ? 0 : 0.005, obrig: !CAMPO_OPC[c] && !(o.tipo === 'banco' && !o.compEst && (c === 'comp' || (c === 'dist' && o.comp == null))) && !(o.tipo === 'maq_vapor' && c === 'alt') }); });
       }
       case 'piso': {
         o = amb.elems[s.k];
@@ -1885,9 +1900,23 @@ button:disabled{opacity:.38}
     var pe = sala && sala.pe;
     if (pe == null) return null;
     var F0 = sala.formas[0], fr = amb.forro;
-    if (!fr.inc || fr.baixo == null || fr.lado >= nParedes(F0)) return pe;
+    if (!fr.inc || fr.lado >= nParedes(F0)) return pe;
     var dmax = 0; F0.pts.forEach(function (q) { dmax = Math.max(dmax, distLinha(F0, fr.lado, q)); });
-    return fr.baixo + (pe - fr.baixo) * clamp(distLinha(F0, fr.lado, p) / (dmax || 1), 0, 1);
+    var baixo = forroBaixo(dmax);
+    if (baixo == null) return pe;
+    return baixo + (pe - baixo) * clamp(distLinha(F0, fr.lado, p) / (dmax || 1), 0, 1);
+  }
+  // Pé-direito no lado baixo do forro inclinado: o medido; sem medida, o do caimento em % (sauna a vapor: 10%).
+  function caimentoReal() {
+    var F0 = sala.formas[0], dmax = 0; F0.pts.forEach(function (q) { dmax = Math.max(dmax, distLinha(F0, amb.forro.lado, q)); });
+    return sala.pe != null && amb.forro.baixo != null && dmax > 0 ? (sala.pe - amb.forro.baixo) / dmax * 100 : null;
+  }
+  function forroBaixo(dmax) {
+    var fr = amb.forro, pe = sala && sala.pe;
+    if (fr.baixo != null) return fr.baixo;
+    if (fr.pct == null || pe == null) return null;
+    if (dmax == null) { var F0 = sala.formas[0]; dmax = 0; F0.pts.forEach(function (q) { dmax = Math.max(dmax, distLinha(F0, fr.lado, q)); }); }
+    return pe - fr.pct / 100 * dmax;
   }
   function nivelAgua() {
     if (amb.tipo === 'piscina') {
@@ -1905,6 +1934,7 @@ button:disabled{opacity:.38}
     return L;
   }
   function areaVidro(o) {
+    if (o.folha === 'visor') return (o.vlarg != null ? o.vlarg : VISOR_PADRAO.l) * (o.valt != null ? o.valt : VISOR_PADRAO.h) * (o.nf === 2 ? 2 : 1);
     var vidro = o.folha === 'vidro' || o.mat === 'vidro' ? 1 : (o.folha === 'mista' ? 0.5 : 0);
     if (!vidro) return 0;
     var l = o.larg != null ? o.larg : PADRAO[o.tipo], h = o.alt != null ? o.alt : (o.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
@@ -2014,7 +2044,7 @@ button:disabled{opacity:.38}
       F.paredes.forEach(function (w, i) {
         w.ab.forEach(function (o) {
           L.push({ cod: cacheCod[o.id] || '', o: o, parede: nomeParede(f, i),
-            desc: (o.tipo === 'porta' ? 'Porta ' : 'Janela ') + nomeOpcao(o.tipo === 'porta' ? ABRE_PORTA : ABRE_JANELA, o.abre).toLowerCase() + ', ' + nomeOpcao(FOLHAS, o.folha).toLowerCase() + ', ' + nomeOpcao(MAT_ESQ, o.mat).toLowerCase() + (o.nf === 2 ? ', 2 folhas' : '') });
+            desc: (o.tipo === 'porta' ? 'Porta ' : 'Janela ') + nomeOpcao(o.tipo === 'porta' ? ABRE_PORTA : ABRE_JANELA, o.abre).toLowerCase() + ', ' + nomeOpcao(FOLHAS, o.folha).toLowerCase() + ', ' + nomeOpcao(MAT_ESQ, o.mat).toLowerCase() + (o.folha === 'visor' ? ' (visor ' + (o.vlarg != null ? fmt2(o.vlarg) : '?') + ' × ' + (o.valt != null ? fmt2(o.valt) : '?') + ')' : '') + (o.nf === 2 ? ', 2 folhas' : '') });
         });
       });
     });
@@ -2127,6 +2157,40 @@ button:disabled{opacity:.38}
     return { A: { x: w.a.x + w.ux * s, y: w.a.y + w.uy * s }, B: { x: w.a.x + w.ux * (s + lw), y: w.a.y + w.uy * (s + lw) }, C: { x: w.a.x + w.ux * (s + lw / 2), y: w.a.y + w.uy * (s + lw / 2) }, w: w, lw: lw, g: g };
   }
 
+  // Recorta um polígono (tela) pelas paredes vizinhas da parede i, nos cantos convexos: o banco termina na parede ao lado.
+  function recortarSemiplano(P, a, n) {
+    var out = [], lado = function (p) { return (p.x - a.x) * n.x + (p.y - a.y) * n.y; };
+    for (var k = 0; k < P.length; k++) {
+      var p = P[k], q = P[(k + 1) % P.length], dp = lado(p), dq = lado(q);
+      if (dp <= 0) out.push(p);
+      if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) { var t = dp / (dp - dq); out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); }
+    }
+    return out;
+  }
+  function recortarBanco(F, i, P) {
+    if (!F.fechado) return P;
+    var n = nParedes(F), w = paredeTela(F, i), viz = [[(i + n - 1) % n, -1], [(i + 1) % n, 1]];
+    viz.forEach(function (vj) {
+      var w2 = paredeTela(F, vj[0]), vx = vj[1] * w2.ux, vy = vj[1] * w2.uy;     // da quina para longe, ao longo da vizinha
+      if (vx * -w.nx + vy * -w.ny > 1e-6) P = recortarSemiplano(P, w2.a, { x: w2.nx, y: w2.ny });   // canto convexo
+    });
+    return P;
+  }
+  // Caixa de um equipamento (aquecedor, gerador) no modelo: largura ao longo da parede, profundidade para dentro,
+  // afastamento da parede de trás e giro (graus) em relação à parede. Com giro, o afastamento vale para o ponto mais próximo.
+  function quadCaixa(F, i, e) {
+    var gp = posParede(F, i, e), nd = normalDentro(F, i), a = pA(F, i), fu = e.fundo != null ? e.fundo : 0.3, af = e.afast || 0;
+    var q = [0, 1, 2, 3].map(function (k) { var sx = k === 0 || k === 3 ? gp.s : gp.s + gp.w, dd = k < 2 ? 0 : fu; return { x: a.x + nd.ux * sx + nd.x * dd, y: a.y + nd.uy * sx + nd.y * dd }; });
+    var an = (e.ang || 0) * Math.PI / 180;
+    if (an) {
+      var c = centroDe(q), co = Math.cos(an), si = Math.sin(an);
+      q = q.map(function (p) { var dx = p.x - c.x, dy = p.y - c.y; return { x: c.x + dx * co - dy * si, y: c.y + dx * si + dy * co }; });
+    }
+    var dmin = Infinity; q.forEach(function (p) { dmin = Math.min(dmin, (p.x - a.x) * nd.x + (p.y - a.y) * nd.y); });
+    var sh = af - dmin;
+    return q.map(function (p) { return { x: p.x + nd.x * sh, y: p.y + nd.y * sh }; });
+  }
+
   function desenharAbertura(g, F, f, i, k) {
     var ab = F.paredes[i].ab[k], t = abTela(F, i, k), w = t.w;
     var selec = ehSel('ab', f, i, k), cor = selec ? COR.v : COR.p;
@@ -2202,22 +2266,33 @@ button:disabled{opacity:.38}
     if (o.tipo === 'gerador') { if (o.bitola) cod += ' ' + o.bitola; else falta = true; }
     var corT = selec ? COR.v : (falta ? COR.c : COR.p);
     if (o.tipo === 'banco') {
-      var pr = estBanco(o, 'prof', 0.5) * vista.esc, P = [t.A, t.B, dentroN(t.B, pr), dentroN(t.A, pr)];
-      poli(g, P, true, { fill: '#fff', stroke: cor, w: 1.3 }, 'MOBILIARIO');
-      if (o.aberto) for (var r = 1; r < 4; r++) linha(g, dentroN(t.A, pr * r / 4), dentroN(t.B, pr * r / 4), cor, 0.8, 'MOBILIARIO');
-      else desenharHachura(g, P, 45, 6, cor, 0.7);
-      if (o.niveis === 2) {
-        var p2 = estBanco(o, 'prof2', 0.4) * vista.esc;
-        poli(g, [dentroN(t.A, pr), dentroN(t.B, pr), dentroN(t.B, pr + p2), dentroN(t.A, pr + p2)], true, { stroke: cor, w: 1.1, dash: '4 3' }, 'MOBILIARIO');
-      }
-      texto(g, dentroN(t.C, pr / 2), cod + (o.aberto ? ' aberto' : ' fechado'), { tam: 9.5, cor: corT, peso: 700 });
+      // Banco em vista (está abaixo do plano de corte da planta): sem hachura de corte.
+      // Aberto = ripas paralelas à parede; fechado = tampo cheio em cinza claro. Cada nível com o seu contorno.
+      var pr = estBanco(o, 'prof', 0.5) * vista.esc, p2 = o.niveis === 2 ? estBanco(o, 'prof2', 0.4) * vista.esc : 0;
+      var angW = Math.atan2(w.uy, w.ux) * 180 / Math.PI, passoR = Math.max(4, 0.1 * vista.esc / U);
+      var nivelB = function (d0, d1) {
+        var P = recortarBanco(F, i, [dentroN(t.A, d0), dentroN(t.B, d0), dentroN(t.B, d1), dentroN(t.A, d1)]);
+        if (P.length < 3) return;
+        poli(g, P, true, { fill: o.aberto ? '#fff' : COR.claro, stroke: cor, w: 1.3 }, 'MOBILIARIO');
+        if (o.aberto) desenharHachura(g, P, angW, passoR, cor, 0.7, 'MOBILIARIO');
+      };
+      nivelB(0, pr);
+      if (p2) nivelB(pr, pr + p2);
+      var hs = (o.alt != null ? fmt2(o.alt) : '?') + (o.niveis === 2 ? ' / ' + (o.alt2 != null ? fmt2(o.alt2) : '?') : '');
+      texto(g, dentroN(t.C, (pr + p2) / 2), cod + (o.aberto ? ' aberto' : ' fechado') + ' · h ' + hs, { tam: 9.5, cor: corT, peso: 700, haloL: 3 });
       return;
     }
     if (d.caixa) {
-      var fu = (o.fundo != null ? o.fundo : 0.3) * vista.esc, Q = [t.A, t.B, dentroN(t.B, fu), dentroN(t.A, fu)], mo = modeloPorId(o.modelo);
+      var Q = quadCaixa(F, i, o).map(T), mo = modeloPorId(o.modelo), cQ = centroDe(Q), rQ = 0;
+      Q.forEach(function (p) { rQ = Math.max(rQ, dist(p, cQ)); });
       poli(g, Q, true, { fill: '#fff', stroke: cor, w: 1.4 }, 'ELEMENTO');
       linha(g, Q[0], Q[2], cor, 0.9, 'ELEMENTO'); linha(g, Q[1], Q[3], cor, 0.9, 'ELEMENTO');
-      texto(g, dentroN(t.C, fu + 9 * U), cod + (mo ? ' ' + mo.kw + ' kW' : ''), { tam: 9.5, cor: corT, peso: 700 });
+      if (o.afast > 0) {     // cota do afastamento até a parede de trás
+        var qa = null, da = Infinity; Q.forEach(function (p) { var d0 = (p.x - w.a.x) * -w.nx + (p.y - w.a.y) * -w.ny; if (d0 < da) { da = d0; qa = p; } });
+        var pa = { x: qa.x + w.nx * da, y: qa.y + w.ny * da };
+        linha(g, pa, qa, selec && sel.campo === 'afast' ? COR.v : COR.c, 1, 'COTA', '3 2');
+      }
+      texto(g, { x: cQ.x - w.nx * (rQ + 9 * U), y: cQ.y - w.ny * (rQ + 9 * U) }, cod + (mo ? ' ' + mo.kw + ' kW' : '') + (o.ang ? ' · ' + Math.abs(o.ang) + '°' : ''), { tam: 9.5, cor: corT, peso: 700 });
       return;
     }
     if (o.tipo === 'escada') {
@@ -2232,6 +2307,24 @@ button:disabled{opacity:.38}
       poli(g, R0, true, { fill: o.tipo === 'cascata' ? '#fff' : COR.claro, stroke: cor, w: 1.3 }, 'ELEMENTO');
       if (o.tipo === 'grelha' || o.tipo === 'entrada_ar' || o.tipo === 'saida_ar') desenharHachura(g, R0, 90 + Math.atan2(w.uy, w.ux) * 180 / Math.PI, 3, cor, 0.6);
       texto(g, dentroN(t.C, 11 * U), cod, { tam: 9.5, cor: corT, peso: 700 });
+      return;
+    }
+    if (o.tipo === 'gerador' && (o.pos === 'nicho' || o.pos === 'banco')) {
+      var cv, rot2 = cod, offT = 13 * U;
+      if (o.pos === 'nicho') {     // nicho dentro da parede (abaixo do plano de corte: tracejado)
+        var nl = Math.max((o.nlarg || 0.2) * vista.esc, 9 * U), np = Math.max((o.nprof != null ? o.nprof : Math.min(F.paredes[i].esp || 0.1, 0.1)) * vista.esc, 4 * U);
+        var A2 = { x: t.C.x - w.ux * nl / 2, y: t.C.y - w.uy * nl / 2 }, B2 = { x: t.C.x + w.ux * nl / 2, y: t.C.y + w.uy * nl / 2 };
+        poli(g, [A2, B2, desl(B2, w, np), desl(A2, w, np)], true, { fill: '#fff', stroke: cor, w: 1.2, dash: '4 2' }, 'ELEMENTO');
+        cv = desl(t.C, w, np / 2); rot2 += ' nicho';
+      } else {                     // sob o banco
+        var bq = null; F.paredes[i].el.forEach(function (x) { if (x.tipo === 'banco') bq = x; });
+        var af = o.afast != null ? o.afast : (bq ? estBanco(bq, 'prof', 0.5) / 2 : 0.25);
+        cv = dentroN(t.C, af * vista.esc); rot2 += ' sob banco'; offT = af * vista.esc + 13 * U;
+      }
+      circ(g, cv, 4.6, { fill: '#fff', stroke: cor, w: 1.6, dash: o.pos === 'banco' ? '2 1.5' : null }, 'ELEMENTO');
+      circ(g, cv, 1.6, { fill: cor }, 'ELEMENTO');
+      texto(g, dentroN(t.C, offT), rot2, { tam: 9.5, cor: corT, peso: 700, haloL: 3 });
+      if (selec && sel.campo === 'dist') marcarCanto(g, w, o.ref === 'a' ? w.a : w.b, t.C, 0);
       return;
     }
     var c = dentroN(t.C, 7 * U);
@@ -2499,6 +2592,15 @@ button:disabled{opacity:.38}
         var pc = T(livre);
         if (!IMP || amb.tipo !== 'generico') marcaNivel(g, { x: pc.x - 20 * U, y: pc.y + 22 * U }, fmtCota(base) + (amb.tipo === 'piscina' ? ' fundo' : ''), COR.p);
       }
+      if (amb.forro.inc && !TIPOS[amb.tipo].fundo && sala.temEscala && amb.forro.lado < nParedes(F0)) {     // seta do caimento do forro
+        var nF = normalDentro(F0, amb.forro.lado), cF = T(centroideArea(F0.pts)), dF = { x: -nF.x, y: -nF.y };
+        var aT = T({ x: 0, y: 0 }), bT = T(dF), lF = Math.hypot(bT.x - aT.x, bT.y - aT.y) || 1, ux = (bT.x - aT.x) / lF, uy = (bT.y - aT.y) / lF;
+        var p0 = { x: cF.x + uy * 26 * U - ux * 22 * U, y: cF.y - ux * 26 * U - uy * 22 * U }, p1 = { x: p0.x + ux * 44 * U, y: p0.y + uy * 44 * U };
+        linha(g, p0, p1, COR.p, 1.2, 'NIVEL', '5 3');
+        poli(g, [p1, { x: p1.x - ux * 7 * U + uy * 3.5 * U, y: p1.y - uy * 7 * U - ux * 3.5 * U }, { x: p1.x - ux * 7 * U - uy * 3.5 * U, y: p1.y - uy * 7 * U + ux * 3.5 * U }], true, { fill: COR.p }, 'NIVEL');
+        var cr = amb.forro.baixo != null ? caimentoReal() : amb.forro.pct;
+        texto(g, { x: (p0.x + p1.x) / 2 + uy * 9 * U, y: (p0.y + p1.y) / 2 - ux * 9 * U }, 'forro cai ' + (cr != null ? fmt2(cr).replace(/,00$/, '') + '%' : '?'), { tam: 8.5, cor: COR.p, rot: angTexto(ux, uy), haloL: 3 });
+      }
     }
     sala.formas.forEach(function (F, f) { desenharForma(g, F, f, selF); });
     amb.elems.forEach(function (o, k) { desenharElemPiso(g, o, k); });
@@ -2711,6 +2813,12 @@ button:disabled{opacity:.38}
           zc = v.z1;
         });
         if (zt2 > zc) hach(Math.min(h0, h1), zc, Math.max(h0, h1), zt2);
+        if (amb.piso && amb.piso.sent && !TIPOS[amb.tipo].fundo) {     // piso de fora, do outro lado da parede
+          var sP = { t: 'alt', campo: 'pisod' }, dzP = -amb.piso.sent * (amb.piso.desn != null ? amb.piso.desn : 0.1), hoP = h1 + dir * 0.5;
+          linha(g, H(h1, dzP), H(hoP, dzP), amb.piso.desn != null ? corS(sP) : COR.c, 1.8, 'CORTE_PISO');
+          texto(g, H(h1 + dir * 0.25, dzP - 11 * U / vista.esc), 'fora ' + (amb.piso.desn != null ? fmtCota(dzP) : '?'), { tam: 8.5, cor: amb.piso.desn != null ? corS(sP) : COR.c });
+          alvo([H(h1, dzP), H(hoP, dzP)], sP, 8);
+        }
       });
       // pilares e paredes internas atravessados
       sala.formas.forEach(function (G, gI) {
@@ -2784,7 +2892,7 @@ button:disabled{opacity:.38}
       if (!de || !de.caixa) return;
       var F = sala.formas[x.f], gp = posParede(F, x.i, e), nd = normalDentro(F, x.i), a = pA(F, x.i);
       var fu = e.fundo != null ? e.fundo : 0.3, hh = e.h != null ? e.h : 0.6, zb = e.alt != null ? e.alt : 0, mo = modeloPorId(e.modelo);
-      var q = [0, 1, 2, 3].map(function (k) { var sx = k === 0 || k === 3 ? gp.s : gp.s + gp.w, dd = k < 2 ? 0 : fu; return { x: a.x + nd.ux * sx + nd.x * dd, y: a.y + nd.uy * sx + nd.y * dd }; });
+      var q = quadCaixa(F, x.i, e);
       var sE = { t: 'el', f: x.f, i: x.i, k: x.k, campo: 'h' }, cor = corS(sE), rot = (cacheCod[e.id] || de.sig) + (mo ? ' ' + mo.kw + ' kW' : (e.h != null ? '' : ' h?'));
       var caixa = function (h0, h1, z0, cortado) {
         var P = [H(h0, z0 + zb), H(h1, z0 + zb), H(h1, z0 + zb + hh), H(h0, z0 + zb + hh)];
@@ -2827,6 +2935,11 @@ button:disabled{opacity:.38}
         var P = [H(h0, z0), H(h1, z0), H(h1, z0 + hh), H(h0, z0 + hh)];
         poli(g, P, true, { fill: ab.folha === 'vidro' || ab.mat === 'vidro' ? '#eef4f9' : '#fff', stroke: cA, w: 1 }, 'VISTA');
         if (ab.folha === 'veneziana') for (var vz = 1; vz < 10; vz++) linha(g, H(h0, z0 + hh * vz / 10), H(h1, z0 + hh * vz / 10), cA, 0.5, 'VISTA');
+        if (ab.folha === 'visor') {     // visor de vidro na folha maciça: centralizado, no alto
+          var vl = Math.min(ab.vlarg != null ? ab.vlarg : VISOR_PADRAO.l, (h1 - h0) * 0.8), vh = Math.min(ab.valt != null ? ab.valt : VISOR_PADRAO.h, hh * 0.6);
+          var vc = (h0 + h1) / 2, vt = z0 + hh - Math.min(0.25, hh * 0.15);
+          poli(g, [H(vc - vl / 2, vt - vh), H(vc + vl / 2, vt - vh), H(vc + vl / 2, vt), H(vc - vl / 2, vt)], true, { fill: '#eef4f9', stroke: cA, w: 0.8 }, 'VISTA');
+        }
         if (ab.tipo === 'janela' && ab.abre === 'correr') linha(g, H((h0 + h1) / 2, z0), H((h0 + h1) / 2, z0 + hh), cA, 0.6, 'VISTA');
         texto(g, H((h0 + h1) / 2, z0 + hh / 2), (cacheCod[ab.id] || '') + (ab.alt != null ? '' : ' h?'), { tam: 9, cor: ab.alt != null ? cA : COR.c });
         alvo(P, sA);
@@ -3268,7 +3381,10 @@ button:disabled{opacity:.38}
     pe.textContent = ca ? ca.rot + ' ' + valorTxt(ca.val) : 'Alturas';
     pe.className = sel && sel.t === 'alt' ? 'sel' : '';
     pe.disabled = !sala;
-    $('resumoTxt').textContent = textoResumo();
+    var rs = resumoSauna(), rtx = $('resumoTxt');
+    rtx.textContent = ''; rtx.className = rs ? 'grade4' : ''; $('resumo').className = rs ? 'quebra' : '';
+    if (rs) rs.forEach(function (x) { var d = add2(rtx, 'div'); add2(d, 'small', x[0]); add2(d, 'b', x[1]); });
+    else rtx.textContent = textoResumo();
     var bc = $('btnConf'), ni = itensConf().length, nf = confFeitos();
     bc.hidden = !ni;
     bc.textContent = '✓ ' + nf + '/' + ni;
@@ -3436,13 +3552,20 @@ button:disabled{opacity:.38}
       add2(go, 'p', 'Toque de novo numa resposta para limpar. As respostas saem no texto e no PDF do levantamento.');
     });
   }
+  // Sauna: área da planta, área de vidro, volume e volume teórico (volume + 2 × área de vidro), em grade no painel.
+  function resumoSauna() {
+    if (!sala || !sala.temEscala || !TIPOS[amb.tipo].sauna) return null;
+    var r = calculos();
+    return [['Planta', fmt2(r.area) + ' m²'], ['Vidro', fmt2(r.areaNI || 0) + ' m²'], ['Volume', r.vol != null ? fmtM3(r.vol) : '?'], ['Teórico', r.volCorr != null ? fmtM3(r.volCorr) : '?']];
+  }
   function textoResumo() {
     if (!sala) return '';
     if (!sala.temEscala) return 'Meça uma parede para dar escala';
     var r = calculos(), t = amb.tipo, s = 'Área ' + fmt2(r.areaUtil) + ' m²';
     if (t === 'piscina') s += r.vol != null ? ' · ' + fmtLitros(r.vol * 1000) : ' · falta prof./nível';
     else if (t === 'cisterna') s = r.vol != null ? 'Total ' + fmtLitros(r.vol * 1000) + (r.volUtil != null ? ' · útil ' + fmtLitros(r.volUtil * 1000) : '') : s + ' · falta profundidade';
-    else if (r.vol != null) s += ' · Vol. ' + fmtM3(r.vol) + (r.volCorr != null ? ' · corr. ' + fmtM3(r.volCorr) : '');
+    else if (TIPOS[t].sauna && r.vol != null) s = 'Planta ' + fmt2(r.area) + ' m² · Vidro ' + fmt2(r.areaNI || 0) + ' m² · Vol. ' + fmtM3(r.vol) + ' · Teórico ' + fmtM3(r.volCorr);
+    else if (r.vol != null) s += ' · Vol. ' + fmtM3(r.vol);
     else s += ' · Perím. ' + fmt2(r.perim) + ' m';
     return s;
   }
@@ -3520,7 +3643,8 @@ button:disabled{opacity:.38}
     guardarHistorico();
     var F = sala.formas[sel.f], ab = normalizarAb(novoItemParede({ tipo: tipo, larg: null }));
     if (amb.tipo === 'deposito' && tipo === 'porta') ab.folha = 'veneziana';
-    if (TIPOS[amb.tipo].sauna && tipo === 'porta') { ab.folha = 'vidro'; ab.mat = 'vidro'; }
+    if (amb.tipo === 'sauna_seca' && tipo === 'porta') { ab.folha = 'visor'; ab.mat = 'madeira'; }
+    else if (TIPOS[amb.tipo].sauna && tipo === 'porta') { ab.folha = 'vidro'; ab.mat = 'vidro'; }
     F.paredes[sel.i].ab.push(ab);
     sel = { t: 'ab', f: sel.f, i: sel.i, k: F.paredes[sel.i].ab.length - 1, campo: 'larg' };
     salvar(); render();
@@ -3532,6 +3656,8 @@ button:disabled{opacity:.38}
     var F = sala.formas[sel.f], o = novoItemParede({ tipo: tipo });
     ELEM[tipo].campos.forEach(function (c) { if (o[c] === undefined) o[c] = null; });
     if (tipo === 'banco') { o.aberto = amb.tipo === 'sauna_seca'; o.niveis = 1; o.prof2 = null; o.alt2 = null; }
+    if (tipo === 'gerador') { o.pos = 'nicho'; o.nlarg = o.nalt = o.nprof = null; }
+    if (ELEM[tipo].caixa) { o.afast = null; o.ang = 0; }
     var mEq = null;
     if (ELEM[tipo].equip) {
       mEq = (tipoEquip() === ELEM[tipo].equip ? modeloPorId(amb.equip) : null) || equipDoLev(ELEM[tipo].equip);
@@ -3731,7 +3857,15 @@ button:disabled{opacity:.38}
     $('folha').hidden = false; $('fundoFolha').hidden = false;
     $('folha').scrollTop = rol;
   }
-  function refazerFolha() { if (folhaAtual && !$('folha').hidden) folha(folhaAtual.titulo, folhaAtual.monta); }
+  // Ao sair de uma caixa de texto (evento change) a folha não é remontada na hora: o toque que tirou o foco
+  // pode ser num botão desta folha, e remontar antes do clique faria o botão sumir (o toque se perdia).
+  var adiarFolha = false, timerFolha = null;
+  function refazerFolha() {
+    if (adiarFolha) { clearTimeout(timerFolha); timerFolha = setTimeout(function () { timerFolha = null; refazerFolha(); }, 1200); return; }
+    clearTimeout(timerFolha); timerFolha = null;
+    if (folhaAtual && !$('folha').hidden) folha(folhaAtual.titulo, folhaAtual.monta);
+  }
+  function semRemontar(fn) { adiarFolha = true; try { fn(); } finally { adiarFolha = false; } }
   function add2(pai, tag, txt, cls) { var e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; pai.appendChild(e); return e; }
   function grupo(pai, titulo) { var g = add2(pai, 'div', null, 'grupo'); if (titulo) add2(g, 'h3', titulo); return g; }
   function botao(pai, txt, fn, cls) { var b = add2(pai, 'button', txt, cls); b.addEventListener('click', fn); return b; }
@@ -3750,13 +3884,13 @@ button:disabled{opacity:.38}
     var inp = add2(l, 'input');
     inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
     inp.value = c.val == null ? '' : fmt3(c.val); inp.placeholder = 'm';
-    inp.addEventListener('change', function () {
+    inp.addEventListener('change', function () { semRemontar(function () {
       var t = inp.value.trim();
       if (!t) { gravarCampo(s, c.id, null); salvar(); render(); refazerFolha(); return; }
       var v = lerNumero(t, c.min, c.max);
       if (v === null) { toast('Valor inválido para “' + c.rot + '”.'); inp.value = c.val == null ? '' : fmt3(c.val); return; }
       gravarCampo(s, c.id, Math.round(v * 1000) / 1000); salvar(); render(); refazerFolha();
-    });
+    }); });
     var ativo = sel && mesmoItem(sel, s) && campoAtivo(sel) && campoAtivo(sel).id === c.id;
     botao(l, '◎', function () { sel = copia(s); sel.campo = c.id; fecharFolha(); render(); toast('Aponte a trena: a medida vai para “' + c.rot + '”.'); }, 'trena' + (ativo ? ' sim' : ''));
     return l;
@@ -3773,7 +3907,7 @@ button:disabled{opacity:.38}
     inp.className = 'largo'; inp.value = valor || '';
     if (o.multi) { inp.rows = 3; inp.style.marginTop = '6px'; }
     if (o.dec) { inp.inputMode = 'decimal'; inp.className = ''; }
-    inp.addEventListener('change', function () { fn(inp.value); });
+    inp.addEventListener('change', function () { semRemontar(function () { fn(inp.value); }); });
     return inp;
   }
   function mexeu(fn) { return function (v) { guardarHistorico(); fn(v); salvar(); render(); refazerFolha(); }; }
@@ -3796,8 +3930,8 @@ button:disabled{opacity:.38}
       var ge = grupo(c, 'Espessura e material');
       var esp = entrada(ge, 'Espessura (cm)', w.esp ? String(Math.round(w.esp * 1000) / 10).replace('.', ',') : '', mexeu(function (v) { var n = lerNumero(v || '0', 0, 200); if (n != null) w.esp = n / 100; }), { dec: true });
       esp.placeholder = 'cm';
-      botao(ge, 'Usar esta espessura em todas as paredes', mexeu(function () { F.paredes.forEach(function (x) { x.esp = w.esp; }); }));
-      if (TIPOS[amb.tipo].sauna || w.mat) { rotulo(ge, 'Material da face interna (parede de vidro entra no volume corrigido da sauna)'); seg(ge, MAT_PAREDE, w.mat || '', mexeu(function (v) { w.mat = v; })); }
+      botao(ge, 'Usar esta espessura em todas as paredes', mexeu(function () { var n = lerNumero(esp.value || '0', 0, 200); if (n != null) w.esp = n / 100; F.paredes.forEach(function (x) { x.esp = w.esp; }); toast('Espessura de ' + fmt2(w.esp * 100).replace(/,00$/, '') + ' cm em todas as paredes.'); }));
+      if (TIPOS[amb.tipo].sauna || w.mat) { rotulo(ge, 'Material da face interna (parede de vidro entra no volume teórico da sauna)'); seg(ge, MAT_PAREDE, w.mat || '', mexeu(function (v) { w.mat = v; })); }
       var ga = grupo(c, 'Adicionar nesta parede');
       var gr = add2(ga, 'div', null, 'grade2');
       botao(gr, '+ Porta', function () { fecharFolha(); adicionarAbertura('porta'); });
@@ -3814,10 +3948,11 @@ button:disabled{opacity:.38}
     if (s.t === 'ab') return folha(rotuloSel(s), function (c) {
       var porta = o.tipo === 'porta', g = grupo(c, 'Tipo');
       seg(g, porta ? ABRE_PORTA : ABRE_JANELA, o.abre, mexeu(function (v) { o.abre = v; }));
-      rotulo(g, 'Folha'); seg(g, FOLHAS, o.folha, mexeu(function (v) { o.folha = v; if (v === 'vidro') o.mat = 'vidro'; }));
+      rotulo(g, 'Folha'); seg(g, FOLHAS, o.folha, mexeu(function (v) { o.folha = v; if (v === 'vidro') o.mat = 'vidro'; else if (o.mat === 'vidro') o.mat = 'madeira'; }));
+      if (o.folha === 'visor') add2(g, 'p', 'Folha maciça com uma janela pequena de vidro. Meça o visor (largura e altura do vidro): só o vidro entra no volume teórico.' + (o.vlarg == null || o.valt == null ? ' Até medir, o app usa ' + fmt2(VISOR_PADRAO.l) + ' × ' + fmt2(VISOR_PADRAO.h) + ' m.' : ''));
       rotulo(g, 'Material'); seg(g, MAT_ESQ, o.mat, mexeu(function (v) { o.mat = v; }));
       rotulo(g, 'Folhas'); seg(g, [[1, '1 folha'], [2, '2 folhas']], o.nf, mexeu(function (v) { o.nf = v; }));
-      if (TIPOS[amb.tipo].sauna && areaVidro(o) > 0) add2(g, 'p', 'Vidro: entra no volume corrigido da sauna.');
+      if (TIPOS[amb.tipo].sauna && areaVidro(o) > 0) add2(g, 'p', 'Vidro: entra no volume teórico da sauna.');
       var gm = grupo(c, 'Medidas');
       campos(gm, s);
       add2(gm, 'p', 'Distância medida a partir do canto ' + letra(o.ref === 'a' ? s.i : (s.i + 1) % F.pts.length) + '.');
@@ -3843,6 +3978,19 @@ button:disabled{opacity:.38}
         rotulo(g, 'Níveis'); seg(g, [[1, '1 nível'], [2, '2 níveis']], o.niveis || 1, mexeu(function (v) { o.niveis = v; }));
         add2(g, 'p', o.compEst && o.comp == null ? 'Comprimento tirado do desenho: meça para confirmar.' : 'Comprimento em branco = parede inteira.');
         if ((o.profEst && o.prof == null) || (o.prof2Est && o.prof2 == null)) add2(g, 'p', 'A profundidade no desenho veio da linha traçada. Meça com a trena: só medidas reais entram no volume.');
+      }
+      if (o.tipo === 'gerador') {
+        rotulo(g, 'Onde fica');
+        seg(g, [['nicho', 'Em nicho'], ['banco', 'Sob o banco'], ['parede', 'Na parede']], o.pos || 'parede', mexeu(function (v) { o.pos = v; }));
+        add2(g, 'p', o.pos === 'nicho' ? 'Nicho dentro da parede: meça largura, altura e profundidade do nicho (opcionais).' : o.pos === 'banco' ? 'Embaixo do banco: a distância do canto é ao longo da parede; o afastamento é da parede até o bico (opcional).' : 'Bico saindo direto da face da parede.');
+      }
+      if (ELEM[o.tipo].caixa) {
+        rotulo(g, 'Ângulo com a parede de trás');
+        seg(g, [[0, '0°'], [15, '15°'], [30, '30°'], [45, '45°'], [60, '60°'], [90, '90°']], Math.abs(o.ang || 0), mexeu(function (v) { o.ang = (o.ang < 0 ? -1 : 1) * v; }));
+        var ea = entrada(g, 'Outro ângulo (graus)', o.ang ? String(Math.abs(o.ang)).replace('.', ',') : '', mexeu(function (v) { var n = lerNumero(v || '0', 0, 180); if (n != null) o.ang = (o.ang < 0 ? -1 : 1) * n; }), { dec: true });
+        ea.placeholder = '°';
+        if (o.ang) botao(g, '↻ Girar para o outro lado', mexeu(function () { o.ang = -o.ang; }));
+        add2(g, 'p', 'Afastamento: da parede de trás até o ponto mais próximo da peça. Com ângulo, a distância do canto vale para a peça antes de girar.');
       }
       campos(g, s);
       add2(g, 'p', 'Distância medida a partir do canto ' + letra(o.ref === 'a' ? s.i : (s.i + 1) % F.pts.length) + (amb.tipo === 'piscina' ? '; profundidade a partir da borda.' : '.'));
@@ -3882,11 +4030,27 @@ button:disabled{opacity:.38}
       if (amb.tipo === 'cisterna') add2(g, 'p', 'Profundidade medida da boca da tampa até o fundo. Pescoço = altura da boca acima da laje. Laje = espessura da laje de cima.');
       if (!TIPOS[amb.tipo].fundo) {
         var gf = grupo(c, 'Forro');
-        seg(gf, [[false, 'Plano'], [true, 'Inclinado']], !!amb.forro.inc, mexeu(function (v) { amb.forro.inc = v; }));
-        if (amb.forro.inc) { add2(gf, 'p', 'Lado baixo: parede ' + (amb.forro.lado + 1) + '.'); botao(gf, 'Mudar o lado baixo', mexeu(function () { amb.forro.lado = (amb.forro.lado + 1) % nParedes(sala.formas[0]); })); }
+        seg(gf, [[false, 'Plano'], [true, 'Inclinado']], !!amb.forro.inc, mexeu(function (v) { amb.forro.inc = v; if (v && amb.forro.pct == null && amb.forro.baixo == null) amb.forro.pct = amb.tipo === 'sauna_umida' ? 10 : null; }));
+        if (amb.forro.inc && sala) {
+          var fr = amb.forro, nw = nParedes(sala.formas[0]), opsL = [];
+          for (var iw = 0; iw < nw; iw++) opsL.push([iw, 'Par. ' + (iw + 1)]);
+          rotulo(gf, 'Cai para a parede (lado baixo)'); seg(gf, opsL, fr.lado, mexeu(function (v) { fr.lado = v; }));
+          var ep = entrada(gf, 'Caimento (%)', fr.pct != null ? String(fr.pct).replace('.', ',') : '', mexeu(function (v) { if (!v.trim()) fr.pct = null; else { var n = lerNumero(v, 0, 100); if (n != null) fr.pct = n; } }), { dec: true });
+          ep.placeholder = '%';
+          var bx = forroBaixo();
+          add2(gf, 'p', fr.baixo != null ? 'Pé-direito mínimo medido (' + fmt2(fr.baixo) + ' m): ele manda no desenho e no volume' + (sala.pe != null ? '; caimento real ' + fmt2(caimentoReal()).replace(/,00$/, '') + '%.' : '.') + ' Apague a medida para usar o caimento em %.'
+            : fr.pct != null ? 'Caimento de ' + String(fr.pct).replace('.', ',') + '%' + (bx != null ? ': de ' + fmt2(sala.pe) + ' m no lado alto a ' + fmt2(bx) + ' m junto da parede ' + (fr.lado + 1) + '.' : '. Meça o pé-direito (lado alto).') + ' Se medir o pé-direito mínimo, vale a medida.'
+            : 'Informe o caimento em % ou meça o pé-direito mínimo (lado baixo).');
+        }
+      }
+      if (!TIPOS[amb.tipo].fundo) {
+        var gp2 = grupo(c, TIPOS[amb.tipo].sauna ? 'Piso da sauna' : 'Piso');
+        rotulo(gp2, 'Material'); seg(gp2, PISO_MAT, amb.piso.mat || '', mexeu(function (v) { amb.piso.mat = v; }));
+        rotulo(gp2, 'Em relação ao piso de fora'); seg(gp2, [[0, 'Mesmo nível'], [1, 'Mais alto'], [-1, 'Mais baixo']], amb.piso.sent, mexeu(function (v) { amb.piso.sent = v; if (!v) amb.piso.desn = null; }));
+        if (amb.piso.sent) add2(gp2, 'p', 'Meça o degrau na porta (“Degrau piso” nas medidas acima). O pé-direito é medido a partir do piso de dentro.');
       }
       if (TIPOS[amb.tipo].sauna) {
-        var gs = grupo(c, 'Volume corrigido da sauna');
+        var gs = grupo(c, 'Volume teórico da sauna');
         add2(gs, 'p', 'Regra da Incisor / Namarra: cada m² de vidro (parede, porta ou janela) soma 2 m³ ao volume usado para escolher o aquecedor ou o gerador.');
         botao(gs, 'Ver o equipamento indicado', abrirConferencia);
         entrada(gs, 'Fator (m³ por m²)', String(amb.fat).replace('.', ','), mexeu(function (v) { var n = lerNumero(v, 0, 5); if (n != null) amb.fat = n; }), { dec: true });
@@ -4626,7 +4790,7 @@ button:disabled{opacity:.38}
       var ge = grupo(c, 'Este ambiente');
       entrada(ge, 'Nome', amb.nome, function (v) { amb.nome = v || 'Ambiente'; $('nome').value = amb.nome; salvar(); refazerFolha(); });
       rotulo(ge, 'Tipo (muda as ferramentas e os cálculos)');
-      seg(ge, ORDEM_TIPOS.map(function (k) { return [k, TIPOS[k].nome]; }), amb.tipo, function (v) { guardarHistorico(); amb.tipo = v; salvar(); render(); refazerFolha(); });
+      seg(ge, ORDEM_TIPOS.map(function (k) { return [k, TIPOS[k].nome]; }), amb.tipo, function (v) { guardarHistorico(); amb.tipo = v; if (v === 'sauna_umida' && !amb.forro.inc) { amb.forro.inc = true; if (amb.forro.pct == null) amb.forro.pct = 10; toast('Sauna a vapor: forro inclinado com caimento de 10%. Ajuste em Alturas.', 4000); } salvar(); render(); refazerFolha(); });
       botao(ge, 'Duplicar ambiente', function () { var a = normalizarAmb(copia(amb)); a.id = uid('amb'); a.nome = amb.nome + ' (cópia)'; a.fotos = []; lev.ambientes.push(a); abrirAmb(lev.ambientes.length - 1); render(); refazerFolha(); });
       if (lev.ambientes.length > 1) {
         var bx = botao(ge, 'Excluir ambiente', function () {
@@ -4690,7 +4854,12 @@ button:disabled{opacity:.38}
     if (e.tipo === 'banco') partes.push(e.aberto ? 'aberto' : 'fechado', (e.niveis === 2 ? '2 níveis' : '1 nível'));
     if (d.equip) { var me = modeloPorId(e.modelo); partes.push(me ? nomeModelo(me) + ' (Incisor / Namarra)' : 'modelo ?'); }
     if (e.tipo === 'tampa') partes.push(e.forma === 'circ' ? 'redonda' : 'retangular');
-    d.campos.concat(e.tipo === 'banco' && e.niveis === 2 ? ['prof2', 'alt2'] : []).forEach(function (c) {
+    var POS_EV = { parede: 'na face da parede', nicho: 'em nicho na parede', banco: 'sob o banco' };
+    if (e.tipo === 'gerador') partes.push(POS_EV[e.pos || 'parede']);
+    var extra = e.tipo === 'banco' && e.niveis === 2 ? ['prof2', 'alt2'] : e.tipo === 'gerador' && e.pos === 'nicho' ? ['nlarg', 'nalt', 'nprof'] : e.tipo === 'gerador' && e.pos === 'banco' ? ['afast'] : [];
+    if (d.caixa && e.ang) partes.push('girado ' + Math.abs(e.ang) + '° em relação à parede');
+    d.campos.concat(extra).forEach(function (c) {
+      if (CAMPO_OPC[c] && e[c] == null) return;
       if (c === 'am0' || c === 'am1') { var a = e.am[+c.charAt(2)]; partes.push('até parede ' + (a.i + 1) + ' ' + mv(a.d)); return; }
       if (c === 'comp' && e.tipo === 'banco' && e.comp == null) { partes.push(e.compEst ? 'compr. ?' : 'parede inteira'); return; }
       if (e.tipo === 'tampa' && e.forma === 'circ' && (c === 'larg' || c === 'comp')) return;
@@ -4719,9 +4888,11 @@ button:disabled{opacity:.38}
           if (r.volAtual != null) L.push('Água no momento: ' + fmtLitros(r.volAtual * 1000));
         } else L.push('Volume: falta a profundidade.');
       } else if (r.vol != null) {
-        L.push('Pé-direito: ' + fmt2(sala.pe) + ' m' + (amb.forro.inc ? ' (forro inclinado, mínimo ' + mv(amb.forro.baixo) + ' m)' : ''));
+        L.push('Pé-direito: ' + fmt2(sala.pe) + ' m' + (amb.forro.inc ? ' (forro inclinado, cai para a parede ' + (amb.forro.lado + 1) + (amb.forro.baixo != null ? ', mínimo medido ' + fmt2(amb.forro.baixo) + ' m' : amb.forro.pct != null ? ', caimento ' + String(amb.forro.pct).replace('.', ',') + '%' + (forroBaixo() != null ? ' → mínimo ' + fmt2(forroBaixo()) + ' m' : '') : ', mínimo ?') + ')' : ''));
+        if (amb.piso.mat || amb.piso.sent != null) L.push('Piso: ' + (amb.piso.mat ? nomeOpcao(PISO_MAT, amb.piso.mat).toLowerCase() : 'material ?') + (amb.piso.sent == null ? '' : amb.piso.sent === 0 ? ', no mesmo nível do piso de fora' : ', ' + (amb.piso.desn != null ? fmt2(amb.piso.desn) + ' m ' : '? ') + (amb.piso.sent > 0 ? 'acima' : 'abaixo') + ' do piso de fora'));
         L.push('Volume de ar: ' + fmtM3(r.vol) + (r.volBancos ? ' (descontados ' + fmtM3(r.volBancos) + ' de bancos fechados)' : '') + (r.volVigas ? ' (vigas ' + fmtM3(r.volVigas) + ')' : ''));
-        if (r.volCorr != null) L.push('Volume corrigido: ' + fmtM3(r.volCorr) + ' = ' + fmtM3(r.vol) + ' + ' + fmt2(amb.fat).replace(/,00$/, '') + ' × ' + fmt2(r.areaNI) + ' m² de vidro (regra do fabricante)');
+        if (r.areaNI != null) L.push('Área de vidro: ' + fmt2(r.areaNI) + ' m² (portas, janelas, visores e paredes de vidro)');
+        if (r.volCorr != null) L.push('Volume teórico: ' + fmtM3(r.volCorr) + ' = ' + fmtM3(r.vol) + ' + ' + fmt2(amb.fat).replace(/,00$/, '') + ' × ' + fmt2(r.areaNI) + ' m² de vidro (regra do fabricante)');
       } else L.push('Volume: falta o pé-direito.');
       linhasEquip(r).forEach(function (x) { L.push(x); });
       r.avisos.forEach(function (a) { L.push('Atenção: ' + a); });
@@ -5065,17 +5236,19 @@ button:disabled{opacity:.38}
   }
   // Escritor de texto corrido (quebra linhas e folhas).
   function escritor(d, desenho) {
-    var E = { pg: null, y: 0 }, M = PG.M, xL = M + 18, larg = PG.W - 2 * M - 36, fim = PG.H - M - PG.CH - 14;
+    // Texto usa a folha toda: largura cheia até a altura do carimbo e, dali até o pé da folha, a faixa à esquerda dele.
+    var E = { pg: null, y: 0 }, M = PG.M, xL = M + 18, larg = PG.W - 2 * M - 36, fim = PG.H - M - PG.CH - 10, fim2 = PG.H - M - 10, largB = PG.W - 2 * M - PG.CW - 34;
     E.nova = function () { E.pg = pdfPagina(d, PG.W, PG.H); moldura(E.pg, desenho, null); E.y = M + 30; };
     E.linha = function (txt, o) {
       o = o || {};
-      var tam = o.tam || 9.5, x = xL + (o.rec || 0), max = larg - (o.rec || 0), palavras = String(txt).split(' '), atual = '';
-      var sai = function (s) { if (!E.pg || E.y + tam * 1.45 > fim) E.nova(); pdfTexto(E.pg, x, E.y, s, tam, { neg: o.neg, cor: o.cor }); E.y += tam * 1.45; };
-      palavras.forEach(function (p) { var t = atual ? atual + ' ' + p : p; if (larguraTexto(t, tam, o.neg) > max && atual) { sai(atual); atual = p; } else atual = t; });
+      var tam = o.tam || 9.5, lh = tam * 1.38, rec = o.rec || 0, x = xL + rec, palavras = String(txt).split(' '), atual = '';
+      var lim = function () { if (!E.pg || E.y + lh > fim2) E.nova(); return (E.y > fim ? largB : larg) - rec; };
+      var sai = function (s) { lim(); pdfTexto(E.pg, x, E.y, s, tam, { neg: o.neg, cor: o.cor }); E.y += lh; };
+      palavras.forEach(function (p) { var t = atual ? atual + ' ' + p : p; if (larguraTexto(t, tam, o.neg) > lim() && atual) { sai(atual); atual = p; } else atual = t; });
       sai(atual);
     };
     E.espaco = function (h) { E.y += h || 6; };
-    E.titulo = function (t) { if (E.pg && E.y + 40 > fim) E.nova(); E.espaco(4); E.linha(t, { tam: 12, neg: true }); if (E.pg) pdfLinha(E.pg, xL, E.y - 9, xL + 120, E.y - 9, '#c8102e', 1.2); E.espaco(4); };
+    E.titulo = function (t) { if (E.pg && E.y + 40 > fim2) E.nova(); E.espaco(4); E.linha(t, { tam: 12, neg: true }); if (E.pg) pdfLinha(E.pg, xL, E.y - 9, xL + 120, E.y - 9, '#c8102e', 1.2); E.espaco(4); };
     return E;
   }
   function jpegDe(blob) {
@@ -5571,7 +5744,7 @@ button:disabled{opacity:.38}
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },
     novoLev: function () { abrirLev(novoLev()); salvar(); render(); },
-    tipo: function (t) { amb.tipo = t; salvar(); render(); },
+    tipo: function (t) { amb.tipo = t; if (t === 'sauna_umida' && !amb.forro.inc) { amb.forro.inc = true; if (amb.forro.pct == null) amb.forro.pct = 10; } salvar(); render(); },
     render: render, salvar: salvar, verificar: verificacoesPiscina
   };
 

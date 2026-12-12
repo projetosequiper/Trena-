@@ -246,6 +246,22 @@ Testes da v1.3 (Chrome sem interface, 390 px): sauna a vapor 2,40 × 2,00 × 2,1
 
 **Ficou de fora, aguardando decisão do usuário:** mandar o levantamento direto para o escritório (precisa de um banco na nuvem: qual projeto Firebase e quem pode ler).
 
+### v1.4 (12/12/2026)
+
+Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). Mudaram `index.html`, `sw.js` (só o nome do cache) e este arquivo.
+
+- **Banco na planta em vista, não em corte:** o banco fica abaixo do plano de corte da planta, então não leva hachura diagonal. Aberto = ripas paralelas à parede; fechado = tampo cinza claro; cada nível com o seu contorno; rótulo com as alturas (`h 0,90 / 0,45`). O desenho é recortado pelas paredes vizinhas nos cantos convexos (antes as ripas passavam por fora da sala em cantos fora de esquadro). No corte, banco cortado continua hachurado.
+- **Entrada de vapor (`gerador`): onde fica** (`pos`): em nicho na parede (padrão para as novas; larg., alt. e prof. do nicho opcionais, desenhado dentro da espessura da parede, tracejado), sob o banco (afastamento opcional; círculo tracejado embaixo do banco) ou na face da parede (as antigas ficam assim).
+- **Aquecedor e gerador de vapor (itens em caixa):** afastamento da parede de trás (`afast`, opcional, medível) e ângulo com a parede (`ang`, graus, com sinal; botões 0/15/30/45/60/90°, campo livre e "girar para o outro lado"). Com ângulo, o afastamento vale para o ponto mais próximo da peça e a distância do canto vale para a peça antes de girar (`quadCaixa`, usada na planta e no corte).
+- **Piso da sauna (`amb.piso = {mat, sent, desn}`):** material (cerâmica/porcelanato, pedra, estrado de madeira, madeira, outro) e posição em relação ao piso de fora (mesmo nível, mais alto, mais baixo) com o degrau medível ("Degrau piso" nas alturas). O corte mostra o piso de fora do outro lado das paredes; sai no texto e no PDF. O pé-direito continua medido do piso de dentro.
+- **Caimento do forro (`forro.pct`):** sauna a vapor nasce com forro inclinado de 10% (também ao trocar o tipo para sauna a vapor). Em Alturas: parede para onde cai (lista das paredes) e caimento em %. Se o pé-direito mínimo for medido, a medida manda (e o app mostra o caimento real). Seta "forro cai 10%" na planta; corte e volume seguem o caimento.
+- **Porta maciça com visor de vidro** (folha `visor`, campos `vlarg` e `valt`): padrão das portas novas de sauna seca (madeira). Só o vidro do visor entra no volume teórico; até medir, usa 0,25 × 0,60 m. O visor aparece na vista da porta no corte.
+- **Painel da sauna:** grade com Planta (área), Vidro (m²), Volume e Teórico (volume + 2 × área de vidro). "Volume corrigido" passou a se chamar **volume teórico** em todo o app, no texto e no PDF, que também ganhou a linha "Área de vidro".
+- **PDF sem folha quase vazia:** o texto continua até o pé da folha, na faixa à esquerda do carimbo (antes parava na altura do carimbo e sobrava uma linha para a folha seguinte).
+- **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
+
+Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
 ### Modelo de dados (v1.0)
 
 `localStorage`: `equiper-lev-lista`, `equiper-lev-atual`, `equiper-lev-<id>`. Levantamento `{v:2, id, cab, ambientes:[amb], atual}`. Ambiente `{id, nome, tipo, sala:{formas, pe, temEscala}, forro, elems (itens no piso), regs (níveis), vigas, cortes, fotos, notas, prof, na, pesc, laje, agua, fat}`. Forma `{pts, paredes, fechado, cantos:[{e:'conf'|'pres'|'livre', a}], diags:[{a,b,med}], am, circ}`. Parede `{tipo, med, esp, ab:[portas/janelas], el:[itens de parede], mat, fl}`. A planta da v0.4/v0.5 (`equiper-medicao-v1`) é importada sozinha na primeira abertura (testado).
