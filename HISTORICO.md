@@ -262,6 +262,21 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v2.4 (12/12/2026)
+
+Feita na conversa do claude.ai (celular), em cima da v2.3 que estava no site (commit 72f54d5, 12/12 19:04). **Só o `index.html` mudou.** A partir da 2.3 esta conversa publica direto no repositório (commit com autor "Claude"); `git pull` no clone local antes do próximo `git push`.
+
+Pedidos do usuário, com a tela de uma sala em que duas cadeiras apareciam por cima da mesa: "A mesa é mais alta que a cadeira, então não está certo isto." e "Podia colocar cotas."
+
+- **Planta por altura:** os itens "em caixa" (móveis da biblioteca, aquecedor, gerador de vapor) são desenhados do mais baixo para o mais alto, então o mais alto cobre o mais baixo (mesa de 0,75 cobre cadeira de 0,45). Antes valia a ordem em que foram colocados. A altura é a "Alt. peça" medida ou digitada (`o.h`), ou a padrão da biblioteca (`ELEM[tipo].h`); no gerador de vapor soma a altura de instalação. Empate: ordem de colocação. Funções novas: `alturaCaixa(o)`, `ordemCaixas()`, `desenharCaixas(g)`.
+- **Onde entra no desenho:** `desenharCaixas(g)` é chamada em `desenharPlanta` e em `desenharGeral` antes das formas; `desenharForma` deixou de desenhar os itens em caixa. Com isso paredes, portas, janelas, pontos de parede (tomada, registro), números das paredes e alças dos cantos ficam sempre por cima dos móveis. `desenharElemParede` ganhou o parâmetro `fase` (1 = só o desenho, 2 = só rótulo e cotas): primeiro todos os desenhos, depois todos os rótulos, para o rótulo de uma peça baixa não sumir debaixo de uma alta.
+- **Toque:** onde duas caixas se sobrepõem, o toque seleciona a de cima no desenho (a mais alta). A parte da cadeira que sobra para fora da mesa continua selecionando a cadeira.
+- **Cotas das peças da biblioteca:** largura × profundidade e altura ("1,20 × 0,80" e "h 0,75"), com o código, escritas dentro da peça ao longo do lado maior quando cabem (três linhas; sem espaço para três, só as medidas). Peça pequena demais (cadeira com a sala inteira na tela) não leva texto; aproximando o desenho, passa a caber. Com a peça selecionada e sem caber dentro, as cotas saem ao lado ("CD2 · 0,45 × 0,45 · h 0,45"). Medida padrão, ainda não medida, em cinza; medida tirada, em preto. Saem na tela, no PDF e no DXF (camada TEXTO); na planta geral ficam de fora, como os outros textos dos cômodos.
+- **Não mudou:** corte, 3D, texto, cálculos; levantamento sem itens em caixa sai idêntico ao da 2.3.
+- **Limite conhecido:** no corte, móveis que se sobrepõem na vista continuam na ordem de colocação (não foi ordenado por distância).
+
+Testes da v2.4 (Chrome sem interface, 390 px), em `t24.py`: mesa colocada antes das cadeiras, como na tela do usuário: a mesa cobre as cadeiras; toque na sobreposição pega a mesa e na sobra pega a cadeira; cadeira com 0,95 de altura passa para cima; cotas dentro da mesa, do sofá e da bancada, cinza para medida padrão e preto depois de medir; cadeira selecionada com as cotas ao lado; PDF e DXF com as cotas. Regressão contra a v2.3 (levantamento sem móveis): texto, cálculo, pendências, DXF, PDF, desenho e painel idênticos. Planta geral (`t23.py`, 4 cenários) e as baterias da 1.2, 1.8, 1.9, 2.0, 2.1 e 2.2 passaram; a da 1.3 mantém só as duas diferenças que vêm da 1.7 (forro inclinado da sauna a vapor). Sem erro de página. Não foi testada no iPhone.
+
 ### v2.3 (12/12/2026)
 
 Feita na conversa do claude.ai (celular), em cima da v2.2 que estava no site (commit 1ff61e0, 12/12 16:13). **Só o `index.html` mudou.** `git pull` no clone local antes do próximo `git push`.

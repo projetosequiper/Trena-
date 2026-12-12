@@ -192,7 +192,7 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.3</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.4</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -278,7 +278,7 @@ button:disabled{opacity:.38}
       <p><b>Detalhes:</b> material, tipo de folha, aberto/fechado e outras propriedades ficam em “Detalhes”. Toque em ◎ ao lado de um campo para a trena preenchê-lo.</p>
       <p><b>Vista 3D:</b> o botão “3D”, ao lado das abas de planta e cortes, levanta o ambiente: paredes na altura do pé-direito, portas e janelas, bancos, equipamentos e peças da biblioteca. Arraste para girar, use dois dedos para aproximar. As paredes do lado de quem olha ficam baixas para mostrar o interior. “Imagem” gera uma figura para mandar ao cliente.</p>
       <p><b>Planta geral:</b> em ≡ → “Planta geral: juntar os cômodos”, os ambientes do cliente aparecem juntos. Toque na bolinha da porta de um cômodo e depois na porta do cômodo vizinho: o segundo vem encaixar no primeiro. Um cômodo pode ter várias portas encaixadas, em qualquer ordem. As portas ficam alinhadas e a parede entre os cômodos engrossa ou afina para o conjunto fechar; a parede externa sai alinhada na fachada. Ponto laranja = portas que não fecham (confira a distância delas). Tocar numa porta já encaixada mostra a parede que ficou e deixa desfazer só aquele encaixe. Arrastar move o grupo, “Girar 90°” gira, “Soltar” desfaz os encaixes do cômodo. A planta geral entra no PDF com a área de cada cômodo e o total.</p>
-      <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede.</p>
+      <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
       <p><b>Equipamento da sauna:</b> o botão “✓” ao lado das alturas mostra o gerador de vapor ou o aquecedor Incisor / Namarra indicado para o volume medido (escolha antes o clima da obra). Ao escolher o modelo, as medidas dele vão para o desenho (planta e cortes) e a bitola da saída de vapor vai para a entrada de vapor. O gerador de vapor pode ser desenhado em qualquer ambiente: parede → “+ Item” → Gerador de vapor.</p>
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
       <p><b>Fotos:</b> selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
@@ -325,7 +325,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.3';
+  var VERSAO = '2.4';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2516,7 +2516,26 @@ button:disabled{opacity:.38}
   }
 
   // Elementos de parede (bancos, bocais, pontos…).
-  function desenharElemParede(g, F, f, i, k) {
+  // Altura do topo de um item "em caixa" (móvel, aquecedor, gerador de vapor): decide quem fica por cima na planta.
+  function alturaCaixa(o) { var d = ELEM[o.tipo]; return ((d.campos || []).indexOf('alt') >= 0 && o.alt ? o.alt : 0) + (o.h != null ? o.h : (d.h || 0)); }
+  // Itens em caixa de todas as paredes, do mais baixo para o mais alto (no empate, na ordem em que foram colocados).
+  function ordemCaixas() {
+    var L = [];
+    sala.formas.forEach(function (F, f) {
+      for (var i = 0; i < nParedes(F); i++) F.paredes[i].el.forEach(function (o, k) { if (ELEM[o.tipo] && ELEM[o.tipo].caixa) L.push({ F: F, f: f, i: i, k: k, o: o, h: alturaCaixa(o), n: L.length }); });
+    });
+    return L.sort(function (a, b) { return a.h - b.h || a.n - b.n; });
+  }
+  // Planta é vista de cima: o mais alto cobre o mais baixo (a mesa cobre a cadeira encostada nela).
+  // Primeiro os desenhos, do mais baixo para o mais alto; depois os rótulos e as cotas, por cima de todos.
+  // Sai antes das paredes, portas e pontos de cada forma, que ficam sempre à vista.
+  function desenharCaixas(g) {
+    var L = ordemCaixas();
+    L.forEach(function (x) { desenharElemParede(g, x.F, x.f, x.i, x.k, 1); });
+    L.forEach(function (x) { desenharElemParede(g, x.F, x.f, x.i, x.k, 2); });
+  }
+  // fase (só para itens em caixa): 1 = só o desenho, 2 = só rótulo e cotas; sem fase = tudo.
+  function desenharElemParede(g, F, f, i, k, fase) {
     var o = F.paredes[i].el[k], d = ELEM[o.tipo], t = elTela(F, i, o), w = t.w;
     var selec = ehSel('el', f, i, k), cor = selec ? COR.v : COR.p, cod = cacheCod[o.id] || d.sig;
     var dentroN = function (p, dd) { return { x: p.x - w.nx * dd, y: p.y - w.ny * dd }; };
@@ -2544,19 +2563,44 @@ button:disabled{opacity:.38}
     if (d.movel) {
       var Qm = quadCaixa(F, i, o), QT = Qm.map(T), cM = centroDe(QT), rM = 0;
       QT.forEach(function (p) { rM = Math.max(rM, Math.abs((p.x - cM.x) * w.nx + (p.y - cM.y) * w.ny)); });
-      simboloMovel(g, o.tipo, QT, dist(Qm[0], Qm[1]), dist(Qm[0], Qm[3]), cor);
+      if (fase !== 2) simboloMovel(g, o.tipo, QT, dist(Qm[0], Qm[1]), dist(Qm[0], Qm[3]), cor);
+      if (fase === 1) return;
       if (o.afast > 0 && selec) {     // cota do afastamento até a parede de trás
         var qm = null, dm2 = Infinity; QT.forEach(function (p) { var d0 = (p.x - w.a.x) * -w.nx + (p.y - w.a.y) * -w.ny; if (d0 < dm2) { dm2 = d0; qm = p; } });
         linha(g, { x: qm.x + w.nx * dm2, y: qm.y + w.ny * dm2 }, qm, sel.campo === 'afast' ? COR.v : COR.c, 1, 'COTA', '3 2');
       }
-      if (d.rot || selec || falta) texto(g, { x: cM.x - w.nx * (rM + 8 * U), y: cM.y - w.ny * (rM + 8 * U) }, cod + (falta ? ' ?' : ''), { tam: 8.5, cor: corT, peso: 700, haloL: 3 });
+      // Cotas da peça: largura × profundidade e altura. Dentro da peça quando cabem (ao longo do lado maior);
+      // se não cabem, ao lado e só com a peça selecionada. Medida padrão, ainda não medida, sai em cinza.
+      var hM = o.h != null ? o.h : d.h, tDim = fmt2(dist(Qm[0], Qm[1])) + ' × ' + fmt2(dist(Qm[0], Qm[3])), tH = hM != null ? 'h ' + fmt2(hM) : '', tCod = cod + (falta ? ' ?' : '');
+      var cinza = IMP ? '#555' : COR.c, corD = selec ? COR.v : (o.larg != null && o.fundo != null ? COR.p : cinza), corH = selec ? COR.v : (o.h != null ? COR.p : cinza);
+      var aL = dist(QT[0], QT[1]), bL = dist(QT[0], QT[3]), ao = aL >= bL, lon = ao ? aL : bL, cur = ao ? bL : aL, lh = 9.4 * U;
+      var ang = angTexto(QT[ao ? 1 : 3].x - QT[0].x, QT[ao ? 1 : 3].y - QT[0].y), ar = ang * Math.PI / 180;
+      var lin = [[tCod, corT, 700], [tDim, corD, 600]];
+      if (tH) lin.push([tH, corH, 600]);
+      var cabe = larguraTexto(tDim, 8 * U, true) + 5 * U <= lon;
+      if (cabe && cur < lin.length * lh + 3 * U) lin = lin.slice(1);      // sem espaço para três linhas: ficam as medidas, sem o código
+      if (cabe && cur >= lin.length * lh + 3 * U) {
+        lin.forEach(function (l, j) {
+          var dd = (j - (lin.length - 1) / 2) * lh;
+          texto(g, { x: cM.x - Math.sin(ar) * dd, y: cM.y + Math.cos(ar) * dd }, l[0], { tam: l[2] === 700 ? 8.5 : 8, cor: l[1], peso: l[2], rot: ang, haloL: 2.6 });
+        });
+        if (lin[0][0] === tCod) return;      // código e medidas já estão dentro
+        tDim = '';                           // as medidas estão dentro: ao lado vai só o código
+      }
+      if (d.rot || selec || falta) {
+        var ladoT = -w.nx > 0.5 ? 'start' : (-w.nx < -0.5 ? 'end' : 'middle');      // texto comprido não volta para cima da peça
+        texto(g, { x: cM.x - w.nx * (rM + 8 * U), y: cM.y - w.ny * (rM + 8 * U) }, tCod + (selec && tDim ? ' · ' + tDim + (tH ? ' · ' + tH : '') : ''), { tam: 8.5, cor: corT, peso: 700, haloL: 3, anc: selec && tDim ? ladoT : 'middle' });
+      }
       return;
     }
     if (d.caixa) {
       var Q = quadCaixa(F, i, o).map(T), mo = modeloPorId(o.modelo), cQ = centroDe(Q), rQ = 0;
       Q.forEach(function (p) { rQ = Math.max(rQ, dist(p, cQ)); });
-      poli(g, Q, true, { fill: '#fff', stroke: cor, w: 1.4 }, 'ELEMENTO');
-      linha(g, Q[0], Q[2], cor, 0.9, 'ELEMENTO'); linha(g, Q[1], Q[3], cor, 0.9, 'ELEMENTO');
+      if (fase !== 2) {
+        poli(g, Q, true, { fill: '#fff', stroke: cor, w: 1.4 }, 'ELEMENTO');
+        linha(g, Q[0], Q[2], cor, 0.9, 'ELEMENTO'); linha(g, Q[1], Q[3], cor, 0.9, 'ELEMENTO');
+      }
+      if (fase === 1) return;
       if (o.afast > 0) {     // cota do afastamento até a parede de trás
         var qa = null, da = Infinity; Q.forEach(function (p) { var d0 = (p.x - w.a.x) * -w.nx + (p.y - w.a.y) * -w.ny; if (d0 < da) { da = d0; qa = p; } });
         var pa = { x: qa.x + w.nx * da, y: qa.y + w.ny * da };
@@ -2781,7 +2825,7 @@ button:disabled{opacity:.38}
     }
     for (i = 0; i < nw; i++) {
       if (!(GER && f === 0)) for (var k = 0; k < F.paredes[i].ab.length; k++) desenharAbertura(g, F, f, i, k);      // na planta geral as do contorno saem depois, por cima de todos os cômodos
-      for (var k2 = 0; k2 < F.paredes[i].el.length; k2++) desenharElemParede(g, F, f, i, k2);
+      for (var k2 = 0; k2 < F.paredes[i].el.length; k2++) if (!ELEM[F.paredes[i].el[k2].tipo].caixa) desenharElemParede(g, F, f, i, k2);      // os itens em caixa saem antes, por altura (desenharCaixas)
     }
 
     // diagonais
@@ -2873,6 +2917,7 @@ button:disabled{opacity:.38}
         if (!IMP || amb.tipo !== 'generico') marcaNivel(g, { x: pc.x - 20 * U, y: pc.y + 22 * U }, fmtCota(base) + (amb.tipo === 'piscina' ? ' fundo' : ''), COR.p);
       }
     }
+    desenharCaixas(g);
     sala.formas.forEach(function (F, f) { desenharForma(g, F, f, selF); });
     amb.elems.forEach(function (o, k) { desenharElemPiso(g, o, k); });
     desenharSetaForro(g);
@@ -3298,6 +3343,7 @@ button:disabled{opacity:.38}
           inf.pol = contornoModelo(F0, 20).map(T);
           poli(gs[2], inf.pol, true, { fill: o.sel === a.id ? '#fdeef1' : COR.fundo }, null);
           sala.formas.forEach(function (F, f) { if (f > 0 && F.fechado) poli(gs[3], contornoModelo(F, 20).map(T), true, { fill: ehMeia(F.paredes[0]) ? '#fff' : COR.claro }, null); });
+          desenharCaixas(gs[3]);
           sala.formas.forEach(function (F, f) { desenharForma(gs[3], F, f, -1); });
           amb.elems.forEach(function (e, k) { desenharElemPiso(gs[3], e, k); });
           for (var i = 0; i < nParedes(F0); i++) F0.paredes[i].ab.forEach(function (ab, k) {
@@ -5598,6 +5644,12 @@ button:disabled{opacity:.38}
           }
         }
       });
+      // duas caixas uma sobre a outra (cadeira debaixo da mesa): vale a que está por cima no desenho
+      if (s && s.t === 'el' && ELEM[sala.formas[s.f].paredes[s.i].el[s.k].tipo].caixa) {
+        var pm = Tinv(p), topo = null;
+        ordemCaixas().forEach(function (x) { if (dentro(pm, quadCaixa(x.F, x.i, x.o))) topo = x; });
+        if (topo) s = { t: 'el', f: topo.f, i: topo.i, k: topo.k };
+      }
     }
     // diagonais medidas, linhas de corte, vigas
     if (!s) {
