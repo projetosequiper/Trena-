@@ -262,6 +262,16 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v1.5 (12/12/2026)
+
+- **Banco aberto na planta:** traços soltos curtos, em vários sentidos, cinza claro (`tracosSoltos`, ladrilho `TRACOS` no referencial da parede, só entram traços inteiros dentro do banco). O usuário recusou ripas paralelas (alinham com o banco) e a hachura quadriculada (parece piso); escolheu esta entre 6 opções. Banco fechado continua com tampo cinza.
+- **Seta do caimento do forro** desenhada por cima dos bancos e perto do centro, sem cobrir a marca ±0,00 (`desenharSetaForro`).
+- **PDF: uma prancha por ambiente com planta, cortes e texto juntos** (`pranchaAmbiente`): desenhos à esquerda, na mesma escala-padrão, no arranjo que der a maior escala (lado a lado, empilhados, ou planta à esquerda e cortes à direita); à direita, sobre o carimbo, a coluna "medidas e itens" (letra de 8 pt, desce até 6,5 pt para caber). Até 3 vistas na prancha; só separa se a escala junta passar de 1:100 e do dobro da que a planta teria sozinha. O que não couber (cortes a partir do 3º, texto muito longo) segue em folhas seguintes (`folhaGrupo`, "4 a 5 · Cortes"; texto "(continuação)"). Um levantamento de 7 ambientes caiu de 16 para 9 folhas.
+- **PDF: logo da Equiper no carimbo** de toda folha (`LOGO_EQ`, JPEG 280 × 257 tirado do papel de proposta do ERP, embutido em base64; entra uma vez no arquivo e é reusado em todas as folhas).
+- **PDF: texto se compacta quando a última folha ficaria quase vazia** (`textoAjustado`: tenta letra 7%, 13% e 18% menor e fica com a primeira que economiza uma folha). Vale para o resumo e para a continuação do texto de um ambiente.
+
+Testes da v1.5 (navegador do Claude Code): traços soltos num banco de 2 níveis inclinado; PDF de 7 ambientes com 9 folhas (resumo em 2, uma prancha por ambiente em 1:75 com planta, corte(s) e texto); ambiente com 4 cortes gera a prancha + uma folha "4 a 5 · Cortes"; logo conferido ampliado no visualizador de PDF. Não testado: texto tão longo que não caiba na coluna (vai para folha de continuação).
+
 ### Modelo de dados (v1.0)
 
 `localStorage`: `equiper-lev-lista`, `equiper-lev-atual`, `equiper-lev-<id>`. Levantamento `{v:2, id, cab, ambientes:[amb], atual}`. Ambiente `{id, nome, tipo, sala:{formas, pe, temEscala}, forro, elems (itens no piso), regs (níveis), vigas, cortes, fotos, notas, prof, na, pesc, laje, agua, fat}`. Forma `{pts, paredes, fechado, cantos:[{e:'conf'|'pres'|'livre', a}], diags:[{a,b,med}], am, circ}`. Parede `{tipo, med, esp, ab:[portas/janelas], el:[itens de parede], mat, fl}`. A planta da v0.4/v0.5 (`equiper-medicao-v1`) é importada sozinha na primeira abertura (testado).
