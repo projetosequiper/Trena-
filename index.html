@@ -169,7 +169,7 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">1.6</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">1.7</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -285,7 +285,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '1.6';
+  var VERSAO = '1.7';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -5294,44 +5294,94 @@ button:disabled{opacity:.38}
     r.forEach(function (q) { out.push({ x: Ar.x + lw + VAO_V, y: y2, w: Ar.w - lw - VAO_V, h: q.h + eh }); y2 += q.h + eh + VAO_V; });
     return out;
   }
-  function arranjoVistas(cx, Ar) {
-    var best = null, modos = cx.length === 1 ? ['linha'] : cx.length === 2 ? ['linha', 'coluna'] : ['linha', 'lado', 'coluna'];
+  // Caixa real do que foi desenhado (linhas, polígonos, círculos, retângulos e textos com largura estimada), em pt.
+  function medirG(no, B) {
+    B = B || { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    var add = function (x, y, r) { r = r || 0; if (!isFinite(x) || !isFinite(y)) return; B.x0 = Math.min(B.x0, x - r); B.x1 = Math.max(B.x1, x + r); B.y0 = Math.min(B.y0, y - r); B.y1 = Math.max(B.y1, y + r); };
+    for (var e = no.firstChild; e; e = e.nextSibling) {
+      if (e.nodeType !== 1) continue;
+      var tg = e.tagName.toLowerCase(), A = function (n) { return e.getAttribute(n); };
+      if (tg === 'g') { medirG(e, B); continue; }
+      if (tg === 'text') {
+        var x = +A('x'), y = +A('y'), fs = +A('font-size') || 8, w = larguraTexto(e.textContent, fs, +A('font-weight') >= 650), an = A('text-anchor');
+        var xa = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x, tr = A('transform'), m = tr && /rotate\(([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\)/.exec(tr);
+        [[xa, y - fs * 0.8], [xa + w, y - fs * 0.8], [xa, y + fs * 0.25], [xa + w, y + fs * 0.25]].forEach(function (q) {
+          if (m) { var ar = +m[1] * Math.PI / 180, cx = +m[2], cy = +m[3], dx = q[0] - cx, dy = q[1] - cy; q = [cx + Math.cos(ar) * dx - Math.sin(ar) * dy, cy + Math.sin(ar) * dx + Math.cos(ar) * dy]; }
+          add(q[0], q[1]);
+        });
+        continue;
+      }
+      var fill = A('fill'), stroke = A('stroke');
+      if ((!fill || fill === 'none') && (!stroke || stroke === 'none')) continue;
+      var r = stroke && stroke !== 'none' ? (+(A('stroke-width') || 1)) / 2 : 0;
+      if (tg === 'line') { add(+A('x1'), +A('y1'), r); add(+A('x2'), +A('y2'), r); }
+      else if (tg === 'polyline' || tg === 'polygon') { var nums = (A('points') || '').trim().split(/[\s,]+/).map(Number); for (var q = 0; q + 1 < nums.length; q += 2) add(nums[q], nums[q + 1], r); }
+      else if (tg === 'circle') add(+A('cx'), +A('cy'), +A('r') + r);
+      else if (tg === 'rect') { add(+A('x'), +A('y'), r); add(+A('x') + +A('width'), +A('y') + +A('height'), r); }
+    }
+    return B;
+  }
+  // Desenha a vista k na escala kk, com origem (ox, oy), num grupo solto (modo impressão).
+  function desenharVista(k, kk, ox, oy) {
+    vista.esc = kk; vista.ox = ox; vista.oy = oy;
+    var g = el('g', {});
+    if (k === 0) desenharPlanta(g); else desenharCorte(g, amb.cortes[k - 1], k - 1);
+    return g;
+  }
+  // Tamanho real da vista numa escala (cotas e textos não mudam de tamanho com a escala, por isso mede-se em cada uma).
+  function medidaVista(it, den) {
+    it.med = it.med || {};
+    if (it.med[den]) return it.med[den];
+    var esc0 = { esc: vista.esc, ox: vista.ox, oy: vista.oy }, U0 = U, I0 = IMP, B;
+    IMP = true; U = 0.62;
+    try { B = medirG(desenharVista(it.k, ptPorMetro(den), 0, 0)); }
+    finally { IMP = I0; U = U0; vista.esc = esc0.esc; vista.ox = esc0.ox; vista.oy = esc0.oy; }
+    var ok = isFinite(B.x0);
+    return (it.med[den] = ok ? { w: B.x1 - B.x0, h: B.y1 - B.y0, cx: (B.x0 + B.x1) / 2, cy: (B.y0 + B.y1) / 2 } : { w: 0, h: 0, cx: 0, cy: 0 });
+  }
+  var FOLGA_V = 6;
+  function arranjoVistas(its, Ar, denMin) {
+    var best = null, modos = its.length === 1 ? ['linha'] : its.length === 2 ? ['linha', 'coluna'] : ['linha', 'lado', 'coluna'];
     modos.forEach(function (m) {
       for (var i = 0; i < ESCALAS.length; i++) {
-        var den = ESCALAS[i], kk = ptPorMetro(den);
-        var cel = celulasVistas(m, cx.map(function (c) { return { w: c.w * kk + c.folga, h: c.h * kk + c.folga + TIT_V }; }), Ar);
-        if (cel) { if (!best || den < best.den) best = { den: den, kk: kk, cel: cel }; break; }
+        var den = ESCALAS[i];
+        if (denMin && den < denMin) continue;
+        if (best && den >= best.den) break;
+        var cel = celulasVistas(m, its.map(function (it) { var q = medidaVista(it, den); return { w: q.w + 2 * FOLGA_V, h: q.h + 2 * FOLGA_V + TIT_V }; }), Ar);
+        if (cel) { best = { den: den, kk: ptPorMetro(den), cel: cel, modo: m }; break; }
       }
     });
-    return best || { den: ESCALAS[ESCALAS.length - 1], kk: ptPorMetro(ESCALAS[ESCALAS.length - 1]), cel: celulasVistas('coluna', cx.map(function () { return { w: 0, h: 0 }; }), Ar) };
+    var ult = ESCALAS[ESCALAS.length - 1];
+    return best || { den: ult, kk: ptPorMetro(ult), cel: celulasVistas('coluna', its.map(function () { return { w: 0, h: 0 }; }), Ar) };
   }
   function nomeVista(k) { return k === 0 ? 'Planta baixa' : 'Corte ' + k; }
-  function desenharGrupo(pg, gr, Ar) {
-    var arr = arranjoVistas(gr.map(function (x) { return x.c; }), Ar), esc0 = { esc: vista.esc, ox: vista.ox, oy: vista.oy }, U0 = U;
+  function desenharGrupo(pg, gr, Ar, denMin) {
+    var arr = arranjoVistas(gr, Ar, denMin), esc0 = { esc: vista.esc, ox: vista.ox, oy: vista.oy }, U0 = U;
     IMP = true; U = 0.62;
     try {
+      // Título logo abaixo do desenho; lado a lado, todos os títulos na mesma linha (faixa da vista mais alta).
+      var hMax = 0; gr.forEach(function (it) { hMax = Math.max(hMax, medidaVista(it, arr.den).h); });
       gr.forEach(function (it, j) {
-        var cel = arr.cel[j], c = it.c, kk = arr.kk, ch = cel.h - TIT_V;
-        vista.esc = kk;
-        vista.ox = cel.x + cel.w / 2 - c.cx * kk;
-        vista.oy = it.k === 0 ? cel.y + ch / 2 - c.cy * kk : cel.y + ch / 2 + c.cy * kk;
-        var g = el('g', {});
-        if (it.k === 0) desenharPlanta(g); else desenharCorte(g, amb.cortes[it.k - 1], it.k - 1);
-        tituloDesenho(g, cel.x + cel.w / 2, cel.y + cel.h - 14, it.k + 1, nomeVista(it.k), 'Escala 1:' + arr.den);
+        var cel = arr.cel[j], q = medidaVista(it, arr.den), hRef = arr.modo === 'linha' ? hMax : q.h;
+        var topo = cel.y + Math.max(0, (cel.h - hRef - 2 * FOLGA_V - TIT_V) / 2) + FOLGA_V;
+        var g = desenharVista(it.k, arr.kk, cel.x + cel.w / 2 - q.cx, topo + hRef / 2 - q.cy);
+        tituloDesenho(g, cel.x + cel.w / 2, topo + hRef + FOLGA_V + TIT_V - 14, it.k + 1, nomeVista(it.k), 'Escala 1:' + arr.den);
         svgParaPDF(pg, g);
       });
     } finally { IMP = false; U = U0; vista.esc = esc0.esc; vista.ox = esc0.ox; vista.oy = esc0.oy; }
     var k0 = gr[0].k, k1 = gr[gr.length - 1].k;
     return { den: arr.den, nome: gr.length === 1 ? (k0 + 1) + ' · ' + nomeVista(k0) : (k0 + 1) + ' a ' + (k1 + 1) + ' · ' + (k0 === 0 ? (gr.length > 2 ? 'Planta e cortes' : 'Planta e corte') : 'Cortes') };
   }
-  function folhaGrupo(d, gr, Ar) {
-    var pg = pdfPagina(d, PG.W, PG.H), r = desenharGrupo(pg, gr, Ar);
+  function folhaGrupo(d, gr, Ar, denMin) {
+    var pg = pdfPagina(d, PG.W, PG.H), r = desenharGrupo(pg, gr, Ar, denMin);
     moldura(pg, r.nome, '1:' + r.den);
   }
-  // Junta até 3 vistas; só separa se a escala junta passar de 1:100 e do dobro da que a 1ª vista teria sozinha.
-  function grupoInicial(itens, Ar) {
-    var gr = itens.slice(0, 3);
-    while (gr.length > 1 && arranjoVistas(gr.map(function (x) { return x.c; }), Ar).den > Math.max(100, 2 * arranjoVistas([gr[0].c], Ar).den)) gr.pop();
+  // Junta até 3 vistas. Planta e 1º corte só se separam se a escala junta passar de 1:100 e do dobro da que a planta
+  // teria sozinha; a 3ª vista só entra se não piorar a escala (fica tudo do ambiente na mesma escala, ex. 1:50).
+  function grupoInicial(itens, Ar, denMin) {
+    var gr = itens.slice(0, 3), arr = function (x) { return arranjoVistas(x, Ar, denMin).den; };
+    while (gr.length > 1 && arr(gr) > Math.max(100, 2 * arr([gr[0]]))) gr.pop();
+    while (gr.length > 2 && arr(gr) > arr(gr.slice(0, -1))) gr.pop();
     return gr;
   }
   // Texto numa coluna (caixa box); devolve quantas linhas couberam inteiras. Com pg nulo só mede.
@@ -5362,8 +5412,8 @@ button:disabled{opacity:.38}
     while (tam > 6.5 && colunaTexto(null, linhas, box, tam) < linhas.length) tam -= 0.5;
     var n = colunaTexto(pg, linhas, box, tam);
     moldura(pg, r.nome + (n < linhas.length ? ' · dados (1/2)' : ' · dados'), '1:' + r.den);
-    var resto = itens.slice(gr.length), Ar2 = areaDesenho();
-    while (resto.length) { var g2 = grupoInicial(resto, Ar2); folhaGrupo(d, g2, Ar2); resto = resto.slice(g2.length); }
+    var resto = itens.slice(gr.length), Ar2 = areaDesenho();      // cortes que sobraram: folhas seguintes, na escala da prancha ou menor
+    while (resto.length) { var g2 = grupoInicial(resto, Ar2, r.den); folhaGrupo(d, g2, Ar2, r.den); resto = resto.slice(g2.length); }
     if (n < linhas.length) textoAjustado(d, 'Dados · ' + amb.nome + ' (cont.)', function (E) {
       E.titulo(amb.nome + ' — medidas e itens (continuação)');
       linhas.slice(n).forEach(function (Ln) { E.linha(Ln.txt, { rec: Ln.rec ? 14 : 0, neg: Ln.neg }); });
