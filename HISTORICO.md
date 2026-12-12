@@ -262,6 +262,38 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v2.2 (12/12/2026)
+
+Feita na conversa do claude.ai (celular), em cima da v2.1. **Só o `index.html` mudou.** Inclui a 2.1 (janela de 3 e 4 folhas), que ainda não tinha ido para o site (o site estava na 2.0, commit b36dd12, quando esta versão foi feita). `git pull` no clone local antes do próximo `git push`.
+
+- **Meia parede** (pedido do usuário: "tem que ter meia parede perguntando a altura"): parede baixa, que não chega ao forro (mureta, bancada, guarda-corpo). Dois caminhos:
+  - **Parede que já existe:** tocar na parede → Detalhes → "Altura da parede" → "Meia parede". A folha fecha e a altura fica selecionada: o próximo disparo da trena grava a altura.
+  - **Desenhar por cima:** "+ Adicionar" → "Meia parede / mureta (pede a altura)" (modo `'meia'`, igual ao `'forma'`): traço aberto vira parede interna baixa, traço fechado vira mureta; a altura é pedida primeiro, depois os comprimentos.
+- **Dados:** `parede.meia` (true/false) e `parede.alt` (altura em m, do piso ao topo; null enquanto não medida). No contorno (forma 0) vale parede por parede; numa forma desenhada por cima vale para a forma inteira (`marcarMeia` e o campo gravam em todos os lados; a fila pede uma vez só). Levantamento antigo não muda. Voltar para "Até o forro" guarda a altura já medida.
+- **Campo de medida:** `altp` ("Altura") em `camposDe` da parede; entra em `pendencias()` como `{ t: 'parede', f, i, campo: 'altp' }`. Gravar a altura não refaz a geometria da planta (`gravarCampo` pula o `resolverForma` para `altp`).
+- **Funções novas:** `ehMeia(w)`, `altMeia(w)` (usa `MEIA_PADRAO` = 1,10 m enquanto não há medida), `topoParede(w, zPiso, zTeto)` (topo da parede, nunca acima do forro), `marcarMeia(f, i, liga)`.
+- **Planta:** meia parede sai com traço fino e a espessura sem preenchimento (vista de cima, não cortada); a cota da parede ganha " · h 1,10" (ou "h ?"); a mureta fechada leva "h 0,45" no meio. Camada nova no DXF: `MEIA_PAREDE`.
+- **Corte:** meia parede cortada (na ponta do corte ou no meio do ambiente) é hachurada só até a altura dela, com "h 1,10" acima; tocar no topo seleciona a altura. Meia parede vista de frente ganha a linha do topo com "meia parede h 1,10". Porta ou janela numa meia parede não passa do topo dela; janela com peitoril acima do topo não é desenhada no corte nem no 3D.
+- **3D:** parede do contorno, parede interna e mureta saem na altura medida. Do lado de quem olha continua valendo a regra da 2.0 (só 12 cm de parede, para mostrar o interior).
+- **Texto e PDF:** "Parede 2 (B–C): 4,000 m, meia parede h 1,10 m"; "Forma 2 (meia parede, h 0,90 m):"; "Forma 3 (meia parede / mureta, h 0,45 m):".
+- **Limites:** não existe em piscina e cisterna (a opção não aparece e a marca é ignorada); não muda área, perímetro nem volume; não há aviso se a altura digitada for maior que o pé-direito (o desenho corta no forro); a parede com meia parede passa a mostrar os campos "Compr." e "Altura" na linha de botões, então "+ Porta", "+ Janela" e "+ Item" dela ficam em Detalhes.
+
+Testes da v2.2 (Chrome sem interface, 390 px): marcar pela tela de Detalhes e medir com a trena simulada; parede interna baixa e mureta desenhadas por cima; fila do que falta; planta com e sem espessura; corte atravessando e corte de frente; toque no topo no corte; texto; 3D (alturas conferidas no modelo: 1,10 / 0,90 / 0,45); PDF; DXF com a camada `MEIA_PAREDE`; voltar para parede inteira e marcar de novo; Desfazer; recarregar; piscina sem a opção. Regressão contra a v2.1 (levantamento sem meia parede): texto, cálculo, pendências, DXF, PDF, desenho e painel idênticos. As baterias da 1.2, 1.8, 1.9, 2.0 e 2.1 passaram. Sem erro de página. Não foi testada no iPhone.
+
+### v2.1 (12/12/2026)
+
+Feita na conversa do claude.ai (celular), em cima da v2.0 que já estava no site (commit b36dd12, 12/12 15:14, enviado pelo usuário). **Só o `index.html` mudou.** `git pull` no clone local antes do próximo `git push`.
+
+- **Janela de 3 e de 4 folhas** (pedido do usuário: "hoje só tem de 1 e 2"): em Detalhes → Folhas, a janela oferece 1, 2, 3 e 4 folhas, em qualquer tipo de abertura. O campo continua sendo `ab.nf` (1 a 4); levantamento antigo não muda.
+- **Porta de correr** também vai até 4 folhas. Porta de giro, pivotante e sanfonada continuam com 1 ou 2; se uma porta de correr de 3 ou 4 folhas for trocada para outro tipo, `nf` volta para 2.
+- **`nFolhas(ab)`** diz quantas folhas o desenho mostra: de correr tem pelo menos 2 (com `nf` 1 a tela avisa que o desenho mostra 2), janela até 4, porta que não é de correr até 2.
+- **Planta:** janela de correr com uma folha por trilho, alternadas, com um pequeno trespasse (com 2 folhas o desenho é quase igual ao de antes); nos outros tipos, um montante entre as folhas. Porta de correr com mais de 2 folhas segue a mesma lógica.
+- **Vista no corte:** linhas verticais dividindo as folhas (antes só a janela de correr tinha uma linha no meio). **3D:** o vidro da janela sai dividido nas folhas.
+- **Texto e PDF:** a descrição passa a dizer ", 3 folhas" / ", 4 folhas". A área de vidro do visor (folha maciça com visor) multiplica pelo número de folhas.
+- **Não mudou:** DXF (a esquadria sai com as mesmas linhas da planta, então as folhas novas entram na camada ESQUADRIA), medidas, volume teórico de janela de vidro (é largura × altura, não depende das folhas).
+
+Testes da v2.1 (Chrome sem interface, 390 px): janela de correr de 3 e de 4 folhas, maxim-ar de 4, de abrir de 2 e de 3, porta de correr de 3 e porta de giro, em planta, corte, 3D, texto e PDF; escolha de "3 folhas" pela tela de Detalhes; porta de giro só oferece 1 e 2; trocar porta de correr de 3 folhas para giro leva a 2. Regressão contra a v2.0 (levantamento antigo, sem as folhas novas): texto, cálculo, pendências, DXF, PDF, desenho e painel idênticos. As baterias da 1.2, 1.8, 1.9 e 2.0 passaram. Sem erro de página. Não foi testada no iPhone.
+
 ### v2.0 (12/12/2026)
 
 Feita na conversa do claude.ai (celular), em cima da v1.9. **Só o `index.html` mudou.** Inclui a 1.8 e a 1.9, que ainda não tinham ido para o site (o site estava na 1.7 quando esta versão foi feita). `git pull` no clone local antes do próximo `git push`.

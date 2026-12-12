@@ -192,7 +192,7 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.0</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.2</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -325,7 +325,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.0';
+  var VERSAO = '2.2';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -625,6 +625,17 @@ button:disabled{opacity:.38}
   }
 
   function novaParede(tipo) { return { tipo: tipo || 'i', med: null, esp: 0, ab: [], el: [], mat: '', fl: 0 }; }
+  // Meia parede: parede baixa, que não chega ao forro (mureta, bancada, guarda-corpo). w.meia liga; w.alt é a altura medida, do piso ao topo.
+  // No contorno vale parede por parede; numa forma desenhada por cima vale para a forma inteira (todos os lados juntos).
+  // Não se aplica a piscina e cisterna.
+  var MEIA_PADRAO = 1.1;
+  function ehMeia(w) { return !!(w && w.meia) && !!amb && !TIPOS[amb.tipo].fundo; }
+  function altMeia(w) { return w.alt != null ? w.alt : MEIA_PADRAO; }
+  function topoParede(w, zp, zt) { return ehMeia(w) ? Math.min(zp + altMeia(w), zt) : zt; }
+  function marcarMeia(f, i, liga) {
+    var F = sala.formas[f], a0 = F.paredes[i].alt == null ? null : F.paredes[i].alt;
+    (f > 0 ? F.paredes : [F.paredes[i]]).forEach(function (w) { w.meia = !!liga; w.alt = a0; });
+  }
 
   /* ---------- círculo ---------- */
   function detectarCirculo(t) {
@@ -1510,7 +1521,7 @@ button:disabled{opacity:.38}
     var F = sala.formas[f], n = F.pts.length, L = comp(F, i);
     u = clamp(u == null ? 0.5 : u, 0.08, 0.92);
     var A = pA(F, i), B = pB(F, i), N = lerp(A, B, u), w = F.paredes[i];
-    var w2 = novaParede(w.tipo); w2.esp = w.esp; w2.mat = w.mat;
+    var w2 = novaParede(w.tipo); w2.esp = w.esp; w2.mat = w.mat; if (w.meia) { w2.meia = true; w2.alt = w.alt == null ? null : w.alt; }
     var tinha = w.med, perdeu = false;
     w.med = null; w.fl = 0; w.flm = false;
     var corte = u * L;
@@ -1683,10 +1694,12 @@ button:disabled{opacity:.38}
     switch (s.t) {
       case 'parede': {
         var w = F.paredes[s.i];
-        if (F.circ) return [campo('diam', 'Diâmetro', diagMed(F, 0, 2), function (m) { setDiag(F, 0, 2, m); })];
+        var cm = ehMeia(w) ? campo('altp', 'Altura', w.alt, function (m) { (s.f > 0 ? F.paredes : [w]).forEach(function (x) { x.alt = m; }); }, { min: 0.02, max: 20 }) : null;
+        if (F.circ) return [campo('diam', 'Diâmetro', diagMed(F, 0, 2), function (m) { setDiag(F, 0, 2, m); })].concat(cm ? [cm] : []);
         L.push(campo('med', 'Compr.', w.med, function (m) { w.med = m; }));
         if (w.fl) L.push(campo('fl', 'Flecha', w.flm ? Math.abs(w.fl) : null, function (m) { if (m == null) { w.flm = false; return; } w.fl = (w.fl < 0 ? -1 : 1) * m; w.flm = true; }, { obrig: false, min: 0.001 }));
         if (s.f > 0 && F.fechado && F.am) F.am.forEach(function (a, j) { L.push(campo('am' + j, 'Até par. ' + (a.i + 1), a.d, function (m) { a.d = m; }, { min: 0 })); });
+        if (cm) L.push(cm);
         return L;
       }
       case 'diag': return [campo('med', 'Diagonal', diagMed(F, s.a, s.b), function (m) { setDiag(F, s.a, s.b, m); })];
@@ -1789,6 +1802,9 @@ button:disabled{opacity:.38}
       if (f > 0 && F.fechado && F.am) F.am.forEach(function (a, j) { if (a.d == null) L.push({ t: 'parede', f: f, i: 0, campo: 'am' + j }); });
       if (f === 0) camposAlturas().forEach(function (c) { if (c.obrig && c.val == null) L.push({ t: 'alt', campo: c.id }); });
     });
+    sala.formas.forEach(function (F, f) {      // altura das meias paredes (numa forma por cima, uma vez só)
+      F.paredes.forEach(function (w, i) { if (ehMeia(w) && w.alt == null && (f === 0 || i === 0)) L.push({ t: 'parede', f: f, i: i, campo: 'altp' }); });
+    });
     var itens = function (s) { camposDe(s).forEach(function (c) { if (c.obrig && c.val == null) { var x = copia(s); x.campo = c.id; L.push(x); } }); };
     sala.formas.forEach(function (F, f) {
       F.paredes.forEach(function (w, i) {
@@ -1828,7 +1844,7 @@ button:disabled{opacity:.38}
     if (m == null && comprimento && !temMedida()) sala.temEscala = false;
     var o = itemSel(s);
     if (s.t === 'parede' || s.t === 'diag') {
-      if (c.id.indexOf('am') === 0) aplicarAmarracao(F); else resolverForma(s.f);
+      if (c.id.indexOf('am') === 0) aplicarAmarracao(F); else if (c.id !== 'altp') resolverForma(s.f);
       if (s.t === 'diag' && m == null) { var k = diagIdx(F, s.a, s.b); if (k >= 0) F.diags.splice(k, 1); }
     } else if (s.t === 'piso') aplicarAmarracao(o);
     else if (s.t === 'viga') posicionarViga(o);
@@ -2016,7 +2032,7 @@ button:disabled{opacity:.38}
     return L;
   }
   function areaVidro(o) {
-    if (o.folha === 'visor') return (o.vlarg != null ? o.vlarg : VISOR_PADRAO.l) * (o.valt != null ? o.valt : VISOR_PADRAO.h) * (o.nf === 2 ? 2 : 1);
+    if (o.folha === 'visor') return (o.vlarg != null ? o.vlarg : VISOR_PADRAO.l) * (o.valt != null ? o.valt : VISOR_PADRAO.h) * (o.nf >= 2 ? nFolhas(o) : 1);
     var vidro = o.folha === 'vidro' || o.mat === 'vidro' ? 1 : (o.folha === 'mista' ? 0.5 : 0);
     if (!vidro) return 0;
     var l = o.larg != null ? o.larg : PADRAO[o.tipo], h = o.alt != null ? o.alt : (o.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
@@ -2126,7 +2142,7 @@ button:disabled{opacity:.38}
       F.paredes.forEach(function (w, i) {
         w.ab.forEach(function (o) {
           L.push({ cod: cacheCod[o.id] || '', o: o, parede: nomeParede(f, i),
-            desc: (o.tipo === 'porta' ? 'Porta ' : 'Janela ') + nomeOpcao(o.tipo === 'porta' ? ABRE_PORTA : ABRE_JANELA, o.abre).toLowerCase() + ', ' + nomeOpcao(FOLHAS, o.folha).toLowerCase() + ', ' + nomeOpcao(MAT_ESQ, o.mat).toLowerCase() + (o.folha === 'visor' ? ' (visor ' + (o.vlarg != null ? fmt2(o.vlarg) : '?') + ' × ' + (o.valt != null ? fmt2(o.valt) : '?') + ')' : '') + (o.nf === 2 ? ', 2 folhas' : '') });
+            desc: (o.tipo === 'porta' ? 'Porta ' : 'Janela ') + nomeOpcao(o.tipo === 'porta' ? ABRE_PORTA : ABRE_JANELA, o.abre).toLowerCase() + ', ' + nomeOpcao(FOLHAS, o.folha).toLowerCase() + ', ' + nomeOpcao(MAT_ESQ, o.mat).toLowerCase() + (o.folha === 'visor' ? ' (visor ' + (o.vlarg != null ? fmt2(o.vlarg) : '?') + ' × ' + (o.valt != null ? fmt2(o.valt) : '?') + ')' : '') + (o.nf >= 2 ? ', ' + nFolhas(o) + ' folhas' : '') });
         });
       });
     });
@@ -2326,7 +2342,13 @@ button:disabled{opacity:.38}
     if (ab.tipo === 'janela') {
       var ds = ab.abre === 'fixa' ? [t.s0, t.s1] : [t.s0, (t.s0 + t.s1) / 2, t.s1];
       ds.forEach(function (d) { L(desl(t.A, w, d), desl(t.B, w, d), 1.3); });
-      if (ab.abre === 'correr') { var m1 = lerp(t.A, t.B, 0.55), m2 = lerp(t.A, t.B, 0.45); L(desl(t.A, w, (t.s0 * 2 + t.s1) / 3), desl(m1, w, (t.s0 * 2 + t.s1) / 3), 2.2); L(desl(m2, w, (t.s0 + t.s1 * 2) / 3), desl(t.B, w, (t.s0 + t.s1 * 2) / 3), 2.2); }
+      var nj = nFolhas(ab), fj;
+      if (ab.abre === 'correr') {      // folhas de correr: uma em cada trilho, alternadas, com um pequeno trespasse
+        for (fj = 0; fj < nj; fj++) {
+          var tj = fj % 2 ? (t.s0 + t.s1 * 2) / 3 : (t.s0 * 2 + t.s1) / 3;
+          L(desl(lerp(t.A, t.B, fj / nj - (fj ? 0.1 / nj : 0)), w, tj), desl(lerp(t.A, t.B, (fj + 1) / nj + (fj < nj - 1 ? 0.1 / nj : 0)), w, tj), 2.2);
+        }
+      } else for (fj = 1; fj < nj; fj++) { var pj = lerp(t.A, t.B, fj / nj); L(desl(pj, w, t.s0), desl(pj, w, t.s1), 1.3); }      // montantes entre as folhas
       lx = mid.x + w.nx * (t.s0 - 13 * U); ly = mid.y + w.ny * (t.s0 - 13 * U);
     } else {
       var naB = (ab.giro || 0) & 1, praFora = (ab.giro || 0) & 2, sinal = praFora ? 1 : -1;
@@ -2343,8 +2365,8 @@ button:disabled{opacity:.38}
         var q1 = (t.s0 * 2 + t.s1) / 3, q2 = (t.s0 + t.s1 * 2) / 3;
         if (t.s1 - t.s0 < 6 * U) { q1 = -2.5 * U; q2 = 2.5 * U; }
         if (!!naB !== !!praFora) { var qt = q1; q1 = q2; q2 = qt; }      // espelhada: troca a folha que passa na frente
-        L(desl(t.A, w, q1), desl(lerp(t.A, t.B, 0.58), w, q1), 2.4);
-        L(desl(lerp(t.A, t.B, 0.42), w, q2), desl(t.B, w, q2), 2.4);
+        var np = nFolhas(ab);
+        for (var fp = 0; fp < np; fp++) L(desl(lerp(t.A, t.B, fp / np - (fp ? 0.16 / np : 0)), w, fp % 2 ? q2 : q1), desl(lerp(t.A, t.B, (fp + 1) / np + (fp < np - 1 ? 0.16 / np : 0)), w, fp % 2 ? q2 : q1), 2.4);
         lx = mid.x - w.nx * 14 * U; ly = mid.y - w.ny * 14 * U;
       } else if (ab.abre === 'sanfonada') {
         var zz = [], nz = 6;
@@ -2373,6 +2395,13 @@ button:disabled{opacity:.38}
     var medida = ab.larg != null;
     texto(g, { x: lx, y: ly }, (cacheCod[ab.id] || (ab.tipo === 'porta' ? 'P' : 'J')) + ' ' + (medida ? fmt2(ab.larg) : '?'), { tam: 10, peso: medida ? 700 : 500, cor: selec ? COR.v : (medida ? COR.p : COR.c), haloL: 3 });
     if (selec && sel.campo === 'dist') marcarCanto(g, w, ab.ref === 'a' ? w.a : w.b, ab.ref === 'a' ? t.A : t.B, t.s0);
+  }
+  // Quantas folhas a esquadria mostra no desenho. De correr tem pelo menos 2; janela vai até 4;
+  // porta que não é de correr vai até 2.
+  function nFolhas(ab) {
+    var n = ab.nf || 1;
+    if (ab.abre === 'correr') return Math.max(2, Math.min(4, n));
+    return Math.min(ab.tipo === 'porta' ? 2 : 4, n);
   }
   function marcarCanto(g, w, canto, borda, s0) {
     var c1 = desl(canto, w, s0 - 9 * U), c2 = desl(borda, w, s0 - 9 * U);
@@ -2675,6 +2704,9 @@ button:disabled{opacity:.38}
     var n = F.pts.length, nw = nParedes(F), i, conf = cacheConf[f] || { p: {}, d: {}, c: {} }, pres = cachePres[f] || { c: {} };
     var P = F.pts.map(T), W = [];
     for (i = 0; i < nw; i++) W.push(paredeTela(F, i));
+    // meia parede: vista de cima, não cortada — traço fino e espessura sem preenchimento
+    var estP = function (j) { return ehMeia(F.paredes[j]) ? { fill: '#fff', stroke: COR.p, w: 0.8 } : { fill: COR.par, stroke: COR.p, w: 1 }; };
+    var camP = function (j) { return ehMeia(F.paredes[j]) ? 'MEIA_PAREDE' : 'PAREDE'; };
 
     // espessura
     if (F.fechado) {
@@ -2693,15 +2725,15 @@ button:disabled{opacity:.38}
           if (F.paredes[i].fl) {
             var arcI = arcoPts(pA(F, i), pB(F, i), F.paredes[i].fl, normalFora(F, i), 20).map(T);
             var arcO = arcoPts(pA(F, i), pB(F, i), F.paredes[i].fl + (F.paredes[i].fl >= 0 ? 1 : -1) * 0, normalFora(F, i), 20).map(function (p, j, arr) { var q2 = j === 0 ? arr[1] : arr[j - 1], d = j === 0 ? { x: arr[1].x - p.x, y: arr[1].y - p.y } : { x: p.x - q2.x, y: p.y - q2.y }, l = Math.hypot(d.x, d.y) || 1; var nn = { x: d.y / l, y: -d.x / l }; var wn = W[i]; if (nn.x * wn.nx + nn.y * wn.ny < 0) { nn.x = -nn.x; nn.y = -nn.y; } return T({ x: p.x + nn.x * F.paredes[i].esp, y: p.y + nn.y * F.paredes[i].esp }); });
-            poli(g, arcI.concat(arcO.reverse()), true, { fill: COR.par, stroke: COR.p, w: 1 }, 'PAREDE');
-          } else poli(g, [P[i], P[(i + 1) % n], O[(i + 1) % n], O[i]], true, { fill: COR.par, stroke: COR.p, w: 1 }, 'PAREDE');
+            poli(g, arcI.concat(arcO.reverse()), true, estP(i), camP(i));
+          } else poli(g, [P[i], P[(i + 1) % n], O[(i + 1) % n], O[i]], true, estP(i), camP(i));
         }
       }
     } else {
       for (i = 0; i < nw; i++) {
         if (W[i].off <= 0) continue;
         var w0 = W[i];
-        poli(g, [desl(w0.a, w0, w0.b0), desl(w0.b, w0, w0.b0), desl(w0.b, w0, w0.b1), desl(w0.a, w0, w0.b1)], true, { fill: COR.par, stroke: COR.p, w: 1 }, 'PAREDE');
+        poli(g, [desl(w0.a, w0, w0.b0), desl(w0.b, w0, w0.b0), desl(w0.b, w0, w0.b1), desl(w0.a, w0, w0.b1)], true, estP(i), camP(i));
       }
     }
 
@@ -2714,8 +2746,10 @@ button:disabled{opacity:.38}
       var grossa = !F.fechado && w.off > 0 ? 1.5 : (selec ? 6 : 4);
       if (!F.fechado && w.off > 0 && selec) grossa = 3;
       if (IMP) { grossa = F.fechado || w.off <= 0 ? 2.2 : 1.2; cor = COR.p; }
-      if (par.fl) poli(g, arcoPts(pA(F, i), pB(F, i), par.fl, normalFora(F, i), 24).map(T), false, { stroke: cor, w: grossa }, 'PAREDE');
-      else linha(g, w.a, w.b, cor, grossa, 'PAREDE');
+      var meiaP = ehMeia(par);
+      if (meiaP) grossa = Math.min(grossa, IMP ? 0.9 : (selec ? 3.5 : 1.8));
+      if (par.fl) poli(g, arcoPts(pA(F, i), pB(F, i), par.fl, normalFora(F, i), 24).map(T), false, { stroke: cor, w: grossa }, meiaP ? 'MEIA_PAREDE' : 'PAREDE');
+      else linha(g, w.a, w.b, cor, grossa, meiaP ? 'MEIA_PAREDE' : 'PAREDE');
       var bojo = par.fl ? par.fl * vista.esc : 0;
       if (f === 0 && !F.circ && !IMP) {
         var tb = vaga(F, i, w, 12 * U);
@@ -2728,6 +2762,7 @@ button:disabled{opacity:.38}
       else if (par.med != null) txt = (IMP ? '' : '✓ ') + fmt3(par.med);
       else if (sala.temEscala) txt = (cacheAnalise[f] && cacheAnalise[f].gl === 0 ? '= ' + fmt3(comp(F, i)) : '≈ ' + fmt2(comp(F, i)));
       if (par.fl && txt && !F.circ) txt += ' f ' + fmt2(Math.abs(par.fl));
+      if (meiaP && !(f > 0 && F.fechado) && (!F.circ || i === 0)) txt = (txt ? txt + '  ·  ' : '') + 'h ' + (par.alt != null ? fmt2(par.alt) : '?');
       if (f > 0 && F.fechado && w.l < 64 * U && !selec && !IMP) txt = null;
       if (txt) {
         var afast = (f === 0 ? 20 : 13) * U + w.b1 + Math.max(0, bojo), tc = vaga(F, i, w, 30 * U);
@@ -2736,6 +2771,10 @@ button:disabled{opacity:.38}
       }
     });
 
+    if (f > 0 && F.fechado && ehMeia(F.paredes[0])) {      // mureta: a altura vai no meio da forma
+      var aM = F.paredes[0].alt;
+      texto(g, T(centroDe(F.pts)), 'h ' + (aM != null ? fmt2(aM) : '?'), { tam: 9.5, peso: 700, cor: ehSel('parede', f) ? COR.v : (aM != null ? COR.p : COR.c), haloL: 3 }, 'COTA');
+    }
     for (i = 0; i < nw; i++) {
       for (var k = 0; k < F.paredes[i].ab.length; k++) desenharAbertura(g, F, f, i, k);
       for (var k2 = 0; k2 < F.paredes[i].el.length; k2++) desenharElemParede(g, F, f, i, k2);
@@ -2817,7 +2856,7 @@ button:disabled{opacity:.38}
   function desenharPlanta(g) {
     var selF = formaDaSel();
     sala.formas.forEach(function (F, f) {
-      if (F.fechado) poli(g, contornoModelo(F, 20).map(T), true, { fill: f === 0 ? COR.fundo : COR.claro }, null);
+      if (F.fechado) poli(g, contornoModelo(F, 20).map(T), true, { fill: f === 0 ? COR.fundo : (ehMeia(F.paredes[0]) ? '#fff' : COR.claro) }, null);
     });
     amb.regs.forEach(function (r, k) { desenharRegiao(g, r, k); });
     if (TIPOS[amb.tipo].fundo || sala.temEscala) {
@@ -3265,7 +3304,7 @@ button:disabled{opacity:.38}
         for (var q = 0; q + 1 < arc.length; q++) {
           var a = arc[q], b = arc[q + 1], l = dist(a, b) || 1, nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l, m = meio(a, b);
           if (nx * nd.x + ny * nd.y < 0) { nx = -nx; ny = -ny; }
-          var mi = { x: m.x + nx * 0.03, y: m.y + ny * 0.03 }, z0 = zPiso(mi), z1 = zTeto(mi), w = obj(2, m, (z0 + z1) / 2);
+          var mi = { x: m.x + nx * 0.03, y: m.y + ny * 0.03 }, z0 = zPiso(mi), z1 = topoParede(par, z0, zTeto(mi)), w = obj(2, m, (z0 + z1) / 2);
           var ao = { x: a.x - nx * esp, y: a.y - ny * esp }, bo = { x: b.x - nx * esp, y: b.y - ny * esp };
           w.parede = 1; w.nd = { x: nx, y: ny }; w.baixa = [];
           face(w.f, [P3(a, z0), P3(b, z0), P3(b, z1), P3(a, z1)], COR3.parede);
@@ -3276,7 +3315,7 @@ button:disabled{opacity:.38}
         return;
       }
       var Lw = dist(A, B) || 1, pt = function (s) { return { x: A.x + nd.ux * s, y: A.y + nd.uy * s }; };
-      var zp = function (s) { return zPiso(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03)); }, zt = function (s) { return zTeto(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03)); };
+      var zp = function (s) { return zPiso(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03)); }, zt = function (s) { return topoParede(par, zp(s), zTeto(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03))); };
       var W = obj(2, meio(A, B), (zp(Lw / 2) + zt(Lw / 2)) / 2);
       W.parede = 1; W.nd = { x: nd.x, y: nd.y }; W.baixa = [];
       var vaos = [];
@@ -3286,6 +3325,7 @@ button:disabled{opacity:.38}
         var zf = zp((s0 + s1) / 2), z0 = ab.tipo === 'porta' ? zf : zf + (ab.peit != null ? ab.peit : PADRAO.peit), hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
         vaos.push({ s0: s0, s1: s1, z0: z0, z1: z0 + hh, ab: ab });
       });
+      if (ehMeia(par)) vaos = vaos.filter(function (v) { return v.z0 < zt((v.s0 + v.s1) / 2) - 0.01; });
       var cortes = [0, Lw];
       vaos.forEach(function (v) { cortes.push(v.s0, v.s1); });
       cortes.sort(function (x, y) { return x - y; });
@@ -3299,7 +3339,12 @@ button:disabled{opacity:.38}
           var vz1a = Math.min(v.z1, za1), vz1b = Math.min(v.z1, zb1);
           if (v.z0 > Math.min(za0, zb0) + 0.01) face(W.f, [P3(a, za0), P3(b, zb0), P3(b, v.z0), P3(a, v.z0)], COR3.parede);
           if (v.z1 < Math.min(za1, zb1) - 0.01) face(W.f, [P3(a, v.z1), P3(b, v.z1), P3(b, zb1), P3(a, za1)], COR3.parede);
-          if (v.ab.tipo === 'janela') face(W.f, [P3(a, v.z0), P3(b, v.z0), P3(b, vz1b), P3(a, vz1a)], COR3.vidro, 0.45);
+          if (v.ab.tipo === 'janela') {
+            for (var nfv = nFolhas(v.ab), fq = 0; fq < nfv; fq++) {
+              var q0 = lerp(a, b, fq / nfv), q1 = lerp(a, b, (fq + 1) / nfv), t0 = vz1a + (vz1b - vz1a) * fq / nfv, t1 = vz1a + (vz1b - vz1a) * (fq + 1) / nfv;
+              face(W.f, [P3(q0, v.z0), P3(q1, v.z0), P3(q1, t1), P3(q0, t0)], COR3.vidro, 0.45);
+            }
+          }
           else if (!v.ab.abre || v.ab.abre === 'giro') {      // folha da porta aberta a 90°
             var naB = (v.ab.giro || 0) & 1, fora = (v.ab.giro || 0) & 2, hg = pt(naB ? v.s1 : v.s0), lg = v.s1 - v.s0;
             var h0 = fora ? dn(hg, -esp) : hg, h1 = dn(h0, fora ? -lg : lg), fo = obj(fora ? 1 : 3, meio(h0, h1), (v.z0 + v.z1) / 2);
@@ -3344,12 +3389,12 @@ button:disabled{opacity:.38}
     // formas desenhadas por cima: fechada = pilar ou mureta até o teto; aberta = parede interna
     sala.formas.forEach(function (F, f) {
       if (!f) return;
-      if (F.fechado) { var base = contornoModelo(F, 10), cb = centroDe(base); prisma(obj(3, cb), base, zPiso(cb), zTeto(cb), COR3.parede); return; }
+      if (F.fechado) { var base = contornoModelo(F, 10), cb = centroDe(base); prisma(obj(3, cb), base, zPiso(cb), topoParede(F.paredes[0], zPiso(cb), zTeto(cb)), COR3.parede); return; }
       for (var j = 0; j < nParedes(F); j++) {
         var a = pA(F, j), b = pB(F, j), l = dist(a, b);
         if (l < 0.02) continue;
         var t = (F.paredes[j].esp || 0.1) / 2, nx = -(b.y - a.y) / l * t, ny = (b.x - a.x) / l * t, m = meio(a, b);
-        prisma(obj(3, m), [{ x: a.x + nx, y: a.y + ny }, { x: b.x + nx, y: b.y + ny }, { x: b.x - nx, y: b.y - ny }, { x: a.x - nx, y: a.y - ny }], zPiso(m), zTeto(m), COR3.parede);
+        prisma(obj(3, m), [{ x: a.x + nx, y: a.y + ny }, { x: b.x + nx, y: b.y + ny }, { x: b.x - nx, y: b.y - ny }, { x: a.x - nx, y: a.y - ny }], zPiso(m), topoParede(F.paredes[j], zPiso(m), zTeto(m)), COR3.parede);
       }
     });
     return O;
@@ -3600,6 +3645,12 @@ button:disabled{opacity:.38}
     };
     var corS = function (s) { return !IMP && s && sel && mesmoItem(sel, s) ? COR.v : COR.p; };
     var rect = function (h0, z0, h1, z1, o, cam) { return poli(g, [H(h0, z0), H(h1, z0), H(h1, z1), H(h0, z1)], true, o, cam); };
+    // meia parede cortada: altura escrita acima do topo e alvo para tocar e medir
+    var rotMeia = function (w, f, i, hc, zt) {
+      var sM = { t: 'parede', f: f, i: i, campo: 'altp' }, cM = w.alt != null ? corS(sM) : COR.c;
+      texto(g, H(hc, zt + 9 * U / vista.esc), 'h ' + (w.alt != null ? fmt2(w.alt) : '?'), { tam: 9.5, cor: cM, peso: 700 });
+      alvo([H(hc - 0.1, zt - 0.3), H(hc + 0.1, zt + 0.05)], sM, 10);
+    };
     var hach = function (h0, z0, h1, z1, cor) { var P = [H(h0, z0), H(h1, z0), H(h1, z1), H(h0, z1)]; poli(g, P, true, { fill: '#fff', stroke: cor || COR.p, w: 1.3 }, 'CORTE_PAREDE'); desenharHachura(g, P, 45, 5, cor || COR.p, 0.6); };
 
     // quebras do piso: bordas das regiões de nível
@@ -3668,6 +3719,7 @@ button:disabled{opacity:.38}
         var hx = hT(x.t), dir = (hx === hL) ? -1 : 1, h0 = hx, h1 = hx + dir * eh;
         var zb = (amb.tipo === 'piscina' || amb.tipo === 'cisterna') ? zPiso(D.P(x.t)) - esPiso : zPiso(D.P(x.t)) - esPiso;
         var zt2 = amb.tipo === 'piscina' ? 0 : (amb.tipo === 'cisterna' ? 0 : zTeto(D.P(x.t)) + 0.12);
+        var meiaC = ehMeia(w); if (meiaC) zt2 = Math.min(zPiso(D.P(x.t)) + altMeia(w), zTeto(D.P(x.t)));
         var vaos = [];
         w.ab.forEach(function (ab, kk) {
           var gp = posParede(F0, x.i, ab);
@@ -3677,6 +3729,7 @@ button:disabled{opacity:.38}
           vaos.push({ z0: z0, z1: z0 + hh, ab: ab, k: kk });
         });
         vaos.sort(function (a, b) { return a.z0 - b.z0; });
+        if (meiaC) { vaos = vaos.filter(function (v) { return v.z0 < zt2 - 0.01; }); vaos.forEach(function (v) { v.z1 = Math.min(v.z1, zt2); }); }
         var zc = zb;
         vaos.forEach(function (v) {
           if (v.z0 > zc) hach(Math.min(h0, h1), zc, Math.max(h0, h1), v.z0);
@@ -3690,6 +3743,7 @@ button:disabled{opacity:.38}
           zc = v.z1;
         });
         if (zt2 > zc) hach(Math.min(h0, h1), zc, Math.max(h0, h1), zt2);
+        if (meiaC) rotMeia(w, 0, x.i, (h0 + h1) / 2, zt2);
         if (amb.piso && amb.piso.sent && !TIPOS[amb.tipo].fundo) {     // piso de fora, do outro lado da parede
           var sP = { t: 'alt', campo: 'pisod' }, dzP = -amb.piso.sent * (amb.piso.desn != null ? amb.piso.desn : 0.1), hoP = h1 + dir * 0.5;
           linha(g, H(h1, dzP), H(hoP, dzP), amb.piso.desn != null ? corS(sP) : COR.c, 1.8, 'CORTE_PISO');
@@ -3704,15 +3758,19 @@ button:disabled{opacity:.38}
           trechosDentro(c.p1, D.u, contornoModelo(G, 16)).forEach(function (tr) {
             if (tr[1] < ta || tr[0] > tb) return;
             var p = D.P((tr[0] + tr[1]) / 2);
-            hach(Math.min(hT(tr[0]), hT(tr[1])), zPiso(p), Math.max(hT(tr[0]), hT(tr[1])), zTeto(p));
-            alvo([H(hT(tr[0]), zPiso(p)), H(hT(tr[1]), zTeto(p))], { t: 'parede', f: gI, i: 0 }, 2);
+            var mG = ehMeia(G.paredes[0]), zM1 = topoParede(G.paredes[0], zPiso(p), zTeto(p));
+            hach(Math.min(hT(tr[0]), hT(tr[1])), zPiso(p), Math.max(hT(tr[0]), hT(tr[1])), zM1);
+            alvo([H(hT(tr[0]), zPiso(p)), H(hT(tr[1]), zM1)], mG ? { t: 'parede', f: gI, i: 0, campo: 'altp' } : { t: 'parede', f: gI, i: 0 }, 2);
+            if (mG) rotMeia(G.paredes[0], gI, 0, (hT(tr[0]) + hT(tr[1])) / 2, zM1);
           });
         } else {
           for (var wi = 0; wi < nParedes(G); wi++) {
             var r = cortaLinha(c.p1, D.u, pA(G, wi), pB(G, wi));
             if (!r || r.t < ta || r.t > tb) continue;
             var e2 = G.paredes[wi].esp || 0.12, p2 = D.P(r.t), hx2 = hT(r.t);
-            hach(hx2 - e2 / 2, zPiso(p2), hx2 + e2 / 2, zTeto(p2));
+            var zM2 = topoParede(G.paredes[wi], zPiso(p2), zTeto(p2));
+            hach(hx2 - e2 / 2, zPiso(p2), hx2 + e2 / 2, zM2);
+            if (ehMeia(G.paredes[wi])) rotMeia(G.paredes[wi], gI, wi, hx2, zM2);
           }
         }
       });
@@ -3803,11 +3861,21 @@ button:disabled{opacity:.38}
         linha(g, H(h, zPiso(p)), H(h, zTeto(p)), '#777', 0.8, 'VISTA');
       });
       var w = F0.paredes[wi];
+      if (ehMeia(w)) {      // meia parede vista de frente: linha do topo, com a altura
+        var mhA = Math.max(Math.min(proj(a), proj(b)), hmn), mhB = Math.min(Math.max(proj(a), proj(b)), hmx);
+        if (mhB - mhA > 0.02) {
+          var msel = { t: 'parede', f: 0, i: wi, campo: 'altp' }, mcor = w.alt != null ? corS(msel) : COR.c, mz = topoParede(w, zPiso(mid), zTeto(mid));
+          linha(g, H(mhA, mz), H(mhB, mz), mcor, 1.2, 'VISTA');
+          texto(g, H((mhA + mhB) / 2, mz + 9 * U / vista.esc), 'meia parede h ' + (w.alt != null ? fmt2(w.alt) : '?'), { tam: 9, cor: mcor, peso: 700 });
+          alvo([H(mhA, mz), H(mhB, mz)], msel, 9);
+        }
+      }
       w.ab.forEach(function (ab, kk) {
         var gp = posParede(F0, wi, ab), pa = { x: a.x + nd.ux * gp.s, y: a.y + nd.uy * gp.s }, pb = { x: a.x + nd.ux * (gp.s + gp.w), y: a.y + nd.uy * (gp.s + gp.w) };
         var h0 = Math.max(Math.min(proj(pa), proj(pb)), hmn), h1 = Math.min(Math.max(proj(pa), proj(pb)), hmx);
         if (h1 - h0 < 0.02) return;
         var zf = zPiso(meio(pa, pb)), z0 = ab.tipo === 'porta' ? zf : zf + (ab.peit != null ? ab.peit : PADRAO.peit), hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
+        if (ehMeia(w)) { var zl = topoParede(w, zf, zTeto(meio(pa, pb))); if (z0 >= zl - 0.01) return; hh = Math.min(hh, zl - z0); }
         var sA = { t: 'ab', f: 0, i: wi, k: kk, campo: ab.tipo === 'janela' && ab.peit == null ? 'peit' : 'alt' }, cA = corS(sA);
         var P = [H(h0, z0), H(h1, z0), H(h1, z0 + hh), H(h0, z0 + hh)];
         poli(g, P, true, { fill: ab.folha === 'vidro' || ab.mat === 'vidro' ? '#eef4f9' : '#fff', stroke: cA, w: 1 }, 'VISTA');
@@ -3817,7 +3885,8 @@ button:disabled{opacity:.38}
           var vc = (h0 + h1) / 2, vt = z0 + hh - Math.min(0.25, hh * 0.15);
           poli(g, [H(vc - vl / 2, vt - vh), H(vc + vl / 2, vt - vh), H(vc + vl / 2, vt), H(vc - vl / 2, vt)], true, { fill: '#eef4f9', stroke: cA, w: 0.8 }, 'VISTA');
         }
-        if (ab.tipo === 'janela' && ab.abre === 'correr') linha(g, H((h0 + h1) / 2, z0), H((h0 + h1) / 2, z0 + hh), cA, 0.6, 'VISTA');
+        var nv = ab.tipo === 'janela' || ab.nf >= 2 ? nFolhas(ab) : 1;
+        for (var fv = 1; fv < nv; fv++) linha(g, H(h0 + (h1 - h0) * fv / nv, z0), H(h0 + (h1 - h0) * fv / nv, z0 + hh), cA, 0.6, 'VISTA');
         texto(g, H((h0 + h1) / 2, z0 + hh / 2), (cacheCod[ab.id] || '') + (ab.alt != null ? '' : ' h?'), { tam: 9, cor: ab.alt != null ? cA : COR.c });
         alvo(P, sA);
       });
@@ -3990,6 +4059,7 @@ button:disabled{opacity:.38}
 
   var TXT_MODO = {
     forma: 'Desenhe por cima: fechado para pilar ou mureta, aberto para parede interna.',
+    meia: 'Desenhe a meia parede por cima da planta: um traço para parede baixa, fechado para mureta.',
     regiao: 'Contorne a parte do piso mais alta ou mais baixa (degrau, rebaixo, nível da piscina).',
     corte: 'Arraste o dedo atravessando a planta por onde o corte passa.',
     viga: 'Arraste o dedo por onde a viga passa, de parede a parede.',
@@ -4002,7 +4072,7 @@ button:disabled{opacity:.38}
     if (typeof modo === 'object') return 'Toque na planta onde fica: ' + ELEM[modo.tipo].nome.toLowerCase() + '.';
     return TXT_MODO[modo] || '';
   }
-  var MODOS_TRACO = { forma: 1, regiao: 1, corte: 1, viga: 1 };
+  var MODOS_TRACO = { forma: 1, meia: 1, regiao: 1, corte: 1, viga: 1 };
 
   function render() {
     if (sala) { calcularAnalise(); cacheConf = sala.formas.map(conflitos); cachePres = sala.formas.map(desvioPres); }
@@ -4817,6 +4887,16 @@ button:disabled{opacity:.38}
         }));
         if (w.fl) add2(gc, 'p', 'Meça a corda (de ponta a ponta, em linha reta) como comprimento, e a flecha (maior afastamento entre a corda e a parede).');
       }
+      if (!TIPOS[amb.tipo].fundo) {
+        var gh = grupo(c, 'Altura da parede');
+        seg(gh, [[0, 'Até o forro'], [1, 'Meia parede']], ehMeia(w) ? 1 : 0, function (v) {
+          if (!!v === ehMeia(w)) return;
+          guardarHistorico(); marcarMeia(s.f, s.i, v); salvar();
+          if (v && w.alt == null) { fecharFolha(); sel = { t: 'parede', f: s.f, i: s.i, campo: 'altp' }; digitando = null; render(); toast('Meia parede: meça a altura, do piso até o topo (ou toque em “Digitar”).', 4200); }
+          else { render(); refazerFolha(); }
+        });
+        add2(gh, 'p', ehMeia(w) ? 'Meia parede: a altura (do piso até o topo) está em “Medidas”, acima.' + (s.f > 0 ? ' Vale para todos os lados desta forma.' : '') : 'Meia parede é a parede baixa, que não chega ao forro (mureta, bancada, guarda-corpo). Ao marcar, o app pede a altura.');
+      }
       var ge = grupo(c, 'Espessura e material');
       var esp = entrada(ge, 'Espessura (cm)', w.esp ? String(Math.round(w.esp * 1000) / 10).replace('.', ',') : '', mexeu(function (v) { var n = lerNumero(v || '0', 0, 200); if (n != null) w.esp = n / 100; }), { dec: true });
       esp.placeholder = 'cm';
@@ -4837,11 +4917,12 @@ button:disabled{opacity:.38}
     });
     if (s.t === 'ab') return folha(rotuloSel(s), function (c) {
       var porta = o.tipo === 'porta', g = grupo(c, 'Tipo');
-      seg(g, porta ? ABRE_PORTA : ABRE_JANELA, o.abre, mexeu(function (v) { o.abre = v; }));
+      seg(g, porta ? ABRE_PORTA : ABRE_JANELA, o.abre, mexeu(function (v) { o.abre = v; if (porta && v !== 'correr' && o.nf > 2) o.nf = 2; }));
       rotulo(g, 'Folha'); seg(g, FOLHAS, o.folha, mexeu(function (v) { o.folha = v; if (v === 'vidro') o.mat = 'vidro'; else if (o.mat === 'vidro') o.mat = 'madeira'; }));
       if (o.folha === 'visor') add2(g, 'p', 'Folha maciça com uma janela pequena de vidro. Meça o visor (largura e altura do vidro): só o vidro entra no volume teórico.' + (o.vlarg == null || o.valt == null ? ' Até medir, o app usa ' + fmt2(VISOR_PADRAO.l) + ' × ' + fmt2(VISOR_PADRAO.h) + ' m.' : ''));
       rotulo(g, 'Material'); seg(g, MAT_ESQ, o.mat, mexeu(function (v) { o.mat = v; }));
-      rotulo(g, 'Folhas'); seg(g, [[1, '1 folha'], [2, '2 folhas']], o.nf, mexeu(function (v) { o.nf = v; }));
+      rotulo(g, 'Folhas'); seg(g, porta && o.abre !== 'correr' ? [[1, '1 folha'], [2, '2 folhas']] : [[1, '1 folha'], [2, '2 folhas'], [3, '3 folhas'], [4, '4 folhas']], o.nf, mexeu(function (v) { o.nf = v; }));
+      if (o.abre === 'correr' && o.nf === 1) add2(g, 'p', 'De correr: o desenho mostra 2 folhas, o mínimo para correr.');
       if (TIPOS[amb.tipo].sauna && areaVidro(o) > 0) add2(g, 'p', 'Vidro: entra no volume teórico da sauna.');
       var gm = grupo(c, 'Medidas');
       campos(gm, s);
@@ -4996,6 +5077,7 @@ button:disabled{opacity:.38}
       var g = grupo(c, 'Desenhar na planta'), gr = add2(g, 'div', null, 'grade2');
       var m = function (txt, md) { botao(gr, txt, function () { modo = md; sel = null; fecharFolha(); render(); }); };
       m('Forma por cima (pilar, mureta, parede interna)', 'forma');
+      if (!TIPOS[amb.tipo].fundo) m('Meia parede / mureta (pede a altura)', 'meia');
       m(TIPOS[amb.tipo].fundo ? 'Nível do fundo / rampa' : 'Piso elevado / rebaixo / degrau', 'regiao');
       m('Linha de corte', 'corte');
       if (!TIPOS[amb.tipo].fundo) m('Viga', 'viga');
@@ -5348,7 +5430,7 @@ button:disabled{opacity:.38}
       toast(TIPOS[amb.tipo].fundo ? 'Região criada. Meça a profundidade dela (ou mude para rampa em “Detalhes”).' : 'Região criada. Meça a altura do degrau (negativa para rebaixo).', 4200);
       return;
     }
-    if (md === 'forma') {
+    if (md === 'forma' || md === 'meia') {
       var forma = processar(t, { inv: Tinv });
       if (!forma) { render(); toast('Não entendi o traço. Faça maior: fechado para pilar ou mureta, aberto para parede interna.', 4500); return; }
       guardarHistorico();
@@ -5358,6 +5440,13 @@ button:disabled{opacity:.38}
       else forma.am = paredesAmarracao(centroDe(forma.pts));
       modo = null;
       sel = { t: 'parede', f: g, i: 0, campo: 'med' };
+      if (md === 'meia') {
+        forma.paredes.forEach(function (w) { w.meia = true; w.alt = null; });
+        sel.campo = 'altp';
+        salvar(); render();
+        toast('Meia parede criada. Meça a altura, do piso até o topo; depois ' + (forma.fechado ? 'os lados e as distâncias até as paredes.' : 'o comprimento.'), 4500);
+        return;
+      }
       salvar(); render();
       toast(forma.fechado ? 'Forma com ' + forma.paredes.length + ' lados. Meça os lados e as distâncias até as paredes.' : 'Linha com ' + forma.paredes.length + (forma.paredes.length > 1 ? ' trechos.' : ' trecho.') + (podeVirarBanco(g) && TIPOS[amb.tipo].sauna ? ' Se for a frente de um banco, toque em “Virar banco”.' : ''), 4200);
       return;
@@ -5808,7 +5897,8 @@ button:disabled{opacity:.38}
     L.push('== ' + amb.nome + ' (' + TIPOS[amb.tipo].nome + ') ==');
     if (!sala) { L.push('Sem desenho.'); linhasConf().forEach(function (x) { L.push(x); }); return L.join('\n'); }
     sala.formas.forEach(function (F, f) {
-      L.push(f === 0 ? (F.circ ? 'Contorno redondo:' : 'Paredes:') : (F.fechado ? 'Forma ' + (f + 1) + ' (pilar/mureta):' : 'Forma ' + (f + 1) + ' (parede interna):'));
+      var meiaF = f > 0 && ehMeia(F.paredes[0]) ? 'meia parede' + (F.fechado ? ' / mureta' : '') + ', h ' + (F.paredes[0].alt != null ? fmt2(F.paredes[0].alt) + ' m' : '?') : null;
+      L.push(f === 0 ? (F.circ ? 'Contorno redondo:' : 'Paredes:') : (F.fechado ? 'Forma ' + (f + 1) + ' (' + (meiaF || 'pilar/mureta') + '):' : 'Forma ' + (f + 1) + ' (' + (meiaF || 'parede interna') + '):'));
       if (F.circ) { var dm = diagMed(F, 0, 2); L.push('  Diâmetro: ' + (dm != null ? fmt3(dm) + ' m' : '?')); }
       else F.paredes.forEach(function (w, i) {
         var tx = '  ' + (f === 0 ? 'Parede ' : 'Lado ') + (i + 1) + ' (' + letra(i) + '–' + letra((i + 1) % F.pts.length) + '): ';
@@ -5816,6 +5906,7 @@ button:disabled{opacity:.38}
         if (w.fl) tx += ', curva, flecha ' + (w.flm ? fmt3(Math.abs(w.fl)) : '?');
         if (w.esp) tx += ', esp. ' + fmtCm(w.esp);
         if (w.mat) tx += ', ' + nomeOpcao(MAT_PAREDE, w.mat).toLowerCase();
+        if (f === 0 && ehMeia(w)) tx += ', meia parede h ' + (w.alt != null ? fmt2(w.alt) + ' m' : '?');
         L.push(tx);
       });
       (F.diags || []).forEach(function (d) { if (d.med != null) L.push('  Diagonal ' + letra(Math.min(d.a, d.b)) + '–' + letra(Math.max(d.a, d.b)) + ': ' + fmt3(d.med) + ' m'); });
@@ -6400,7 +6491,7 @@ button:disabled{opacity:.38}
   /* =====================================================================
      DXF R12 (metros): planta na origem e cortes à direita, com camadas
      ===================================================================== */
-  var COR_CAMADA = { PAREDE: 7, CORTE_PAREDE: 7, CORTE_PISO: 7, CORTE_TETO: 7, ESQUADRIA: 4, COTA: 1, TEXTO: 7, HACHURA: 8, MOBILIARIO: 6, ELEMENTO: 5, NIVEL: 3, CORTE: 1, VIGA: 30, VISTA: 9, AGUA: 150, TITULO: 7, NOTA: 2, FOTO: 2, AUX: 8 };
+  var COR_CAMADA = { PAREDE: 7, MEIA_PAREDE: 9, CORTE_PAREDE: 7, CORTE_PISO: 7, CORTE_TETO: 7, ESQUADRIA: 4, COTA: 1, TEXTO: 7, HACHURA: 8, MOBILIARIO: 6, ELEMENTO: 5, NIVEL: 3, CORTE: 1, VIGA: 30, VISTA: 9, AGUA: 150, TITULO: 7, NOTA: 2, FOTO: 2, AUX: 8 };
   function gerarDXF() {
     var E = [], camadas = {}, offX = 0;
     var num = function (v) { return (Math.round(v * 10000) / 10000).toString(); };
