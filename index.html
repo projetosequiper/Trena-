@@ -192,7 +192,7 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.4</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.5</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -278,7 +278,7 @@ button:disabled{opacity:.38}
       <p><b>Detalhes:</b> material, tipo de folha, aberto/fechado e outras propriedades ficam em “Detalhes”. Toque em ◎ ao lado de um campo para a trena preenchê-lo.</p>
       <p><b>Vista 3D:</b> o botão “3D”, ao lado das abas de planta e cortes, levanta o ambiente: paredes na altura do pé-direito, portas e janelas, bancos, equipamentos e peças da biblioteca. Arraste para girar, use dois dedos para aproximar. As paredes do lado de quem olha ficam baixas para mostrar o interior. “Imagem” gera uma figura para mandar ao cliente.</p>
       <p><b>Planta geral:</b> em ≡ → “Planta geral: juntar os cômodos”, os ambientes do cliente aparecem juntos. Toque na bolinha da porta de um cômodo e depois na porta do cômodo vizinho: o segundo vem encaixar no primeiro. Um cômodo pode ter várias portas encaixadas, em qualquer ordem. As portas ficam alinhadas e a parede entre os cômodos engrossa ou afina para o conjunto fechar; a parede externa sai alinhada na fachada. Ponto laranja = portas que não fecham (confira a distância delas). Tocar numa porta já encaixada mostra a parede que ficou e deixa desfazer só aquele encaixe. Arrastar move o grupo, “Girar 90°” gira, “Soltar” desfaz os encaixes do cômodo. A planta geral entra no PDF com a área de cada cômodo e o total.</p>
-      <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
+      <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Para mover uma peça, toque nela e arraste: ela vai para qualquer lugar do cômodo, como posição de croqui, e passa a pertencer à parede mais próxima. Se o “Canto” ou o “Afast.” já foram medidos, a peça só anda no sentido que não foi medido. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
       <p><b>Equipamento da sauna:</b> o botão “✓” ao lado das alturas mostra o gerador de vapor ou o aquecedor Incisor / Namarra indicado para o volume medido (escolha antes o clima da obra). Ao escolher o modelo, as medidas dele vão para o desenho (planta e cortes) e a bitola da saída de vapor vai para a entrada de vapor. O gerador de vapor pode ser desenhado em qualquer ambiente: parede → “+ Item” → Gerador de vapor.</p>
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
       <p><b>Fotos:</b> selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
@@ -325,7 +325,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.4';
+  var VERSAO = '2.5';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2307,7 +2307,7 @@ button:disabled{opacity:.38}
   // Caixa de um equipamento (aquecedor, gerador) no modelo: largura ao longo da parede, profundidade para dentro,
   // afastamento da parede de trás e giro (graus) em relação à parede. Com giro, o afastamento vale para o ponto mais próximo.
   function quadCaixa(F, i, e) {
-    var gp = posParede(F, i, e), nd = normalDentro(F, i), a = pA(F, i), fu = e.fundo != null ? e.fundo : (ELEM[e.tipo].fundo || 0.3), af = e.afast || 0;
+    var gp = posParede(F, i, e), nd = normalDentro(F, i), a = pA(F, i), fu = e.fundo != null ? e.fundo : (ELEM[e.tipo].fundo || 0.3), af = e.afast != null ? e.afast : (e.afastC || 0);
     var q = [0, 1, 2, 3].map(function (k) { var sx = k === 0 || k === 3 ? gp.s : gp.s + gp.w, dd = k < 2 ? 0 : fu; return { x: a.x + nd.ux * sx + nd.x * dd, y: a.y + nd.uy * sx + nd.y * dd }; });
     var an = (e.ang || 0) * Math.PI / 180;
     if (an) {
@@ -2565,7 +2565,7 @@ button:disabled{opacity:.38}
       QT.forEach(function (p) { rM = Math.max(rM, Math.abs((p.x - cM.x) * w.nx + (p.y - cM.y) * w.ny)); });
       if (fase !== 2) simboloMovel(g, o.tipo, QT, dist(Qm[0], Qm[1]), dist(Qm[0], Qm[3]), cor);
       if (fase === 1) return;
-      if (o.afast > 0 && selec) {     // cota do afastamento até a parede de trás
+      if ((o.afast != null ? o.afast : (o.afastC || 0)) > 0 && selec) {     // cota do afastamento até a parede de trás
         var qm = null, dm2 = Infinity; QT.forEach(function (p) { var d0 = (p.x - w.a.x) * -w.nx + (p.y - w.a.y) * -w.ny; if (d0 < dm2) { dm2 = d0; qm = p; } });
         linha(g, { x: qm.x + w.nx * dm2, y: qm.y + w.ny * dm2 }, qm, sel.campo === 'afast' ? COR.v : COR.c, 1, 'COTA', '3 2');
       }
@@ -2601,7 +2601,7 @@ button:disabled{opacity:.38}
         linha(g, Q[0], Q[2], cor, 0.9, 'ELEMENTO'); linha(g, Q[1], Q[3], cor, 0.9, 'ELEMENTO');
       }
       if (fase === 1) return;
-      if (o.afast > 0) {     // cota do afastamento até a parede de trás
+      if ((o.afast != null ? o.afast : (o.afastC || 0)) > 0) {     // cota do afastamento até a parede de trás
         var qa = null, da = Infinity; Q.forEach(function (p) { var d0 = (p.x - w.a.x) * -w.nx + (p.y - w.a.y) * -w.ny; if (d0 < da) { da = d0; qa = p; } });
         var pa = { x: qa.x + w.nx * da, y: qa.y + w.ny * da };
         linha(g, pa, qa, selec && sel.campo === 'afast' ? COR.v : COR.c, 1, 'COTA', '3 2');
@@ -5469,6 +5469,11 @@ button:disabled{opacity:.38}
   function alcaEm(p) {
     if (!sala) return null;
     var selF = formaDaSel(), best = null, dm, i, k;
+    // peça em caixa selecionada e dedo em cima dela: move a peça, mesmo perto de um canto do cômodo
+    if (sel && sel.t === 'el' && sala.temEscala) {
+      var oc = itemSel(sel);
+      if (oc && ELEM[oc.tipo].caixa && dentro(Tinv(p), quadCaixa(sala.formas[sel.f], sel.i, oc))) return { tipo: 'caixa', f: sel.f, i: sel.i, o: oc };
+    }
     var tentaNos = function (f, raio) {
       var F = sala.formas[f];
       if (!F) return;
@@ -5492,6 +5497,8 @@ button:disabled{opacity:.38}
       if ((sel.t === 'corte' || sel.t === 'viga') && distSegmento(p, T(o.p1), T(o.p2)).d < 22) return { tipo: 'linha', o: o };
       if (sel.t === 'ab' || sel.t === 'el') {
         var Fa = sala.formas[sel.f], t = elTela(Fa, sel.i, o);
+        // item em caixa (móvel, aquecedor, gerador) selecionado: pegar em qualquer ponto dele move livremente
+        if (sel.t === 'el' && ELEM[o.tipo].caixa && sala.temEscala && (dentro(Tinv(p), quadCaixa(Fa, sel.i, o)) || dist(t.C, p) < 30 || distSegmento(p, t.A, t.B).d < 18)) return { tipo: 'caixa', f: sel.f, i: sel.i, o: o };
         if (dist(t.C, p) < 30 || distSegmento(p, t.A, t.B).d < 18) return { tipo: 'naParede', f: sel.f, i: sel.i, o: o };
       }
     }
@@ -5503,6 +5510,7 @@ button:disabled{opacity:.38}
     if (a.tipo === 'item' && a.o.am && temAmarracaoMedida(a.o)) { toast('A posição já foi medida (amarração). Limpe as distâncias para arrastar.'); return false; }
     if (a.tipo === 'forma' && temAmarracaoMedida(sala.formas[a.f])) { toast('A posição da forma já foi medida. Limpe as distâncias para arrastar.'); return false; }
     if (a.tipo === 'naParede' && a.o.dist != null && sala.temEscala) { toast('A distância ao canto já foi medida. Limpe-a para arrastar.'); return false; }
+    if (a.tipo === 'caixa' && a.o.dist != null && a.o.afast != null) { toast('A posição desta peça já foi medida (canto e afastamento). Limpe uma das duas medidas para arrastar.', 4200); return false; }
     guardarHistorico();
     vistaFixa = true; a.ativo = true;
     if (a.f != null && sala.formas[a.f]) {
@@ -5510,6 +5518,15 @@ button:disabled{opacity:.38}
       a.definida = sala.temEscala && analisar(sala.formas[a.f], sala.formas).gl === 0;
     }
     a.m0 = Tinv(a.p0);
+    if (a.tipo === 'caixa') {      // guarda o centro, o contorno em volta do centro e o giro da peça na planta
+      var Qc = quadCaixa(sala.formas[a.f], a.i, a.o), cc = centroDe(Qc), ndc = normalDentro(sala.formas[a.f], a.i);
+      a.c0 = cc; a.rel = Qc.map(function (q) { return { x: q.x - cc.x, y: q.y - cc.y }; });
+      a.giro = Math.atan2(ndc.uy, ndc.ux) * 180 / Math.PI + (a.o.ang || 0);
+      a.travaL = a.o.dist != null; a.travaA = a.o.afast != null;      // o que foi medido não é mexido pelo arrasto
+      a.contorno = contornoModelo(sala.formas[0], 20); a.solta = !cabeCaixa(a, cc);
+      if (a.travaL) toast('O “Canto” desta peça está medido: ela só afasta ou encosta na parede. Limpe a medida para mover de lado.', 4200);
+      else if (a.travaA) toast('O “Afast.” desta peça está medido: ela só anda ao longo da parede. Limpe a medida para afastar.', 4200);
+    }
     if (a.tipo === 'item') a.o0 = { x: a.o.x, y: a.o.y };
     if (a.tipo === 'linha') a.o0 = { p1: copia(a.o.p1), p2: copia(a.o.p2) };
     if (a.tipo === 'reg') a.o0 = copia(itemSel({ t: 'reg', k: a.k }).pts);
@@ -5529,6 +5546,76 @@ button:disabled{opacity:.38}
     if (gx != null) guias.push({ x: gx });
     if (gy != null) guias.push({ y: gy });
     return { p: q, guias: guias };
+  }
+  function normAng(g) {      // ângulo em graus entre -180 e 180; perto de múltiplo de 90 vira o múltiplo
+    g = ((g + 180) % 360 + 360) % 360 - 180;
+    var r = Math.round(g / 90) * 90;
+    g = Math.abs(g - r) < 0.5 ? r : Math.round(g * 10) / 10;
+    return g <= -180 ? g + 360 : g;
+  }
+  // A peça, com o centro em c, cabe dentro do contorno do cômodo? (cantos e meios dos lados dentro; nenhuma quina do cômodo dentro da peça)
+  // A peça é encolhida 3 mm para que "encostada na parede" conte como dentro.
+  function cabeCaixa(a, c) {
+    var P = a.contorno, Q = a.rel.map(function (q) { var l = Math.hypot(q.x, q.y) || 1, k = Math.max(0, 1 - 0.003 / l); return { x: c.x + q.x * k, y: c.y + q.y * k }; }), i;
+    for (i = 0; i < 4; i++) if (!dentro(Q[i], P) || !dentro(meio(Q[i], Q[(i + 1) % 4]), P)) return false;
+    for (i = 0; i < P.length; i++) if (dentro(P[i], Q)) return false;
+    return true;
+  }
+  // Põe o item em caixa com o centro em c (modelo), sem girar a peça na planta.
+  // 1) A peça não sai do cômodo: vai até onde cabe e escorrega pela parede (direções da parede de referência).
+  // 2) O item continua sendo "de parede": escolhe a parede mais próxima que fica atrás da peça (da mesma forma) e acerta
+  //    a posição ao longo dela (frac), o afastamento do croqui (afastC) e o ângulo, para o desenho não mudar ao trocar de parede.
+  // Com o "Canto" medido a peça não anda de lado; com o "Afast." medido, não afasta nem encosta.
+  function colocarCaixa(a, c) {
+    var F = sala.formas[a.f], o = a.o, larg = larguraItem(o), nd0 = normalDentro(F, a.i), cv = a.cv || a.c0;
+    if (a.travaL) { var tn = (c.x - a.c0.x) * nd0.x + (c.y - a.c0.y) * nd0.y; c = { x: a.c0.x + nd0.x * tn, y: a.c0.y + nd0.y * tn }; }
+    else if (a.travaA) { var tu = (c.x - a.c0.x) * nd0.ux + (c.y - a.c0.y) * nd0.uy; c = { x: a.c0.x + nd0.ux * tu, y: a.c0.y + nd0.uy * tu }; }
+    if (!a.solta) {      // (se a peça já começou fora do cômodo, anda sem essa regra, para poder voltar)
+      var avancar = function (de, para) {      // o ponto mais longe, de "de" para "para", em que a peça ainda cabe
+        if (cabeCaixa(a, para)) return para;
+        var lo = 0, hi = 1;
+        for (var k = 0; k < 14; k++) { var m = (lo + hi) / 2; if (cabeCaixa(a, lerp(de, para, m))) lo = m; else hi = m; }
+        return lerp(de, para, lo);
+      };
+      var cp = avancar(cv, c);
+      if (cp !== c) {      // bateu: o que faltou andar vira escorregar, primeiro ao longo da parede de referência, depois na perpendicular
+        var ru = (c.x - cp.x) * nd0.ux + (c.y - cp.y) * nd0.uy;
+        cp = avancar(cp, { x: cp.x + nd0.ux * ru, y: cp.y + nd0.uy * ru });
+        var rn = (c.x - cp.x) * nd0.x + (c.y - cp.y) * nd0.y;
+        cp = avancar(cp, { x: cp.x + nd0.x * rn, y: cp.y + nd0.y * rn });
+      }
+      c = cp;
+    }
+    a.cv = c;
+    var avaliar = function (j) {
+      var A = pA(F, j), nd = normalDentro(F, j), L = comp(F, j);
+      if (!(L > 1e-6)) return null;
+      var mn = Infinity, hu = 0;
+      a.rel.forEach(function (q) { mn = Math.min(mn, q.x * nd.x + q.y * nd.y); hu = Math.max(hu, Math.abs(q.x * nd.ux + q.y * nd.uy)); });      // ponta mais perto da parede; meia extensão ao longo dela
+      var lim = Math.min(Math.max(Math.min(larg, L * 0.98) / 2, hu), L / 2), sc = (c.x - A.x) * nd.ux + (c.y - A.y) * nd.uy, af = (c.x - A.x) * nd.x + (c.y - A.y) * nd.y + mn;
+      return { j: j, L: L, lim: lim, s: sc, af: af, ang: normAng(a.giro - Math.atan2(nd.uy, nd.ux) * 180 / Math.PI), ok: sc >= lim - 0.004 && sc <= L - lim + 0.004 && af >= -0.004 };
+    };
+    var e = avaliar(a.i);
+    if (!e) return;
+    if (!a.travaL && !a.travaA) {      // troca de parede quando outra fica mais perto por trás da peça, ou quando a peça sai da frente da atual
+      var melhor = null;
+      for (var j = 0; j < nParedes(F); j++) {
+        if (j === a.i || F.paredes[j].fl) continue;
+        var x = avaliar(j);
+        if (x && x.ok && (!melhor || x.af < melhor.af)) melhor = x;
+      }
+      if (melhor && (!e.ok || melhor.af < e.af - 0.02)) e = melhor;      // 2 cm de folga para não ficar trocando à toa
+    }
+    if (e.j !== a.i) {      // passa o item para a lista da outra parede
+      var lista = F.paredes[a.i].el, k2 = lista.indexOf(o);
+      if (k2 >= 0) lista.splice(k2, 1);
+      F.paredes[e.j].el.push(o);
+      a.i = e.j;
+      if (sel && sel.t === 'el') { sel.i = e.j; sel.k = F.paredes[e.j].el.length - 1; }
+      o.ang = e.ang;
+    }
+    if (!a.travaL) { o.frac = clamp(e.s, e.lim, e.L - e.lim) / e.L; o.dist = null; }
+    if (!a.travaA) { var af = Math.max(0, e.af); o.afastC = af < 6 / vista.esc ? 0 : Math.round(af * 100) / 100; }      // a menos de 6 px, encosta
   }
   function moverArrasto(p) {
     var a = arrasto, d = Tinv(p), dx = d.x - a.m0.x, dy = d.y - a.m0.y, F = a.f != null ? sala.formas[a.f] : null, al = {};
@@ -5562,6 +5649,7 @@ button:disabled{opacity:.38}
       amb.regs[a.k].pts = a.o0.map(function (q) { return { x: q.x + dx, y: q.y + dy }; });
     } else if (a.tipo === 'item') { a.o.x = a.o0.x + dx; a.o.y = a.o0.y + dy; }
     else if (a.tipo === 'linha') { a.o.p1 = { x: a.o0.p1.x + dx, y: a.o0.p1.y + dy }; a.o.p2 = { x: a.o0.p2.x + dx, y: a.o0.p2.y + dy }; }
+    else if (a.tipo === 'caixa') colocarCaixa(a, { x: a.c0.x + dx, y: a.c0.y + dy });
     else if (a.tipo === 'naParede') {
       var Fw = sala.formas[a.f], A0 = pA(Fw, a.i), B0 = pB(Fw, a.i), L = comp(Fw, a.i) || 1;
       a.o.frac = clamp(((d.x - A0.x) * (B0.x - A0.x) + (d.y - A0.y) * (B0.y - A0.y)) / (L * L), 0.02, 0.98);
@@ -7302,6 +7390,7 @@ button:disabled{opacity:.38}
     aba: function (k) { aba = k; render(); },
     canto: function (f, v, e) { definirCanto(f, v, e); render(); },
     colocar: colocarItem, T: function (p) { return T(p); }, Tinv: function (p) { return Tinv(p); },
+    quad: function (f, i, k) { return quadCaixa(sala.formas[f], i, sala.formas[f].paredes[i].el[k]); },
     arrastar: function (de, para, passos) {
       var a = alcaEm(de); if (!a) return 'nada para arrastar';
       a.p0 = de; a.ativo = false; arrasto = a;

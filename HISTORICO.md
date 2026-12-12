@@ -33,9 +33,11 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** v1.0 (12/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.5 em 12/12/2026, à noite). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
+
+**Atualização de 12/12/2026, 19h:** a conversa do claude.ai passou a publicar direto: commit no `main` com autor "Claude", e o site atualiza em cerca de um minuto. Isso só funcionou depois que o usuário instalou o app "Claude" do GitHub na conta `projetosequiper` com acesso a todos os repositórios (ter a conta como colaboradora não bastou). O envio à mão continua possível. O outro chat (Claude Code no Windows, clone local) precisa de `git pull` antes de cada `git push`. O que segue descreve como era antes.
 
 O usuário publica **à mão, pelo celular**: no repositório, Add file → Upload files → envia o arquivo com o mesmo nome → Commit changes. Em 1 a 2 minutos está no ar.
 
@@ -261,6 +263,23 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v2.5 (12/12/2026)
+
+Feita na conversa do claude.ai (celular), em cima da v2.4 que estava no site (commit b8d80ae, 12/12 19:37). **Só o `index.html` mudou.** `git pull` no clone local antes do próximo `git push`.
+
+Pedido do usuário: "Podia ter a opção de mover livremente a mobília e peças do croqui."
+
+- **Mover livremente os itens "em caixa"** (móveis da biblioteca, aquecedor, gerador de vapor): com a peça selecionada, arrastar o dedo em cima dela leva a peça para qualquer lugar do cômodo. A peça anda o que o dedo anda e **não gira**. Antes só andava ao longo da parede dela, pegando perto da parede, e o afastamento era só digitado.
+- **Continua sendo item de parede.** O modelo não mudou: o item pertence a uma parede, com posição ao longo dela, afastamento e ângulo. Ao arrastar, `colocarCaixa(a, c)` escolhe a parede mais próxima que fica atrás da peça (da mesma forma), passa o item para a lista dessa parede (`paredes[j].el`), e acerta `frac`, `afastC` e `ang` para o desenho ficar igual. Por isso o texto pode passar a dizer "girado 90° em relação à parede" depois de um arrasto: a peça não girou, a parede de referência é que mudou. A seleção acompanha o item (`sel.i`, `sel.k`).
+- **Posição de croqui x medida.** `frac` (ao longo da parede) já era a posição sem medida. Campo novo: **`afastC`** = afastamento do croqui, usado por `quadCaixa` quando `afast` (medido ou digitado) é nulo. O arrasto apaga `dist` só se ele não estava medido; nunca escreve em `afast`. No texto e no PDF continuam saindo só "canto" e "afast." medidos.
+- **O que foi medido não é mexido:** com o "Canto" (`dist`) medido, a peça só afasta ou encosta; com o "Afast." medido, só anda ao longo da parede; com os dois, não arrasta. Em cada caso a tela explica e diz para limpar a medida.
+- **A peça não sai do cômodo** (`cabeCaixa`): cantos e meios dos lados da peça dentro do contorno, e nenhuma quina do cômodo dentro da peça. O movimento vai até onde cabe (bisseção) e o resto escorrega pela parede de referência. A menos de 6 px da parede, encosta (`afastC` = 0). Se a peça já começa fora do cômodo, anda sem essa regra, para poder voltar.
+- **Pegar a peça:** qualquer ponto dentro dela, e ela tem prioridade sobre os nós do cômodo (peça no canto não arrasta o canto). Continua valendo "tocar para selecionar, depois arrastar": sem selecionar, arrastar em cima da peça não move nada (com zoom, desloca a vista).
+- **Não mudou:** portas, janelas e pontos de parede continuam andando só ao longo da parede (e travados quando o canto foi medido); itens de piso, fotos e notas já eram livres. Levantamento sem itens em caixa sai idêntico ao da 2.4.
+- **Limites conhecidos:** não há ímã entre peças nem alinhamento automático com a parede nova (para virar, "↻ 90°"); em cômodo com reentrância a peça escorrega só nas direções da parede de referência; peça em cima de pilar ou mureta não é impedida.
+
+Testes da v2.5 (Chrome sem interface, 390 px), em `t25.py`, `t25b.py` e `t25c.py`: sem selecionar não move; selecionada, o centro anda exatamente o que o dedo andou e o contorno não gira; passa para a parede mais próxima com o ângulo compensado (inclusive parede inclinada a 135°, ângulo guardado -135°); empurrada contra a parede encosta e para, escorrega ao longo dela e vai até o canto sem sair; peça girada 90° para nas paredes do lado; peça colada no canto move a peça e não o canto; travas de "Canto" e "Afast." medidos; Desfazer; recarregar; texto, PDF e 3D depois de mover. Regressão contra a v2.4 (levantamento sem móveis): tudo idêntico. Baterias da 2.4, da planta geral e das versões anteriores passaram. Sem erro de página. Não foi testada no iPhone.
 
 ### v2.4 (12/12/2026)
 
