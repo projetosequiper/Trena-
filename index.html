@@ -180,6 +180,15 @@ button:disabled{opacity:.38}
 #statusConn{font-size:14px;color:var(--preto);overflow-wrap:anywhere}
 #log{margin:6px 0 0;max-height:200px;overflow:auto;background:#111;color:#e6e6e6;border-radius:8px;padding:10px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;-webkit-user-select:text;user-select:text}
 .ver{font-size:11px;color:var(--texto2);text-align:center}
+/* modo ERP: barra do croqui (só aparece quando o ERP abre o app com ?erp=) */
+#erpBarra{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#1c1c1e;color:#fff;font-size:13px}
+#erpBarra[hidden]{display:none}
+#erpTxt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#erpTit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#erpEst{font-size:11.5px;color:#c7c7cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#erpEst.pend{color:#ffb340}
+#erpSalvar{flex:none;background:var(--vermelho);color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:700;font-size:13px;font-family:inherit}
+#erpSalvar:disabled{opacity:.5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -192,10 +201,11 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.6</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.7</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
+<div id="erpBarra" hidden><div id="erpTxt"><span id="erpTit">ERP</span><span id="erpEst"></span></div><button id="erpSalvar">✓ Salvar no ERP</button></div>
 <nav id="abas"></nav>
 
 <div id="area">
@@ -325,7 +335,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.6';
+  var VERSAO = '2.7';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1257,6 +1267,8 @@ button:disabled{opacity:.38}
      sala = { formas:[F], pe, temEscala }
      ===================================================================== */
   var CHAVE_ANTIGA = 'equiper-medicao-v1', CH_LISTA = 'equiper-lev-lista', CH_ATUAL = 'equiper-lev-atual', CH_PREF = 'equiper-lev-';
+  // Modo ERP: o ERP Equiper abre o app com ?erp=<código de 64 letras> (ver o bloco MODO ERP mais abaixo).
+  var ERP = (function () { var m = /[?&]erp=([0-9a-f]{64})(?:&|$)/.exec(location.search); return m ? { codigo: m[1], id: null, versao: 0, origem: '', quem: '', fotosOk: {}, mudou: false, salvando: false, pronto: false, ultimo: '' } : null; })();
   var PADRAO = { porta: 0.80, janela: 1.20, portaAlt: 2.10, janelaAlt: 1.20, peit: 1.00 };
   var lev = null, amb = null, sala = null, aba = 0;
   var sel = null, historico = [], pendente = null, digitando = null, modo = null, escolhaDiag = null;
@@ -1351,6 +1363,7 @@ button:disabled{opacity:.38}
   function listaLev() { try { return JSON.parse(localStorage.getItem(CH_LISTA)) || []; } catch (e) { return []; } }
   function salvar() {
     if (!lev) return;
+    if (ERP) { erpGuardarLocal(); return; }
     try {
       localStorage.setItem(CH_PREF + lev.id, JSON.stringify(lev));
       var L = listaLev().filter(function (x) { return x.id !== lev.id; });
@@ -6373,12 +6386,14 @@ button:disabled{opacity:.38}
   }
   function abrirLevantamento() {
     folha('Cliente e ambientes', function (c) {
+      if (ERP) erpPainel(c); else {
       var gc = grupo(c, 'Clientes'), outros = listaLev().filter(function (x) { return x.id !== lev.id; });
       botao(gc, '+ Novo cliente', novoCliente, 'forte');
       outros.forEach(function (x) {
         var b = botao(gc, x.nome, function () { var l = carregarLev(x.id); if (!l) { toast('Não consegui abrir.'); return; } abrirLev(l); salvar(); fecharFolha(); render(); toast('Aberto: ' + tituloLev(l)); }, 'item');
         add2(b, 'small', new Date(x.data).toLocaleDateString('pt-BR') + ' · ' + x.n + (x.n === 1 ? ' ambiente' : ' ambientes'));
       });
+      }
       var g = grupo(c, 'Cliente aberto'), cab = lev.cab;
       var campoCab = function (rot, k, tipo) { entrada(g, rot, cab[k], function (v) { cab[k] = v; salvar(); cliTopo(); }, { tipo: tipo }); };
       campoCab('Cliente', 'cliente'); campoCab('Obra', 'obra'); campoCab('Endereço', 'endereco'); campoCab('Data', 'data', 'date'); campoCab('Técnico', 'tecnico');
@@ -6403,6 +6418,7 @@ button:disabled{opacity:.38}
           lev.ambientes.splice(lev.atual, 1); abrirAmb(Math.max(0, lev.atual - 1)); render(); refazerFolha();
         }, 'perigo');
       }
+      if (!ERP) {
       var gx = grupo(c, 'Excluir');
       var bl = botao(gx, 'Excluir este cliente e seus ambientes', function () {
         if (bl.dataset.ok !== '1') { bl.dataset.ok = '1'; bl.textContent = 'Toque de novo para excluir “' + tituloLev(lev) + '”'; return; }
@@ -6411,6 +6427,7 @@ button:disabled{opacity:.38}
         var resto = listaLev(), l = resto.length ? carregarLev(resto[0].id) : null;
         abrirLev(l || novoLev()); salvar(); render(); refazerFolha();
       }, 'perigo');
+      }
     });
   }
   function novoAmbiente() {
@@ -6657,6 +6674,7 @@ button:disabled{opacity:.38}
       if (!l) { toast('Arquivo não reconhecido. Use um backup gerado pelo app.', 4500); return; }
       var fotos = (o && o.fotos) || {};
       Promise.all(Object.keys(fotos).map(function (id) { return fotoPut(id, dataURLBlob(fotos[id])).catch(function () {}); })).then(function () {
+        if (ERP) l.id = lev.id;
         abrirLev(l); salvar(); fecharFolha(); render();
         toast('Backup importado: ' + tituloLev(l) + '.', 3500);
       });
@@ -7412,7 +7430,7 @@ button:disabled{opacity:.38}
     salvar();
     var limpa = window.caches && caches.keys ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : Promise.resolve();
     var sw = navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); }) : Promise.resolve();
-    Promise.all([limpa, sw]).catch(function () {}).then(function () { location.replace(location.pathname + '?v=' + Date.now()); });
+    Promise.all([limpa, sw]).catch(function () {}).then(function () { location.replace(location.pathname + '?' + (ERP ? 'erp=' + ERP.codigo + '&' : '') + 'v=' + Date.now()); });
   }
   function buscarAtualizacao(silencioso) {
     var b = $('btnVersao');
@@ -7517,6 +7535,268 @@ button:disabled{opacity:.38}
   $('arqImport').addEventListener('change', aoImportar);
   window.addEventListener('resize', function () { if (ed) edAjustar(); if (gv) gerRender(); if (v3) ajustar3D(); if (!arrasto) render(); });
 
+  /* =====================================================================
+     MODO ERP (desde a v2.7, 12/12/2026). NÃO REMOVER: o ERP Equiper depende deste bloco.
+     O ERP (app de Projetos: Levantamento do local e Relatório de visita) abre este app com ?erp=<código>.
+     No iPhone o ERP chama pelo Bluefy: bluefy://open?url=https://projetosequiper.github.io/Trena-/?erp=<código>.
+     O croqui vai e volta pelo banco do ERP (Supabase, funções croqui_abrir, croqui_salvar e croqui_foto do script 141
+     do ERP), sem login: o código do link é a chave (vale 24 h, só para aquele croqui). A chave abaixo é a publicável
+     (a mesma que está no ERP); quem protege os dados são as regras do banco.
+     Sem ?erp= no endereço, nada disto roda e o app funciona como sempre.
+     ===================================================================== */
+  var ERP_SUPA = 'https://yzuwlgmufrrynwrufpug.supabase.co', ERP_CHAVE = 'sb_publishable_Ijt5zBuf2CDbJ1f2GUFkig_7N9q_OrI';
+  function erpRpc(fn, args) {
+    return fetch(ERP_SUPA + '/rest/v1/rpc/' + fn, {
+      method: 'POST', body: JSON.stringify(args),
+      headers: { apikey: ERP_CHAVE, Authorization: 'Bearer ' + ERP_CHAVE, 'Content-Type': 'application/json' }
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) throw new Error((j && (j.message || j.error_description || j.error)) || ('o ERP respondeu ' + r.status));
+        return j;
+      });
+    });
+  }
+  function erpHora(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function erpChave() { return 'equiper-erp-' + ERP.id; }
+  function erpBarra(msg) {
+    var b = $('erpBarra'); if (!b) return;
+    b.hidden = false;
+    var origem = ERP.origem === 'relatorio' ? 'Relatório de visita' : ERP.origem === 'levantamento' ? 'Levantamento do local' : 'Croqui';
+    var c = (lev && lev.cab) || {};
+    $('erpTit').textContent = 'ERP · ' + origem + (c.cliente || c.obra ? ' — ' + [c.obra, c.cliente].filter(Boolean).join(' · ') : '');
+    $('erpEst').textContent = msg != null ? msg : ERP.salvando ? 'Salvando…' : ERP.mudou ? 'Alterações ainda não salvas no ERP'
+      : ERP.salvoEm ? 'Salvo no ERP em ' + ERP.salvoEm : (ERP.pronto ? 'Meça e toque em “Salvar no ERP”' : '');
+    $('erpEst').className = (msg == null && ERP.mudou && !ERP.salvando) ? 'pend' : '';
+    $('erpSalvar').disabled = !ERP.pronto || ERP.salvando;
+  }
+  // cópia de segurança no aparelho a cada mudança (se o envio falhar ou a página fechar, nada se perde)
+  function erpGuardarLocal() {
+    if (!ERP.pronto) return;
+    var t = JSON.stringify(lev);
+    if (t === ERP.ultimo) return;
+    ERP.ultimo = t; ERP.mudou = true;
+    try { localStorage.setItem(erpChave(), JSON.stringify({ lev: lev, base: ERP.versao, mudou: true, em: Date.now() })); }
+    catch (e) { toast('Não consegui guardar no aparelho (memória cheia?). Salve no ERP agora.', 5000); }
+    erpBarra();
+  }
+  // o ERP já tem versão mais nova: o que não tinha sido salvo daqui vira um levantamento separado no aparelho (nada se perde)
+  function erpGuardarComoLocal(l0) {
+    try {
+      var l = normalizarLev(copia(l0)); l.id = uid('lev');
+      l.cab.obs = ((l.cab.obs || '') + ' (cópia não salva de um croqui do ERP)').trim();
+      localStorage.setItem(CH_PREF + l.id, JSON.stringify(l));
+      var L = listaLev(); L.unshift({ id: l.id, nome: tituloLev(l) + ' (não salvo no ERP)', data: Date.now(), n: l.ambientes.length });
+      localStorage.setItem(CH_LISTA, JSON.stringify(L));
+    } catch (e) {}
+  }
+  function erpIniciar() {
+    abrirLev(novoLev());
+    erpBarra('Abrindo o croqui do ERP…');
+    erpRpc('croqui_abrir', { p_codigo: ERP.codigo }).then(function (r) {
+      if (!r || !r.id) throw new Error('o ERP não devolveu o croqui');
+      ERP.id = r.id; ERP.versao = r.versao || 0; ERP.origem = r.origem || ''; ERP.quem = r.quem || '';
+      ERP.salvoEm = r.salvo_em ? erpHora(r.salvo_em) : null;
+      var l = r.lev ? normalizarLev(copia(r.lev)) : null;
+      if (!l) {
+        l = novoLev(); var c = r.cab || {};
+        ['cliente', 'obra', 'endereco', 'tecnico', 'obs'].forEach(function (k) { if (c[k]) l.cab[k] = String(c[k]); });
+        if (c.data) l.cab.data = String(c.data).slice(0, 10);
+      }
+      l.id = 'erp-' + r.id;
+      var loc = null; try { loc = JSON.parse(localStorage.getItem(erpChave()) || 'null'); } catch (e) {}
+      var recuperou = false, separou = false;
+      if (loc && loc.mudou && loc.lev) {
+        if (loc.base === ERP.versao) { l = normalizarLev(loc.lev); l.id = 'erp-' + r.id; recuperou = true; }
+        else { erpGuardarComoLocal(loc.lev); separou = true; }
+      }
+      var fotos = r.fotos || {};
+      Object.keys(fotos).forEach(function (id) { ERP.fotosOk[id] = true; });
+      return Promise.all(Object.keys(fotos).map(function (id) {
+        return fotoGet(id).then(function (b) { return b || fotoPut(id, dataURLBlob(fotos[id])); }).catch(function () {});
+      })).then(function () {
+        abrirLev(l); ERP.pronto = true;
+        ERP.ultimo = recuperou ? '' : JSON.stringify(lev); ERP.mudou = recuperou;
+        if (!recuperou) try { localStorage.setItem(erpChave(), JSON.stringify({ lev: lev, base: ERP.versao, mudou: false, em: Date.now() })); } catch (e) {}
+        render(); erpBarra();
+        if (recuperou) toast('Recuperei o que tinha sido feito neste aparelho e ainda não tinha ido para o ERP. Toque em “Salvar no ERP”.', 7000);
+        else if (separou) toast('O ERP tem uma versão mais nova deste croqui. O que não tinha sido salvo daqui ficou guardado no aparelho como outro levantamento (≡).', 8000);
+        else toast('Croqui do ERP aberto' + (ERP.quem ? ' (link de ' + ERP.quem + ')' : '') + '.', 3500);
+      });
+    }).catch(function (e) {
+      erpBarra('Não consegui abrir o croqui do ERP'); $('erpEst').className = 'pend';
+      folha('Croqui do ERP', function (c) {
+        var g = grupo(c, 'Não consegui abrir');
+        add2(g, 'p', txtErro(e));
+        add2(g, 'p', 'Sem internet? Tente de novo quando tiver sinal. Se o link venceu, volte ao ERP e toque em “Editar” no croqui.');
+        botao(g, 'Tentar de novo', function () { location.reload(); }, 'forte');
+      });
+    });
+  }
+  function erpBlobDataURL(b) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error); }; fr.readAsDataURL(b); });
+  }
+  // Planta e cortes de um grupo de vistas (até 3, como na prancha do PDF) num SVG solto, para virar imagem no ERP.
+  function erpSvgGrupo(gr, Ar) {
+    var arr = arranjoVistas(gr, Ar), esc0 = { esc: vista.esc, ox: vista.ox, oy: vista.oy }, U0 = U, raiz = el('g', {});
+    IMP = true; U = 0.62;
+    try {
+      var hMax = 0; gr.forEach(function (it) { hMax = Math.max(hMax, medidaVista(it, arr.den).h); });
+      gr.forEach(function (it, j) {
+        var cel = arr.cel[j], q = medidaVista(it, arr.den), hRef = arr.modo === 'linha' ? hMax : q.h;
+        var topo = cel.y + Math.max(0, (cel.h - hRef - 2 * FOLGA_V - TIT_V) / 2) + FOLGA_V;
+        var g = desenharVista(it.k, arr.kk, cel.x + cel.w / 2 - q.cx, topo + hRef / 2 - q.cy);
+        tituloDesenho(g, cel.x + cel.w / 2, topo + hRef + FOLGA_V + TIT_V - 14, it.k + 1, nomeVista(it.k), null);   // sem escala: no ERP a imagem sai em outro tamanho
+        raiz.appendChild(g);
+      });
+    } finally { IMP = false; U = U0; vista.esc = esc0.esc; vista.ox = esc0.ox; vista.oy = esc0.oy; }
+    var B = medirG(raiz), m = 14;
+    if (!isFinite(B.x0)) return null;
+    var x0 = B.x0 - m, y0 = B.y0 - m, w = B.x1 - B.x0 + 2 * m, h = B.y1 - B.y0 + 2 * m;
+    var svg = el('svg', { viewBox: [x0, y0, w, h].map(function (v) { return v.toFixed(1); }).join(' '), width: w.toFixed(0), height: h.toFixed(0), 'font-family': 'Helvetica, Arial, sans-serif' });
+    svg.appendChild(el('rect', { x: x0.toFixed(1), y: y0.toFixed(1), width: w.toFixed(1), height: h.toFixed(1), fill: '#fff' }));
+    svg.appendChild(raiz);
+    return { txt: new XMLSerializer().serializeToString(svg), w: w, h: h, vistas: gr.map(function (it) { return (it.k + 1) + ' · ' + nomeVista(it.k); }) };
+  }
+  function erpRaster(s) {
+    if (!s) return Promise.resolve(null);
+    return new Promise(function (res, rej) {
+      var k = Math.min(2, 2400 / Math.max(s.w, s.h)), im = new Image(), u = URL.createObjectURL(new Blob([s.txt], { type: 'image/svg+xml' }));
+      im.onload = function () {
+        try {
+          var cv = document.createElement('canvas'); cv.width = Math.round(s.w * k); cv.height = Math.round(s.h * k);
+          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(u); res({ url: cv.toDataURL('image/jpeg', 0.85), w: cv.width, h: cv.height });
+        } catch (e) { URL.revokeObjectURL(u); rej(e); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('não consegui desenhar a imagem')); };
+      im.src = u;
+    });
+  }
+  // Uma imagem por grupo de vistas de cada ambiente desenhado (planta + até 2 cortes; cortes a mais vão em outra imagem).
+  function erpImagens() {
+    var lista = [];
+    lev.ambientes.forEach(function (a) {
+      comAmb(a, function () {
+        if (!sala || !sala.formas || !sala.formas.length) return;
+        var itens = [0].concat(amb.cortes.map(function (c, i) { return i + 1; })).map(function (k) { return { k: k, c: caixaVista(k) }; }).filter(function (x) { return x.c; });
+        var Ar = { x: 0, y: 0, w: 1120, h: 700 };
+        while (itens.length) {
+          var gr = grupoInicial(itens, Ar), sv = null;
+          try { sv = erpSvgGrupo(gr, Ar); } catch (e) { log('Imagem do croqui: ' + txtErro(e)); }
+          if (sv) lista.push({ amb: a.id, nome: a.nome, svg: sv });
+          itens = itens.slice(gr.length);
+        }
+      });
+    });
+    return lista.reduce(function (p, it) {
+      return p.then(function (out) {
+        return erpRaster(it.svg).then(function (r) { if (r) out.push({ amb: it.amb, nome: it.nome, vistas: it.svg.vistas, img: r.url, w: r.w, h: r.h }); return out; },
+          function (e) { log('Imagem do croqui: ' + txtErro(e)); return out; });
+      });
+    }, Promise.resolve([]));
+  }
+  function erpResumo() {
+    return lev.ambientes.map(function (a) {
+      return comAmb(a, function () {
+        return { amb: a.id, nome: a.nome, tipo: TIPOS[a.tipo].nome, linhas: linhasResumo(), texto: textoAmbiente().split('\n').slice(1).join('\n'), faltam: sala ? pendencias().length : null };
+      });
+    });
+  }
+  function erpSalvar(forcar) {
+    if (!ERP || !ERP.pronto || ERP.salvando) return Promise.resolve(null);
+    ERP.salvando = true; erpBarra();
+    var ids = [];
+    lev.ambientes.forEach(function (a) { (a.fotos || []).forEach(function (f) { if (!ERP.fotosOk[f.id] && ids.indexOf(f.id) < 0) ids.push(f.id); }); });
+    var n = 0;
+    var envio = ids.reduce(function (p, id) {
+      return p.then(function () {
+        return fotoGet(id).then(function (b) {
+          if (!b) return;
+          n++; erpBarra('Enviando fotos… ' + n + ' de ' + ids.length);
+          return (b.size > 1500000 ? reduzirImagem(b, 1800, 0.8) : Promise.resolve(b)).then(erpBlobDataURL).then(function (u) {
+            return erpRpc('croqui_foto', { p_codigo: ERP.codigo, p_id: id, p_dado: u });
+          }).then(function () { ERP.fotosOk[id] = true; });
+        });
+      });
+    }, Promise.resolve());
+    return envio.then(function () {
+      erpBarra('Preparando os desenhos…');
+      return erpImagens();
+    }).then(function (imgs) {
+      erpBarra('Gravando no ERP…');
+      return erpRpc('croqui_salvar', { p_codigo: ERP.codigo, p_versao: ERP.versao, p_lev: lev, p_resumo: erpResumo(), p_imagens: imgs, p_forcar: !!forcar });
+    }).then(function (r) {
+      ERP.salvando = false;
+      if (r && r.conflito) {
+        erpBarra();
+        folha('Outra pessoa salvou este croqui', function (c) {
+          var g = grupo(c, 'Versão mais nova no ERP');
+          add2(g, 'p', (r.salvo_nome || 'Alguém') + ' salvou este croqui' + (r.salvo_em ? ' em ' + erpHora(r.salvo_em) : '') + ', depois que ele foi aberto aqui.');
+          add2(g, 'p', 'Se gravar o seu por cima, a versão anterior continua guardada no ERP.');
+          botao(g, 'Gravar o meu por cima', function () { fecharFolha(); erpSalvar(true); }, 'forte');
+          botao(g, 'Cancelar', fecharFolha);
+        });
+        return r;
+      }
+      ERP.versao = r.versao; ERP.mudou = false; ERP.salvoEm = erpHora(); ERP.ultimo = JSON.stringify(lev);
+      try { localStorage.setItem(erpChave(), JSON.stringify({ lev: lev, base: ERP.versao, mudou: false, em: Date.now() })); } catch (e) {}
+      erpBarra();
+      toast('Salvo no ERP. Pode voltar para o ERP: o croqui aparece lá.', 5000);
+      return r;
+    }).catch(function (e) {
+      ERP.salvando = false; erpBarra('Não salvou: ' + txtErro(e)); $('erpEst').className = 'pend';
+      toast('Não consegui salvar no ERP: ' + txtErro(e) + ' O croqui continua guardado neste aparelho; tente de novo.', 8000);
+      return null;
+    });
+  }
+  // Painel ≡ no modo ERP: salvar e trazer ambientes de um levantamento feito antes neste aparelho (fora do ERP).
+  function erpPainel(c) {
+    var g = grupo(c, 'Croqui do ERP');
+    add2(g, 'p', 'Este levantamento é um croqui do ERP. Ao terminar, toque em “Salvar no ERP”: ele aparece no ERP com os desenhos e as medidas.');
+    botao(g, '✓ Salvar no ERP', function () { fecharFolha(); erpSalvar(); }, 'forte');
+    var outros = listaLev();
+    if (!outros.length) return;
+    var gt = grupo(c, 'Trazer de um levantamento deste aparelho');
+    add2(gt, 'p', 'Copia para este croqui os ambientes de um levantamento feito antes no app. O levantamento original continua como está.');
+    outros.forEach(function (x) {
+      var b = botao(gt, x.nome, function () {
+        if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.firstChild.textContent = 'Toque de novo para trazer “' + x.nome + '”'; return; }
+        erpTrazer(x.id);
+      }, 'item');
+      add2(b, 'small', new Date(x.data).toLocaleDateString('pt-BR') + ' · ' + x.n + (x.n === 1 ? ' ambiente' : ' ambientes'));
+    });
+  }
+  function erpTrazer(id) {
+    var l = carregarLev(id);
+    if (!l) { toast('Não consegui abrir esse levantamento.'); return; }
+    var vazio = lev.ambientes.length === 1 && !lev.ambientes[0].sala && !(lev.ambientes[0].fotos || []).length;
+    var usados = {}; lev.ambientes.forEach(function (a) { usados[a.id] = 1; });
+    var novos = l.ambientes.map(function (a) { var b = normalizarAmb(copia(a)); if (usados[b.id]) b.id = uid('amb'); return b; });
+    // as fotos ganham cópia própria: apagar algo no croqui não apaga a foto do levantamento original
+    var copias = [];
+    novos.forEach(function (a) {
+      (a.fotos || []).forEach(function (f) {
+        var velho = f.id; f.id = uid('foto');
+        copias.push(fotoGet(velho).then(function (b) { if (b) return fotoPut(f.id, b); }).catch(function () {}));
+      });
+    });
+    Promise.all(copias).then(function () {
+      lev.ambientes = vazio ? novos : lev.ambientes.concat(novos);
+      if (vazio && !lev.cab.obs && l.cab.obs) lev.cab.obs = l.cab.obs;
+      abrirAmb(vazio ? 0 : lev.ambientes.length - novos.length);
+      salvar(); fecharFolha(); render();
+      toast(novos.length + (novos.length === 1 ? ' ambiente trazido' : ' ambientes trazidos') + ' de “' + tituloLev(l) + '”. Toque em “Salvar no ERP”.', 5000);
+    });
+  }
+  if (ERP) {
+    $('erpSalvar').addEventListener('click', function () { erpSalvar(); });
+    window.addEventListener('beforeunload', function (e) { if (ERP.mudou || ERP.salvando) { e.preventDefault(); e.returnValue = ''; } });
+  }
+
   // ganchos usados só nos testes
   window.__app = {
     processar: processar, ajustar: ajustar, analisar: analisar, conflitos: conflitos, desvioPres: desvioPres, interpretar: interpretar,
@@ -7553,13 +7833,14 @@ button:disabled{opacity:.38}
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },
     novoLev: function () { abrirLev(novoLev()); salvar(); render(); },
     tipo: function (t) { amb.tipo = t; if (t === 'sauna_umida' && !amb.forro.inc) { amb.forro.inc = true; if (amb.forro.pct == null) amb.forro.pct = 10; } salvar(); render(); },
-    render: render, salvar: salvar, verificar: verificacoesPiscina
+    render: render, salvar: salvar, verificar: verificacoesPiscina,
+    erp: function () { return ERP; }, erpSalvar: erpSalvar, erpImagens: erpImagens, erpResumo: erpResumo, erpTrazer: erpTrazer
   };
 
   $('versaoTxt').textContent = 'Equiper Medição v' + VERSAO + ' · protocolo não oficial da Bosch';
   log('Equiper Medição v' + VERSAO + '. Navegador: ' + navigator.userAgent);
   $('btnVersao').textContent = VERSAO;
-  iniciarDados();
+  if (ERP) erpIniciar(); else iniciarDados();
   conn('off');
   render();
   if (location.protocol.indexOf('http') === 0) setTimeout(function () { buscarAtualizacao(true); }, 1500);

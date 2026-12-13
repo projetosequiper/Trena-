@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.6 em 12/12/2026, à noite). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.7 em 12/12/2026, à noite). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -265,6 +265,27 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v2.7 (12/12/2026): modo ERP (NÃO REMOVER)
+
+Feita no Claude Code (PC do Marcelo), em cima da v2.6 que estava no site (commit d78b987, 12/12 21:59). **Só o `index.html` mudou.** `git pull` no clone local antes do próximo `git push`.
+
+Pedido do usuário: fazer croquis (sauna, cisterna, piscina, edícula) pelo ERP-Equiper, no Levantamento do local e no Relatório de visita, com este app e a trena, "chamando a versão mais atualizada, sendo sempre atualizado a cada versão". No iPhone ele abre o app pelo Bluefy (`bluefy://open?url=https://projetosequiper.github.io/Trena-/`, atalho do iPhone).
+
+**Como funciona.** O ERP abre o próprio app publicado com `?erp=<código de 64 letras>`. Sem `?erp=` o app é o de sempre, sem nenhuma diferença. Com `?erp=`:
+
+- Barra do ERP no alto (`#erpBarra`): origem e cliente, situação ("Alterações não salvas no ERP", "Salvo no ERP em …") e o botão **✓ Salvar no ERP**.
+- O app lê o croqui no banco do ERP (Supabase do ERP, função `croqui_abrir`), sem login: o código do link é a chave, vale 24 h e só para aquele croqui. Cliente, obra, endereço, data e técnico vêm do ERP.
+- O croqui é um levantamento à parte (`id` = `erp-<id do croqui>`). **Não entra na lista de levantamentos do aparelho** e o menu ≡ não troca de cliente nem exclui; em vez disso: "Salvar no ERP" e "Trazer de um levantamento deste aparelho" (copia os ambientes, com as fotos).
+- O que não foi salvo fica no aparelho (`equiper-erp-<id>`) e volta ao reabrir o mesmo link. Se outra pessoa salvou antes, o app avisa e oferece "Gravar o meu por cima" (o ERP guarda a versão anterior) ou guardar o seu como levantamento do aparelho.
+- **Salvar no ERP** (`croqui_salvar`, depois de `croqui_foto` para cada foto ainda não enviada) grava o levantamento inteiro, um resumo por ambiente (`linhasResumo`, `textoAmbiente`) e uma imagem JPEG da planta e dos cortes de cada ambiente (`erpImagens`: o mesmo desenho do PDF, sem a escala, fundo branco). O ERP mostra essas imagens nos cartões e no PDF do levantamento ou do relatório.
+- O ERP guarda versões: cada salvamento guarda o anterior. Excluir no ERP só marca (dá para restaurar) e invalida o link.
+
+**Por que no próprio app (e não uma cópia no ERP):** o ERP está no mesmo endereço (projetosequiper.github.io) e usa sempre a versão publicada aqui. Por isso o código do modo ERP fica neste arquivo, num bloco marcado `MODO ERP (desde a v2.7…). NÃO REMOVER`, e em poucos ganchos fora dele: `var ERP` (lê o `?erp=`), `salvar()` (no modo ERP guarda só no aparelho), `abrirLevantamento` (painel do croqui), `aoImportar`, `aplicarAtualizacao` (mantém o `?erp=`), `window.__app` (`erp`, `erpSalvar`, `erpImagens`, `erpResumo`, `erpTrazer`) e a partida (`erpIniciar()` em vez de `iniciarDados()`). **Ao mexer no app, mantenha esses pontos.** Se mudar `linhasResumo`, `textoAmbiente`, `grupoInicial` ou o desenho das vistas, o ERP passa a mostrar o novo (é desejado).
+
+Testes da v2.7 (Chrome sem interface, 390 px, banco local igual ao do ERP), em `t204_trena_modo_erp.py` do ERP: abre pelo código com os dados do ERP; não entra na lista do aparelho; desenha, mede e põe foto; salva (versão, resumo, imagem JPEG que abre, foto); outro aparelho abre o mesmo croqui com desenho e foto; alteração não salva volta ao reabrir; aviso quando outra pessoa salvou e "gravar por cima" guardando as anteriores; link inválido e link vencido avisam; **sem `?erp` o app é o de sempre (sem barra, grava na lista do aparelho)**; trazer um ambiente de um levantamento do aparelho. Pelo ERP (`t205`): botão no Levantamento e no Relatório, cartão com a imagem ao voltar, PDF, excluir e restaurar, link do Bluefy no iPhone.
+
+Ainda não testado: o Bluefy de verdade abrindo o link `bluefy://open?url=…?erp=…` vindo do Safari.
 
 ### v2.6 (12/12/2026)
 
