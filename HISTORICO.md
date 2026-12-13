@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.5 em 12/12/2026, à noite). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.6 em 12/12/2026, à noite). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -119,6 +119,8 @@ sala = {
 8. Primeiro desenho: escala provisória (maior dimensão = 5 "m"). Desenhos por cima: convertidos pela vista atual (tela → modelo).
 
 ### Ajuste das medidas (`ajustar`)
+
+*(Descrição da v0.5. O ajuste de hoje está na seção 11: cantos Esquadro/Presumido/Livre na v1.0 e a ordem das medidas na v2.6.)*
 
 Mínimos quadrados não lineares (Levenberg–Marquardt, jacobiano numérico) sobre as posições dos vértices, com `pts[0]` fixo. Resíduos por parede:
 
@@ -263,6 +265,53 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v2.6 (12/12/2026)
+
+Feita na conversa do claude.ai (celular), em cima da v2.5 que estava no site (commit 1a8c035, 12/12 20:39). **Só o `index.html` mudou.** `git pull` no clone local antes do próximo `git push`.
+
+Pedido do usuário: "Tem que poder incluir nó (acho que já tem isto) mas no nó ele tem que poder girar para acertar. O ideal é que o programa vá empurrando o erro da tortura para a última medição (de maior número). Confirmar que podemos tirar nó também." "Erro da tortura" foi entendido como o erro de fechamento (o quanto o desenho fica torto quando as medidas não fecham); **essa leitura não foi confirmada com o usuário**.
+
+O que os testes mostraram na 2.5, antes de mexer:
+
+- "+ Nó" e "Apagar nó" existiam. Mas o nó novo não dobrava a parede: ele nasce presumido alinhado e os cantos vizinhos, presumidos de 90°, seguravam. Arrastar o nó de lado levava a parede inteira (ou o desenho todo, quando havia medidas), embora o aviso dissesse "Arraste-o para dar forma".
+- "Apagar nó" num canto de verdade deformava a forma: os dois cantos vizinhos continuavam presumidos de 90° com a parede nova em diagonal. Retângulo 5 × 4 medido, sem o canto B, virava um triângulo torto com as medidas 5 e 4 saindo 4,977 e 4,028. O chanfro (dois nós e apagar o canto) também saía torto.
+- Medidas que não fecham: o erro era dividido por todos os cantos presumidos (5,00 / 4,00 / 5,05 / 4,00 dava 0,35° em cada canto e as medidas 0,6 mm fora). Com uma diagonal que tira o retângulo 1,6° do esquadro, os cantos presumidos seguravam e a diagonal ficava 7 mm fora, aparecendo como conflito.
+
+**1. Nó que dobra (arrasto).** Vale para nó alinhado (posto com "+ Nó") e para canto Livre:
+
+- Durante o arrasto o canto do nó e os dois cantos vizinhos não seguram (`opt.soltos` em `ajustarBase`), menos os travados no Esquadro. Os dois nós vizinhos ficam presos onde estavam com peso `PESO.Tv` (0,5), para o resto do desenho não andar.
+- A menos de 10 px da linha entre os vizinhos o nó gruda nela (`projLinha`): continua reto e só desliza ao longo da parede. Passando disso, dobra.
+- Ao soltar (`cantosDaDobra`), o nó e os vizinhos passam a valer como ficaram no desenho (`redefinirCanto`, `cantoDoDesenho`): 0° ou ±90° presumido se ficaram a menos de 1°; senão Livre com o ângulo desenhado, marcado `auto: true`. Livre `auto` volta a presumido sozinho quando o desenho volta a ficar reto ou no esquadro (nó trazido de volta para a parede, nó apagado). Livre escolhido no botão continua Livre.
+- Canto presumido de 90° (ou 45°) arrastado continua como era: estica a forma mantendo os ângulos. Para mexer nele solto, tocar em "Livre" antes.
+- Enquanto o nó é arrastado, o aviso "os cantos cedem" não aparece.
+
+**2. Apagar nó.** `removerNo` reavalia os dois cantos vizinhos pelo desenho quando o nó apagado não era reto (tolerância de 3°, inclusive canto travado que mudou). A forma fica como estava no desenho, com uma parede reta no lugar das duas. Nó reto apagado: como antes, a medida vira a soma dos dois trechos se os dois estavam medidos; novo: se nenhum trecho foi medido, volta a medida que a parede tinha (`cantos[v].tot`, guardada por `inserirNo`, usada só se o comprimento não mudou mais que 5 mm). Correção: meia parede dividida por um nó e juntada de novo continua meia parede (antes virava parede inteira).
+
+**3. Ordem das medidas: o erro vai para o fim do contorno.** O ajuste de antes virou `ajustarBase(F, opt)`, com as mesmas contas e opções novas. `ajustar(F, opt)` passou a ser uma casca em etapas (só para forma fechada que não é círculo e fora do arrasto; no resto chama `ajustarBase` direto):
+
+- Etapa 1: `ajustarBase` como sempre. Se nenhuma medida ou canto travado fica fora (5 mm / 0,3°, os limites de `conflitos`) e nenhum canto presumido sai mais que `EPS_PRES` = 0,05°, devolve esse resultado. **Enquanto as medidas fecham, a conta é a mesma da 2.5** (pontos iguais bit a bit).
+- Etapa 2 (cantos presumidos fora): ajusta de novo com três cantos "dobradiça" moles (`opt.mole`, de `cantosDoFim`), os outros presumidos com peso `PESO.P2` = 3 e os pesos fracos divididos por 60 (`FRACO_FIM`). As dobradiças são três cantos não travados escolhidos do fim para trás: o A (que fecha o contorno), o último, o penúltimo… As duas primeiras têm peso `PESO.S` = 0,15 e a terceira, 0,45 (só gira o quanto precisar). Resultado: as primeiras paredes ficam com a medida exata e no ângulo presumido, e a última sai torta. 5,00 / 4,00 / 5,05 / 4,00 dá B = 90,00°, C = 89,99°, D = 89,29°, A = 90,71°, com as quatro medidas exatas.
+- Escolha das dobradiças (`cantosDoFim(F, P, D)`, D = diagonal da caixa do contorno): um canto a menos de 0,2 D do primeiro escolhido é pulado, e também um que fique a menos de 0,15 D da linha dos dois primeiros. Sem isso, um dente pequeno no fim do contorno (pilastra de 10 × 30 cm) giraria uns 10° para fechar poucos centímetros. Os cantos presumidos que não são dobradiça têm o comprimento de referência com piso de 0,25 D (`opt.lmin`), para canto de dente pequeno não ficar barato de entortar.
+- Orientação na tela: na etapa 2 a parede de referência (`paredeRef(F, mole)`) é procurada entre as paredes de antes da primeira dobradiça, que não giram. E quando o desenho de partida já está com canto presumido fora do ângulo, a etapa 1 usa essa mesma referência (`opt.refMole`): sem isso, corrigir a medida deixava o desenho inteiro girado (0,5° no teste).
+- Etapa 3 (medidas e cantos travados que não fecham entre si, por exemplo "Todos 90°" com 5,00 e 5,05 em paredes opostas): vale a medida de menor número. As medidas são soltas uma a uma, das diagonais (da última para a primeira) e depois da parede de maior número para a de menor (`opt.soltas`: a medida solta só puxa com peso `PESO.S`). Uma soltura fica se diminui o número de itens em conflito, se a diferença dela não passa de √12 vezes o que não fechava (`K_SOLTA`) e se não entorta os cantos presumidos mais 2°. A medida solta aparece em laranja, com a diferença inteira ("Parede 3: a medida difere 5 cm…"), e as outras ficam exatas. Antes a diferença era dividida (2,5 cm em cada) e o aviso citava a parede 1. As duas guardas existem para não sacrificar uma parede que precisaria mudar muito para resolver pouco (caso testado: cantos A e B travados, C e D presumidos; soltar a parede 4 daria 71 cm, e a diferença fica na parede 3 com 5 cm). No fim, com as medidas soltas, tenta um ajuste com os pesos normais para os cantos presumidos voltarem ao ângulo exato.
+- Efeito colateral bom: com cantos presumidos que precisam ceder de verdade (diagonal medida), as medidas passam a valer com 0,2 mm (antes 2 a 7 mm).
+- Tempo de um ajuste no computador de teste: 1 ms no retângulo e 2 ms no L, com erro; medir um contorno inteiro de 10 paredes leva em média 16 ms.
+
+**Dados novos** (compatíveis; versões antigas ignoram): `cantos[v].tot` (medida que a parede tinha antes de ser dividida) e `cantos[v].auto` (Livre posto pelo app). `PESO` ganhou `P2`, `S` e `Tv`. Ganchos de teste novos: `todos90`, `ajustarBase`, `estadoAjuste`, `cantosDoFim`.
+
+**Textos:** aviso do "+ Nó" ("Puxe-o de lado para dobrar a parede") e dois parágrafos da ajuda (Cantos e Editar).
+
+**Não mudou / limites conhecidos:**
+
+- O erro vai para a parede de **maior número**, não para a última medida no tempo (o usuário escreveu "última medição (de maior número)").
+- Com cantos travados, diferenças pequenas (menos de 5 mm em cada parede) continuam divididas sem aviso, como antes.
+- Linha aberta, círculo e arrasto usam o ajuste de antes.
+- Não há como digitar o ângulo de um canto; "girar" é arrastar o nó ou deixar o canto Livre e medir uma diagonal.
+- Arrastar uma parede entre dois nós alinhados continua levando a parede inteira (não cria dente).
+- Já acontecia na 2.5 e continua: com o croqui muito fora de proporção, um degrau pequeno ainda sem medida pode aparecer virado ao contrário até ser medido (1 ou 2 casos em 40 contornos sorteados com croqui até 25% fora).
+
+Testes da v2.6 (Chrome sem interface, 390 px): `t26.py`, 22 roteiros, tudo certo: erro no fim em retângulo e em L com cantos presumidos; correção devolve o esquadro; "Todos 90°" antes e depois de medir; L travado (a diferença fica na parede 5, a de maior número entre as horizontais); duas diagonais (a segunda fica com a diferença); cantos travados e presumidos misturados; nó desliza, dobra, volta para a parede, é apagado; vizinhos no Esquadro seguram; canto Livre anda solto; canto de 90° continua esticando; pôr e tirar nó devolve a medida; apagar canto de verdade (triângulo 5 / 4 / 6,40); chanfro (sai 1,41 m a 45° com as medidas); meia parede; dente pequeno no fim do contorno; desenho não gira depois da correção; última parede ainda sem medida. `t26r.py`: 40 contornos sorteados de 4 a 10 paredes medidos parede a parede. Sem erro nas medidas, a forma final é a mesma da 2.5 nos 40 (34 com pontos idênticos bit a bit; nos outros 6 só muda a posição do desenho, por causa de um passo intermediário). Com erro de ±1 cm, medidas exatas (0,03 mm), cantos de antes do fim a menos de 0,05° e os três do fim até 0,7°. Com erro de ±1,5 cm e tudo travado, o conflito ficou sempre na última parede de cada sentido. `v26.py`: o mesmo com toques de verdade na tela (botão "+ Nó", arrastar com o dedo, "Apagar nó", "Todos 90°") e telas conferidas. Regressão: `reg.py` 2.5 → 2.6 tudo "igual" (texto, cálculos, pendências, DXF, PDF, SVG, painel); roteiros das versões 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.9, 1.8, 1.3 a 1.7 e 1.2 passam, com as mesmas três falhas de roteiro já conhecidas (texto do vaso na 1.8; duas expectativas da 1.3 desatualizadas desde a 1.7), de saída igual na 2.5. **Não testado no iPhone nem com a trena.**
 
 ### v2.5 (12/12/2026)
 

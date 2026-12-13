@@ -192,7 +192,7 @@ button:disabled{opacity:.38}
     <input id="nome" type="text" value="Sala 1" aria-label="Nome do ambiente" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.5</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.6</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div class="linha"></div>
@@ -271,8 +271,8 @@ button:disabled{opacity:.38}
       <h3>Como usar</h3>
       <p><b>Planta:</b> desenhe o contorno com o dedo, toque numa parede (fica vermelha) e aperte o botão da trena. A medida entra e o app passa para o próximo item que falta.</p>
       <p><b>O que falta:</b> o selo no canto do desenho diz quantas medidas faltam para a forma ficar definida. Toque nele para ir ao próximo item.</p>
-      <p><b>Cantos:</b> toque num canto (letra A, B, C…). “Esquadro” trava em 90° um canto conferido; “Presumido” é o padrão (cede às medidas); “Livre” deixa o ângulo sair das medidas. “Diagonal” mede de um canto a outro.</p>
-      <p><b>Editar:</b> arraste os nós da forma selecionada (aparece uma lupa). Com uma parede selecionada, arraste-a para mover paralela. “+ Nó” divide a parede onde você tocou; “Apagar nó” junta duas paredes.</p>
+      <p><b>Cantos:</b> toque num canto (letra A, B, C…). “Esquadro” trava em 90° um canto conferido; “Presumido” é o padrão (cede às medidas); “Livre” deixa o ângulo sair das medidas. “Diagonal” mede de um canto a outro. Quando as medidas não fecham, as primeiras paredes ficam como foram medidas e a diferença vai para o fim do contorno (as paredes de maior número).</p>
+      <p><b>Editar:</b> arraste os nós da forma selecionada (aparece uma lupa). Com uma parede selecionada, arraste-a para mover paralela. “+ Nó” divide a parede onde você tocou: arrastado ao longo da parede o nó desliza; puxado de lado, dobra a parede. Canto “Livre” também se move solto. “Apagar nó” junta duas paredes.</p>
       <p><b>Adicionar:</b> “+ Adicionar” desenha formas por cima, regiões de nível, linha de corte, itens no piso, fotos e notas. Itens de parede (porta, janela, banco, bocais…) entram com a parede selecionada.</p>
       <p><b>Cortes:</b> cada linha de corte vira uma aba “Corte n”, montada a partir da planta. Em obra você só mede as alturas.</p>
       <p><b>Detalhes:</b> material, tipo de folha, aberto/fechado e outras propriedades ficam em “Detalhes”. Toque em ◎ ao lado de um campo para a trena preenchê-lo.</p>
@@ -325,7 +325,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.5';
+  var VERSAO = '2.6';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -756,41 +756,52 @@ button:disabled{opacity:.38}
      Brando: cantos presumidos (ângulo do desenho, normalmente 90°).
      Fraco: manter tamanho, direção e posição atuais (o que ainda não foi medido).
      ===================================================================== */
-  var PESO = { M: 100, D: 100, C: 100, P: 10, R: 10, L: 0.3, A: 0.3, X: 0.05, T: 5, Lg: 0.003, Ag: 0.003, Xg: 0.02 };
+  var PESO = { M: 100, D: 100, C: 100, P: 10, P2: 3, S: 0.15, R: 10, L: 0.3, A: 0.3, X: 0.05, T: 5, Tv: 0.5, Lg: 0.003, Ag: 0.003, Xg: 0.02 };
 
   // Parede que segura a orientação do desenho: a mais longa sem canto livre nas pontas.
-  function paredeRef(F) {
-    var n = F.pts.length, nw = nParedes(F), melhor = -1, lm2 = -1;
-    for (var i = 0; i < nw; i++) {
-      var ok = true, j = (i + 1) % n;
-      if (temCanto(F, i) && canto(F, i).e === 'livre') ok = false;
-      if (temCanto(F, j) && canto(F, j).e === 'livre') ok = false;
-      var l = comp(F, i);
-      if (ok && l > lm2) { lm2 = l; melhor = i; }
+  // Com "mole" (cantos do fim do contorno, que cedem primeiro), a referência é procurada antes entre as paredes que vêm antes deles: são as que não giram.
+  function paredeRef(F, mole) {
+    var n = F.pts.length, nw = nParedes(F), melhor = -1, lm2 = -1, lim = nw, vm;
+    if (mole) for (vm in mole) if (+vm > 0 && +vm < lim) lim = +vm;
+    for (var passo = 0; passo < 2 && melhor < 0; passo++) {
+      for (var i = 0; i < (passo ? nw : lim); i++) {
+        var ok = true, j = (i + 1) % n;
+        if (temCanto(F, i) && canto(F, i).e === 'livre') ok = false;
+        if (temCanto(F, j) && canto(F, j).e === 'livre') ok = false;
+        var l = comp(F, i);
+        if (ok && l > lm2) { lm2 = l; melhor = i; }
+      }
     }
     return melhor;
   }
 
   // opt.alvos = { índice: {x,y} } (arrasto); opt.base = pontos de referência (padrão: os atuais).
-  function ajustar(F, opt) {
+  // opt.soltos = { canto } cantos que não seguram enquanto um nó é arrastado para dobrar a parede.
+  // opt.mole = { canto } cantos presumidos do fim do contorno, que cedem primeiro; opt.fraco = fator dos pesos fracos.
+  // opt.soltas = { p: { parede }, d: { diagonal } } medidas que não fecham com as de menor número: só puxam com peso brando.
+  function ajustarBase(F, opt) {
     opt = opt || {};
     var P0 = opt.base || F.pts, Pi = F.pts, n = P0.length, nw = nParedes(F), i;
     if (n < 2) return Pi.slice();
     var arr = !!opt.alvos, alvos = opt.alvos || {};
     var WL = arr ? PESO.Lg : PESO.L, WA = arr ? PESO.Ag : PESO.A, WX = arr ? PESO.Xg : PESO.X;
+    if (opt.fraco) { WL *= opt.fraco; WA *= opt.fraco; WX *= opt.fraco; }
+    var mole = opt.mole || {}, soltos = opt.soltos || {}, solP = (opt.soltas && opt.soltas.p) || {}, solD = (opt.soltas && opt.soltas.d) || {};
     var L0 = [], U0 = [];
     for (i = 0; i < nw; i++) {
       var a0 = P0[i], b0 = P0[(i + 1) % n], dx0 = b0.x - a0.x, dy0 = b0.y - a0.y, l0 = Math.hypot(dx0, dy0);
       L0.push(l0); U0.push(l0 > 1e-9 ? { x: dx0 / l0, y: dy0 / l0 } : { x: 1, y: 0 });
     }
-    var ref = paredeRef(F), cant = [], Lref = [];
+    var ref = paredeRef(F, opt.mole || opt.refMole), cant = [], Lref = [];
     for (var v = 0; v < n; v++) {
       if (!temCanto(F, v)) { cant.push(null); Lref.push(0); continue; }
       var c = canto(F, v);
-      cant.push(c.e === 'livre' ? null : { w: c.e === 'conf' ? PESO.C : PESO.P, alvo: (c.a || 0) * Math.PI / 180 });
-      Lref.push(Math.sqrt(Math.max(L0[paredeAntes(F, v)], 1e-4) * Math.max(L0[v], 1e-4)));
+      cant.push(c.e === 'livre' || soltos[v] ? null : { w: c.e === 'conf' ? PESO.C : (mole[v] ? PESO.S * mole[v] : (opt.mole ? PESO.P2 : PESO.P)), alvo: (c.a || 0) * Math.PI / 180 });
+      var lr0 = Math.sqrt(Math.max(L0[paredeAntes(F, v)], 1e-4) * Math.max(L0[v], 1e-4));
+      Lref.push(opt.lmin && c.e === 'pres' && !mole[v] ? Math.max(lr0, opt.lmin) : lr0);      // canto de dente pequeno não fica barato de entortar
     }
-    var diags = (F.diags || []).filter(function (d) { return d.med != null && d.a < n && d.b < n; });
+    var diags = [], dPeso = [];
+    (F.diags || []).forEach(function (d, k) { if (d.med != null && d.a < n && d.b < n) { diags.push(d); dPeso.push(solD[k] ? PESO.S : PESO.D); } });
     var x = new Array(2 * n);
     for (i = 0; i < n; i++) { x[2 * i] = Pi[i].x; x[2 * i + 1] = Pi[i].y; }
     var res = function (vv) {
@@ -800,7 +811,7 @@ button:disabled{opacity:.38}
         var w = F.paredes[i], cr = dx * U0[i].y - dy * U0[i].x;
         r.push(WA * cr);
         r.push(i === ref ? PESO.R * cr : 0);
-        r.push(w.med != null ? PESO.M * (l - w.med) : WL * (l - L0[i]));
+        r.push(w.med != null ? (solP[i] ? PESO.S : PESO.M) * (l - w.med) : WL * (l - L0[i]));
         if (F.circ && i > 0) r.push(PESO.C * (l - Math.hypot(vv[2] - vv[0], vv[3] - vv[1])));
       }
       for (q = 0; q < n; q++) {
@@ -814,11 +825,11 @@ button:disabled{opacity:.38}
       }
       for (q = 0; q < diags.length; q++) {
         var A = diags[q].a, B = diags[q].b;
-        r.push(PESO.D * (Math.hypot(vv[2 * B] - vv[2 * A], vv[2 * B + 1] - vv[2 * A + 1]) - diags[q].med));
+        r.push(dPeso[q] * (Math.hypot(vv[2 * B] - vv[2 * A], vv[2 * B + 1] - vv[2 * A + 1]) - diags[q].med));
       }
       for (i = 0; i < n; i++) {
         var al = alvos[i];
-        if (al) r.push(PESO.T * (vv[2 * i] - al.x), PESO.T * (vv[2 * i + 1] - al.y));
+        if (al) { var wt = al.w != null ? al.w : PESO.T; r.push(wt * (vv[2 * i] - al.x), wt * (vv[2 * i + 1] - al.y)); }
         else r.push(WX * (vv[2 * i] - P0[i].x), WX * (vv[2 * i + 1] - P0[i].y));
       }
       return r;
@@ -828,6 +839,91 @@ button:disabled{opacity:.38}
     for (i = 0; i < n; i++) novos.push({ x: x[2 * i], y: x[2 * i + 1] });
     if (F.circ) { var s = dist(novos[0], novos[1]), R = s / Math.SQRT2; F.paredes.forEach(function (w) { w.fl = R - s / 2; }); }
     return novos;
+  }
+
+  /* ---------- ordem das medidas: o erro vai para o fim do contorno ----------
+     1) Medidas que não fecham com os ângulos presumidos: cedem primeiro três cantos do fim do contorno (o A, que fecha, e os
+        últimos antes dele). As primeiras paredes ficam como foram medidas e no ângulo presumido; a última sai torta.
+     2) Medidas e cantos travados que não fecham entre si: vale a medida de menor número e a de maior número fica com a diferença
+        (diagonais contam como as últimas). A medida que ficou com a diferença aparece em laranja, como conflito.
+     Enquanto tudo fecha, o resultado é o do ajuste de sempre (ajustarBase), sem nada disto. */
+  var EPS_PRES = 0.05, FRACO_FIM = 1 / 60, K_SOLTA = 12;
+  // Os três cantos que cedem primeiro: não travados, escolhidos do fim para trás (A, o último, o penúltimo…). Um canto perto demais
+  // do primeiro escolhido, ou alinhado com os dois primeiros, é pulado: dobradiças juntas (um dente pequeno no fim do contorno)
+  // teriam de girar muito para fechar pouco. P = pontos do desenho; D = diagonal da caixa do contorno.
+  function cantosDoFim(F, P, D) {
+    var n = P.length, m = {}, esc = [], q, v;
+    for (q = 0; q < n && esc.length < 3; q++) {
+      v = q === 0 ? 0 : n - q;
+      if (canto(F, v).e === 'conf') continue;
+      if (esc.length === 1 && dist(P[v], P[esc[0]]) < 0.2 * D) continue;
+      if (esc.length === 2) {
+        var a = P[esc[0]], b = P[esc[1]], l = dist(a, b) || 1e-9;
+        if (Math.abs((P[v].x - a.x) * (b.y - a.y) - (P[v].y - a.y) * (b.x - a.x)) / l < 0.15 * D) continue;
+      }
+      esc.push(v); m[v] = esc.length < 3 ? 1 : 3;      // a terceira, mais atrás, é três vezes mais firme: só gira o quanto precisar
+    }
+    return m;
+  }
+  // Como ficou um ajuste: n = medidas e cantos travados que não fecham (fora as medidas soltas), duro = soma dos quadrados
+  // dessas diferenças (m²), pres = maior desvio (graus) de um canto presumido.
+  function estadoAjuste(F, pts, sol) {
+    var guarda = F.pts, n = pts.length, st = { n: 0, duro: 0, pres: 0 }, nw = nParedes(F), i, v;
+    F.pts = pts;
+    for (i = 0; i < nw; i++) {
+      var w = F.paredes[i];
+      if (w.med == null || (sol && sol.p[i])) continue;
+      var e = comp(F, i) - w.med;
+      st.duro += e * e; if (Math.abs(e) > 0.005) st.n++;
+    }
+    (F.diags || []).forEach(function (d, k) {
+      if (d.med == null || d.a >= n || d.b >= n || (sol && sol.d[k])) return;
+      var e2 = dist(pts[d.a], pts[d.b]) - d.med;
+      st.duro += e2 * e2; if (Math.abs(e2) > 0.005) st.n++;
+    });
+    for (v = 0; v < n; v++) {
+      if (!temCanto(F, v)) continue;
+      var c = canto(F, v), t = turnEm(pts, v);
+      if (c.e === 'livre' || t === null) continue;
+      var dv = Math.abs(wrapPi(t - c.a * Math.PI / 180));
+      if (c.e === 'conf') {
+        var lr = Math.sqrt(Math.max(comp(F, paredeAntes(F, v)), 1e-4) * Math.max(comp(F, v), 1e-4)), rr = lr * 2 * Math.sin(dv / 2);
+        st.duro += rr * rr; if (dv * 180 / Math.PI > 0.3) st.n++;
+      } else st.pres = Math.max(st.pres, dv * 180 / Math.PI);
+    }
+    F.pts = guarda;
+    return st;
+  }
+  function ajustar(F, opt) {
+    opt = opt || {};
+    var n = F.pts.length;
+    if (opt.alvos || !F.fechado || F.circ || n < 3) return ajustarBase(F, opt);      // arrasto, linha aberta e círculo: como sempre
+    var P0 = opt.base || F.pts, cx = caixaDe(P0), D = Math.hypot(cx.w, cx.h), mole = cantosDoFim(F, P0, D), lmin = 0.25 * D;
+    // Se o desenho de partida já tem canto presumido fora do ângulo (o erro estava no fim do contorno), a parede que segura a
+    // orientação é uma do começo, que não girou: assim o desenho não fica rodado na tela quando a medida é corrigida.
+    var torto = estadoAjuste(F, F.pts, null).pres > EPS_PRES;
+    var pts = ajustarBase(F, torto ? { base: opt.base, refMole: mole } : opt);
+    var st = estadoAjuste(F, pts, null);
+    if (!st.n && st.pres <= EPS_PRES) return pts;                    // tudo fecha
+    pts = ajustarBase(F, { base: opt.base, mole: mole, fraco: FRACO_FIM, lmin: lmin });
+    st = estadoAjuste(F, pts, null);
+    if (!st.n) return pts;
+    var sol = { p: {}, d: {} }, cand = [], q, algum = false, lim2 = K_SOLTA * st.duro, presLim = st.pres + 2;
+    for (q = (F.diags || []).length - 1; q >= 0; q--) if (F.diags[q].med != null && F.diags[q].a < n && F.diags[q].b < n) cand.push({ t: 'd', k: q });
+    for (q = nParedes(F) - 1; q >= 0; q--) if (F.paredes[q].med != null) cand.push({ t: 'p', k: q });
+    for (q = 0; q < cand.length && st.n; q++) {
+      var s = cand[q];
+      sol[s.t][s.k] = true;
+      var p2 = ajustarBase(F, { base: opt.base, mole: mole, fraco: FRACO_FIM, lmin: lmin, soltas: sol }), s2 = estadoAjuste(F, p2, sol);
+      var dif = s.t === 'p' ? dist(p2[s.k], p2[(s.k + 1) % n]) - F.paredes[s.k].med : dist(p2[F.diags[s.k].a], p2[F.diags[s.k].b]) - F.diags[s.k].med;
+      if (s2.n < st.n && dif * dif <= lim2 && s2.pres <= presLim) { pts = p2; st = s2; algum = true; }
+      else delete sol[s.t][s.k];
+    }
+    if (algum) {      // com a medida solta, os cantos presumidos podem voltar ao ângulo deles
+      var p3 = ajustarBase(F, { base: opt.base, soltas: sol, refMole: mole }), s3 = estadoAjuste(F, p3, sol);
+      if (!s3.n && s3.pres <= EPS_PRES) pts = p3;
+    }
+    return pts;
   }
 
   /* ---------- quanto falta medir (graus de liberdade) ---------- */
@@ -1493,6 +1589,34 @@ button:disabled{opacity:.38}
     resolverForma(f, true);
   }
 
+  // Estado de um canto a partir do desenho, depois de uma mudança feita à mão: alinhado (0°) ou 90° presumido se o desenho
+  // ficou certinho (dentro de tol graus); senão Livre, com o ângulo desenhado. "auto" marca o Livre posto pelo app
+  // (não escolhido no botão): ele volta a presumido sozinho se o desenho voltar a ficar reto ou no esquadro.
+  function cantoDoDesenho(tg, tol) {
+    if (Math.abs(tg) <= tol) return { e: 'pres', a: 0 };
+    if (Math.abs(Math.abs(tg) - 90) <= tol) return { e: 'pres', a: tg >= 0 ? 90 : -90 };
+    return { e: 'livre', a: Math.round(tg * 10) / 10, auto: true };
+  }
+  // Reavalia o canto u pelo desenho. Presumido que continua no ângulo que tinha (dentro de tol) não muda; Livre escolhido
+  // no botão continua Livre; canto travado só muda com travado = true.
+  function redefinirCanto(F, u, tol, travado) {
+    if (!temCanto(F, u)) return;
+    var c = canto(F, u), t = turnEm(F.pts, u), tg = t === null ? 0 : t * 180 / Math.PI;
+    if (c.e === 'livre' && !c.auto) { F.cantos[u] = { e: 'livre', a: Math.round(tg * 10) / 10 }; return; }
+    if (c.e === 'conf' && !travado) return;
+    if (c.e !== 'livre' && Math.abs(wrapPi((tg - c.a) * Math.PI / 180)) * 180 / Math.PI <= tol) return;
+    F.cantos[u] = cantoDoDesenho(tg, tol);
+  }
+  // Depois de dobrar a parede arrastando um nó: o nó e os dois vizinhos passam a valer como ficaram no desenho.
+  function cantosDaDobra(F, a) {
+    [a.va, a.v, a.vd].forEach(function (u) { if (a.soltos[u]) redefinirCanto(F, u, 1, false); });
+  }
+  // Distância (na tela) de p à linha a–b e o ponto da linha mais perto de p, sem chegar às pontas.
+  function projLinha(p, a, b) {
+    var dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0.04, 0.96);
+    return { d: Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / Math.sqrt(l2), p: { x: a.x + t * dx, y: a.y + t * dy } };
+  }
+
   // Posição (m) de um item ao longo da parede: porta, janela ou elemento de parede.
   function larguraItem(o) {
     if (o.tipo === 'porta' || o.tipo === 'janela') return o.larg != null ? o.larg : PADRAO[o.tipo];
@@ -1535,7 +1659,7 @@ button:disabled{opacity:.38}
     mover(w.ab, w2.ab); mover(w.el, w2.el);
     F.pts.splice(i + 1, 0, N);
     F.paredes.splice(i + 1, 0, w2);
-    F.cantos.splice(i + 1, 0, { e: 'pres', a: 0 });
+    F.cantos.splice(i + 1, 0, tinha != null ? { e: 'pres', a: 0, tot: tinha } : { e: 'pres', a: 0 });      // tot = medida que a parede inteira tinha
     F.diags.forEach(function (d) { if (d.a > i) d.a++; if (d.b > i) d.b++; });
     if (f === 0) remapearParedes(function (j) { return j > i ? j + 1 : j; });
     return { tinha: tinha, perdeu: perdeu, v: i + 1 };
@@ -1557,6 +1681,9 @@ button:disabled{opacity:.38}
     var t = turnEm(F.pts, v), reto = t !== null && Math.abs(t) < 2 * Math.PI / 180;
     var novo = novaParede(tipoDe(Q.x - P.x, Q.y - P.y, TOL)); novo.esp = wp.esp; novo.mat = wp.mat;
     novo.med = reto && wp.med != null && wn.med != null ? Math.round((wp.med + wn.med) * 1000) / 1000 : null;
+    var cv = F.cantos[v];      // nó posto e tirado sem medir os trechos: a medida que a parede tinha volta
+    if (novo.med == null && reto && wp.med == null && wn.med == null && cv && cv.e === 'pres' && cv.tot != null && Math.abs(Lt - cv.tot) < 0.005) novo.med = cv.tot;
+    if (wp.meia && wn.meia) { novo.meia = true; novo.alt = wp.alt != null ? wp.alt : (wn.alt != null ? wn.alt : null); }
     wp.ab.concat(wp.el).forEach(function (o) {
       var g = posParede(F, ip, o);
       o.frac = (g.s + g.w / 2) / Lt; if (o.ref === 'b') o.dist = null;
@@ -1572,6 +1699,7 @@ button:disabled{opacity:.38}
     F.pts.splice(v, 1);
     F.cantos.splice(v, 1);
     var nn = F.pts.length;
+    if (!reto) { redefinirCanto(F, (v - 1 + nn) % nn, 3, true); redefinirCanto(F, v % nn, 3, true); }      // os cantos vizinhos ficam como o desenho ficou
     F.diags = F.diags.filter(function (d) { return d.a !== v && d.b !== v; });
     F.diags.forEach(function (d) { if (d.a > v) d.a--; if (d.b > v) d.b--; });
     F.diags = F.diags.filter(function (d) {
@@ -4559,7 +4687,7 @@ button:disabled{opacity:.38}
           return true;
         }
         var p = cachePres[f];
-        if (p && sala.temEscala && F.paredes.some(function (w) { return w.med != null; })) {
+        if (p && sala.temEscala && !(arrasto && arrasto.ativo && arrasto.dobra && arrasto.f === f) && F.paredes.some(function (w) { return w.med != null; })) {
           var ks = Object.keys(p.c);
           if (ks.length) {
             var mx = 0; ks.forEach(function (v) { mx = Math.max(mx, p.c[v]); });
@@ -4943,7 +5071,7 @@ button:disabled{opacity:.38}
     resolverForma(sel.f, true);
     sel = { t: 'canto', f: sel.f, i: r.v };
     salvar(); render();
-    toast('Nó ' + letra(r.v) + ' criado. Arraste-o para dar forma.' + (r.tinha != null ? ' A medida da parede foi limpa: meça os dois trechos.' : '') + (r.perdeu ? ' Algumas distâncias ao canto precisam ser medidas de novo.' : ''), 4200);
+    toast('Nó ' + letra(r.v) + ' criado. Puxe-o de lado para dobrar a parede.' + (r.tinha != null ? ' A medida da parede foi limpa: meça os dois trechos.' : '') + (r.perdeu ? ' Algumas distâncias ao canto precisam ser medidas de novo.' : ''), 4200);
   }
   function apagarNo() {
     if (!sel || sel.t !== 'canto') return;
@@ -5518,6 +5646,17 @@ button:disabled{opacity:.38}
       a.definida = sala.temEscala && analisar(sala.formas[a.f], sala.formas).gl === 0;
     }
     a.m0 = Tinv(a.p0);
+    if (a.tipo === 'no') {      // nó alinhado (posto com "+ Nó") ou canto Livre: o arrasto dobra a parede; os cantos vizinhos não seguram
+      var Fn = sala.formas[a.f], nn = Fn.pts.length;
+      if (!Fn.circ && temCanto(Fn, a.v)) {
+        var cn = canto(Fn, a.v);
+        if (cn.e === 'livre' || (cn.e === 'pres' && Math.abs(cn.a) < 1)) {
+          a.dobra = cn.e === 'livre' ? 'livre' : 'reto'; a.reto = a.dobra === 'reto'; a.soltos = {};
+          a.va = Fn.fechado ? (a.v - 1 + nn) % nn : a.v - 1; a.vd = Fn.fechado ? (a.v + 1) % nn : a.v + 1;
+          [a.va, a.v, a.vd].forEach(function (u) { if (temCanto(Fn, u) && canto(Fn, u).e !== 'conf') a.soltos[u] = true; });
+        }
+      }
+    }
     if (a.tipo === 'caixa') {      // guarda o centro, o contorno em volta do centro e o giro da peça na planta
       var Qc = quadCaixa(sala.formas[a.f], a.i, a.o), cc = centroDe(Qc), ndc = normalDentro(sala.formas[a.f], a.i);
       a.c0 = cc; a.rel = Qc.map(function (q) { return { x: q.x - cc.x, y: q.y - cc.y }; });
@@ -5621,10 +5760,16 @@ button:disabled{opacity:.38}
     var a = arrasto, d = Tinv(p), dx = d.x - a.m0.x, dy = d.y - a.m0.y, F = a.f != null ? sala.formas[a.f] : null, al = {};
     a.lupa = null; a.guias = [];
     if (a.tipo === 'no') {
-      var im = ima(p, F, a.v);
+      var im = ima(p, F, a.v), pn = im.p;
       a.guias = im.guias; a.lupa = p;
-      al[a.v] = Tinv(im.p);
-      F.pts = ajustar(F, { alvos: al, base: a.base });
+      if (a.dobra) {      // a menos de 10 px da linha entre os vizinhos o nó fica nela (parede reta: só desliza); passando disso, dobra
+        var pl = projLinha(pn, T(a.base[a.va]), T(a.base[a.vd]));
+        a.reto = pl.d < 10;
+        if (a.reto) pn = pl.p;
+      }
+      al[a.v] = Tinv(pn);
+      if (a.dobra) [a.va, a.vd].forEach(function (u) { if (u !== a.v && a.base[u]) al[u] = { x: a.base[u].x, y: a.base[u].y, w: PESO.Tv }; });      // os vizinhos ficam onde estavam
+      F.pts = ajustar(F, { alvos: al, base: a.base, soltos: a.soltos });
     } else if (a.tipo === 'parede') {
       var i = a.i, n = F.pts.length, j = (i + 1) % n, A = a.base[i], B = a.base[j];
       var ex = B.x - A.x, ey = B.y - A.y, el2 = Math.hypot(ex, ey) || 1, nx = -ey / el2, ny = ex / el2, s = dx * nx + dy * ny;
@@ -5664,6 +5809,7 @@ button:disabled{opacity:.38}
       toast('Esta forma já está definida pelas medidas e cantos travados. Limpe uma medida ou solte um canto para mudar.', 4200);
     } else if (a.tipo === 'no' || a.tipo === 'parede') {
       var antes = F.pts.map(function (q) { return { x: q.x, y: q.y }; });
+      if (a.tipo === 'no' && a.dobra && !(a.dobra === 'reto' && a.reto)) cantosDaDobra(F, a);
       F.pts = ajustar(F);
       var mx = 0, c = caixaDe(F.pts);
       antes.forEach(function (q, j) { mx = Math.max(mx, dist(q, F.pts[j])); });
@@ -7400,7 +7546,7 @@ button:disabled{opacity:.38}
       soltarArrasto(); arrasto = null; vistaFixa = false; render();
       return a.tipo;
     },
-    inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal,
+    inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
