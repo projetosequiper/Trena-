@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.7 em 12/12/2026, à noite). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.8 em 14/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -265,6 +265,24 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v2.8 (14/12/2026): trocar de cômodo sem o menu
+
+Feita no Claude Code (PC do Marcelo), em cima da v2.7 (commit 327299d). Mudaram o `index.html` e o `sw.js` (só o nome do cache, que estava parado em 1.7 desde a v1.7; como o `sw.js` busca na rede primeiro, isso nunca impediu atualização).
+
+Pedido do usuário: alternar os cômodos sem passar pelo menu, com setinhas e também passando o dedo para a direita ou para a esquerda, "só se ficar sem dúvidas".
+
+- **Faixa do cômodo** (`#ambBarra`), logo abaixo do topo e acima da linha vermelha: **‹ nome do cômodo n/N ›**. O nome do cômodo saiu do topo e veio para esta faixa: no topo ele ficava com uns 70 a 100 px num iPhone (aparecia "Sauna úm…"); agora ocupa a largura toda, com reticências se não couber. O topo ficou com ≡, o nome do cliente (agora em 14 px), a trena, a versão e o ⋯. O desenho perdeu uns 30 px de altura.
+- **Setas:** ‹ cômodo anterior, › próximo, na ordem da lista do ≡. Não dá a volta: no primeiro e no último cômodo a seta do lado fica apagada. Com um cômodo só, as duas ficam apagadas e o n/N some.
+- **Deslize:** na faixa do nome ou no painel de baixo, dedo para a esquerda = próximo cômodo, para a direita = anterior. Regra: pelo menos 50 px na horizontal, 1,5 vez mais horizontal que vertical, em até 1,5 s. No fim da lista avisa "Este é o último cômodo." ou "Este é o primeiro cômodo.". O desenho entra deslizando do lado certo (sem animação se o iPhone estiver com "Reduzir movimento").
+- **Por que o deslize não vale em cima do desenho:** ali um dedo já desenha o contorno (cômodo vazio e modos de traço), arrasta nós, paredes e peças, e anda pelo desenho com zoom. Um deslize que às vezes troca de cômodo e às vezes desenha seria ambíguo. O 3D, a planta geral e o editor de foto cobrem a tela inteira, então lá também não troca.
+- **Botão no caminho do dedo:** se o dedo andou mais de 12 px, o botão onde o deslize começou não é apertado (`engoleClique`), como o iPhone já faz. Toque parado continua apertando normalmente.
+- **Nome em edição:** trocar de cômodo tira o foco do campo antes, e o nome digitado fica no cômodo certo (salvo no `change`). Com o campo em edição, arrastar em cima dele é do texto e não troca de cômodo.
+- **Ao trocar:** igual a escolher pelo ≡ (`abrirAmb`): volta para a Planta baixa, sem seleção, sai do modo em andamento e fecha a folha aberta. Nada é apagado.
+- Na primeira vez que alguém usa as setas aparece uma dica de que também dá para deslizar (`equiper-dica-deslize`, uma vez por aparelho). A ajuda ("Como usar") ganhou o item "Trocar de cômodo".
+- Código: `renderAmbBarra`, `trocarAmb` e `deslizeTroca`, perto de `cliTopo`; `renderAmbBarra()` é chamada em `render()`. **Modo ERP intacto:** o bloco e os ganchos não foram tocados, e a barra do ERP continua abaixo da linha vermelha.
+
+Testes da v2.8 (navegador do Claude Code, 390 e 320 px): três cômodos (sala, sauna seca, piscina); setas nos dois sentidos e apagadas nas pontas; deslize para os dois lados na faixa (inclusive começando em cima do nome) e no painel (inclusive começando em cima de "Próximo que falta", sem apertá-lo); toque normal nos botões do painel continua funcionando; arrastar na vertical, deslize curto (40 px), diagonal e deslize lento (1,7 s) não trocam; deslize em cima do desenho não troca e não mexe na forma; aviso no último cômodo; nome editado e trocado pela seta fica no cômodo certo e salvo; cliente com um cômodo só; nome longo com reticências; 320 px sem rolagem lateral. Parte dos toques foi simulada como dedo (`pointerType` touch). **Ainda não testado no iPhone.**
 
 ### v2.7 (12/12/2026): modo ERP (NÃO REMOVER)
 
