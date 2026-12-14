@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.8 em 14/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.9 em 14/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -265,6 +265,20 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v2.9 (14/12/2026): deslizar o dedo no desenho troca de cômodo
+
+Feita no Claude Code (PC do Marcelo), em cima da v2.8 (commit 377ee71). Mudaram o `index.html` e o `sw.js` (só o nome do cache).
+
+Retorno do usuário no iPhone: as setas funcionaram, mas arrastar o dedo sobre a tela não trocou de cômodo. Causa: na v2.8 o deslize valia só na faixa do nome e no painel; em cima do desenho, um dedo que anda num lugar vazio, sem zoom, não fazia nada.
+
+- **Deslize no desenho:** troca de cômodo quando o dedo começa num lugar vazio e o gesto é rápido: até 0,5 s, pelo menos 60 px na horizontal e no mínimo o dobro do que andou na vertical (`direcaoDeslize`). Vale na planta e nos cortes. Dedo para a esquerda = próximo cômodo.
+- **O que continua igual (por isso não fica ambíguo):** começando num nó ou em cima do que está selecionado, o dedo arrasta; com zoom, o dedo anda pela vista; com uma ferramenta de traçar ligada (forma por cima, região, corte, viga), o dedo desenha. Dois dedos continuam sendo zoom. Deslize lento ou inclinado não troca. A troca só usa o gesto que antes não fazia nada.
+- **Cômodo vazio:** o dedo desenha o contorno, que volta ao ponto de partida. Um risco rápido, reto, deitado e de um lado ao outro nunca é contorno, e passou a trocar de cômodo (`deslizeNoTraco`, conferido antes do reconhecimento do desenho). Risco lento continua dando o aviso "Não entendi o desenho"; risco em L e contorno fechado continuam virando planta. Com um cômodo só, segue como desenho.
+- **Topo também:** o deslize passou a valer no topo (≡, cliente, trena, versão), além da faixa do nome e do painel.
+- **Faixa, topo e painel no iPhone:** o dedo agora é lido pelos eventos de toque (`touchstart`/`touchend`), que no iPhone chegam até o fim do gesto mesmo se o navegador ensaiar rolar a página; os eventos de ponteiro podiam ser cancelados no meio (`pointercancel`). Deslize para o lado bloqueia a rolagem da página (`preventDefault` no `touchmove`); para cima e para baixo, não. Mouse e caneta continuam pelos eventos de ponteiro. Um gesto que manda ponteiro e toque juntos troca uma vez só.
+- Dica da primeira vez e item "Trocar de cômodo" da ajuda atualizados.
+- **Testado no navegador do PC em tamanho de iPhone (375×812, toque emulado), com eventos sintéticos:** deslize rápido no vazio da planta troca nos dois sentidos; lento (0,8 s), inclinado, começando num nó (arrasta o nó) e com zoom (anda a vista) não trocam; no cômodo vazio o risco rápido troca, e o lento, o L e o contorno fechado não; com a ferramenta de corte o risco vira linha de corte; no painel, no topo e no nome (eventos de toque) troca, no último cômodo avisa, toque parado no botão continua apertando e mouse no painel troca. Sem erros no console. **Ainda não testado no iPhone.** Modo ERP intacto.
 
 ### v2.8 (14/12/2026): trocar de cômodo sem o menu
 

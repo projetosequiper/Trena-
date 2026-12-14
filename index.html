@@ -14,7 +14,7 @@ body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.38}
 
-#topo{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 4px;background:var(--card)}
+#topo{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 4px;background:var(--card);touch-action:pan-y}
 #titTopo{flex:1;min-width:0;display:flex;flex-direction:column}
 #cliTopo{border:0;background:transparent;padding:6px 4px;font:inherit;font-size:14px;font-weight:600;color:var(--preto);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #cliTopo.vazio{color:#9a5300}
@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">2.8</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">2.9</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -297,7 +297,7 @@ button:disabled{opacity:.38}
     <div class="grupo">
       <h3>Como usar</h3>
       <p><b>Planta:</b> desenhe o contorno com o dedo, toque numa parede (fica vermelha) e aperte o botão da trena. A medida entra e o app passa para o próximo item que falta.</p>
-      <p><b>Trocar de cômodo:</b> setas ‹ › ao lado do nome do cômodo, ou deslize o dedo para o lado na faixa do nome ou no painel de baixo (para a esquerda vai para o próximo). Em cima do desenho o dedo continua desenhando e arrastando, por isso ali o deslize não troca de cômodo. ≡ mostra a lista de todos.</p>
+      <p><b>Trocar de cômodo:</b> setas ‹ › ao lado do nome do cômodo, ou deslize o dedo rápido para o lado (para a esquerda vai para o próximo): no desenho, no topo, na faixa do nome ou no painel de baixo. No desenho o deslize só troca quando começa num lugar vazio: começando num nó ou em cima do que está selecionado o dedo arrasta, com zoom ele move a vista e com uma ferramenta de traçar ligada (forma, região, corte, viga) ele desenha. No cômodo ainda vazio, o risco rápido e reto para o lado também troca: o contorno é o traço que volta ao ponto de partida. ≡ mostra a lista de todos.</p>
       <p><b>O que falta:</b> o selo no canto do desenho diz quantas medidas faltam para a forma ficar definida. Toque nele para ir ao próximo item.</p>
       <p><b>Cantos:</b> toque num canto (letra A, B, C…). “Esquadro” trava em 90° um canto conferido; “Presumido” é o padrão (cede às medidas); “Livre” deixa o ângulo sair das medidas. “Diagonal” mede de um canto a outro. Quando as medidas não fecham, as primeiras paredes ficam como foram medidas e a diferença vai para o fim do contorno (as paredes de maior número).</p>
       <p><b>Editar:</b> arraste os nós da forma selecionada (aparece uma lupa). Com uma parede selecionada, arraste-a para mover paralela. “+ Nó” divide a parede onde você tocou: arrastado ao longo da parede o nó desliza; puxado de lado, dobra a parede. Canto “Livre” também se move solto. “Apagar nó” junta duas paredes.</p>
@@ -353,7 +353,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '2.8';
+  var VERSAO = '2.9';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1392,8 +1392,9 @@ button:disabled{opacity:.38}
   }
   function carregarLev(id) { try { var s = localStorage.getItem(CH_PREF + id); return s ? normalizarLev(JSON.parse(s)) : null; } catch (e) { return null; } }
   // Linha do cliente no topo: "Cliente · Obra"; vazio fica laranja e convida a preencher.
-  // Troca de cômodo sem o menu (v2.8): setas ‹ › da faixa do nome e deslize para o lado na faixa ou no painel de baixo.
-  // No desenho o dedo continua sendo só do desenho (traçar, arrastar nós e peças, andar com zoom).
+  // Troca de cômodo sem o menu: setas ‹ › da faixa do nome (v2.8) e deslize para o lado no topo, na faixa, no painel de
+  // baixo e no desenho (v2.9). No desenho só troca o deslize rápido que começa num lugar vazio: o dedo que traça, arrasta
+  // um nó ou o que está selecionado, ou anda pela vista com zoom, continua fazendo só isso.
   function renderAmbBarra() {
     var n = lev.ambientes.length, k = lev.atual;
     $('ambAnt').disabled = k <= 0;
@@ -1401,7 +1402,7 @@ button:disabled{opacity:.38}
     $('ambPos').textContent = n > 1 ? (k + 1) + '/' + n : '';
     $('ambPos').hidden = n <= 1;
   }
-  var DICA_DESLIZE = 'equiper-dica-deslize', engoleClique = 0;
+  var DICA_DESLIZE = 'equiper-dica-deslize', engoleClique = 0, TEM_TOQUE = 'ontouchstart' in window;
   function trocarAmb(d, gesto) {
     var n = lev.ambientes.length, k = lev.atual + d;
     if (k < 0 || k >= n) { if (n > 1) toast(d > 0 ? 'Este é o último cômodo.' : 'Este é o primeiro cômodo.', 1600); return; }
@@ -1413,31 +1414,81 @@ button:disabled{opacity:.38}
     var t = $('tela'); t.classList.remove('entraDir', 'entraEsq'); void t.getBoundingClientRect(); t.classList.add(d > 0 ? 'entraDir' : 'entraEsq');
     if (!gesto) {
       var visto = null; try { visto = localStorage.getItem(DICA_DESLIZE); } catch (e) {}
-      if (!visto) { try { localStorage.setItem(DICA_DESLIZE, '1'); } catch (e) {} toast('Dica: também dá para trocar de cômodo deslizando o dedo para o lado na faixa do nome ou no painel de baixo.', 5000); }
+      if (!visto) { try { localStorage.setItem(DICA_DESLIZE, '1'); } catch (e) {} toast('Dica: também dá para trocar de cômodo deslizando o dedo rápido para o lado. No desenho, comece num lugar vazio.', 5000); }
     }
   }
-  // Deslize: pelo menos 50 px na horizontal, mais horizontal que vertical, em até 1,5 s. Para a esquerda = próximo cômodo.
-  // Dedo que andou mais de 12 px não aperta o botão onde começou (como no iPhone).
+  // Deslize no desenho: rápido (até 0,5 s), pelo menos 60 px na horizontal e o dobro do que andou na vertical.
+  // Devolve 1 (para a esquerda: próximo cômodo), -1 (para a direita: anterior) ou 0.
+  function direcaoDeslize(a, b, dt) {
+    var dx = b.x - a.x, dy = b.y - a.y;
+    if (dt > 500 || Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return 0;
+    return dx < 0 ? 1 : -1;
+  }
+  // Cômodo ainda vazio: o dedo desenha o contorno, que volta ao ponto de partida. Um risco rápido, reto, deitado e de um
+  // lado ao outro nunca é contorno: é deslize e troca de cômodo. Com um cômodo só, segue como desenho (e o aviso de sempre).
+  function deslizeNoTraco(t, p) {
+    if (lev.ambientes.length < 2 || !t.length || t.t0 == null) return false;
+    var a = t[0], d = direcaoDeslize(a, p, Date.now() - t.t0);
+    if (!d) return false;
+    var minx = p.x, maxx = p.x, miny = p.y, maxy = p.y, dx = Math.abs(p.x - a.x);
+    t.forEach(function (q) { minx = Math.min(minx, q.x); maxx = Math.max(maxx, q.x); miny = Math.min(miny, q.y); maxy = Math.max(maxy, q.y); });
+    if (maxy - miny > 0.35 * dx || maxx - minx > 1.15 * dx) return false;
+    trocarAmb(d, true); render();
+    return true;
+  }
+  // Deslize no topo, na faixa do nome e no painel: pelo menos 50 px na horizontal, mais horizontal que vertical, em até
+  // 1,5 s. Para a esquerda = próximo cômodo. Dedo que andou mais de 12 px não aperta o botão onde começou (como no iPhone).
+  // O dedo é lido pelos eventos de toque: no iPhone eles chegam até o fim do gesto mesmo quando o navegador ensaia rolar a
+  // página (os eventos de ponteiro seriam cancelados no meio). Mouse e caneta usam os eventos de ponteiro.
   function deslizeTroca(el) {
     var g = null;
+    function podeComecar(t) {
+      if (t.closest && t.closest('textarea, select, input:not(#nome)')) return false;
+      if (t.id === 'nome' && document.activeElement === t) return false;           // editando o nome: o dedo é do texto
+      return true;
+    }
+    function terminar(x, y) {
+      var dx = x - g.x, dy = y - g.y, dt = Date.now() - g.t, g0 = g; g = null;
+      if (Math.abs(dx) > 12 || Math.abs(dy) > 12) engoleClique = Date.now();
+      if (Math.abs(dx) >= 50 && Math.abs(dx) >= 1.5 * Math.abs(dy) && dt <= 1500) trocarAmb(dx < 0 ? 1 : -1, true);
+      else if (g0.nomeMouse && Math.abs(dx) < 6 && Math.abs(dy) < 6) { var i = g0.alvo; i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} }
+    }
+    el.addEventListener('touchstart', function (ev) {
+      g = null; engoleClique = 0;
+      if (ev.touches.length !== 1 || !podeComecar(ev.target)) return;
+      var t = ev.touches[0];
+      g = { dedo: t.identifier, x: t.clientX, y: t.clientY, t: Date.now(), alvo: ev.target };
+    }, { passive: true });
+    el.addEventListener('touchmove', function (ev) {
+      if (!g || g.dedo == null) return;
+      if (ev.touches.length !== 1) { g = null; return; }
+      var t = ev.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (ev.cancelable && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) ev.preventDefault();   // para o lado: a página não rola
+    }, { passive: false });
+    el.addEventListener('touchend', function (ev) {
+      if (!g || g.dedo == null) return;
+      for (var i = 0; i < ev.changedTouches.length; i++) {
+        var t = ev.changedTouches[i];
+        if (t.identifier === g.dedo) { terminar(t.clientX, t.clientY); return; }
+      }
+    });
+    el.addEventListener('touchcancel', function () { if (g && g.dedo != null) g = null; });
     el.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType === 'touch' && TEM_TOQUE) return;                          // dedo: eventos de toque, acima
       g = null; engoleClique = 0;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       var t = ev.target;
-      if (t.closest && t.closest('textarea, select, input:not(#nome)')) return;
-      if (t.id === 'nome' && document.activeElement === t) return;                 // editando o nome: o dedo é do texto
+      if (!podeComecar(t)) return;
       g = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: Date.now(), alvo: t };
       // Mouse sobre o nome: sem isso o navegador seleciona/arrasta o texto e cancela o gesto. Clique parado continua editando.
       if (ev.pointerType === 'mouse' && t.id === 'nome') { ev.preventDefault(); g.nomeMouse = true; }
     });
     el.addEventListener('pointerup', function (ev) {
-      if (!g || ev.pointerId !== g.id) { g = null; return; }
-      var dx = ev.clientX - g.x, dy = ev.clientY - g.y, dt = Date.now() - g.t, g0 = g; g = null;
-      if (Math.abs(dx) > 12 || Math.abs(dy) > 12) engoleClique = Date.now();
-      if (Math.abs(dx) >= 50 && Math.abs(dx) >= 1.5 * Math.abs(dy) && dt <= 1500) trocarAmb(dx < 0 ? 1 : -1, true);
-      else if (g0.nomeMouse && Math.abs(dx) < 6 && Math.abs(dy) < 6) { var i = g0.alvo; i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} }
+      if (ev.pointerType === 'touch' && TEM_TOQUE) return;
+      if (!g || g.dedo != null || ev.pointerId !== g.id) { if (g && g.dedo == null) g = null; return; }
+      terminar(ev.clientX, ev.clientY);
     });
-    el.addEventListener('pointercancel', function () { g = null; });
+    el.addEventListener('pointercancel', function (ev) { if (!(ev.pointerType === 'touch' && TEM_TOQUE) && g && g.dedo == null) g = null; });
     el.addEventListener('click', function (ev) {
       if (engoleClique && Date.now() - engoleClique < 700) { ev.stopPropagation(); ev.preventDefault(); }
       engoleClique = 0;
@@ -6013,12 +6064,12 @@ button:disabled{opacity:.38}
       return;
     }
     if (pinca) return;
-    if (!sala || (aba === 0 && MODOS_TRACO[modo])) { traco = [p]; render(); return; }
+    if (!sala || (aba === 0 && MODOS_TRACO[modo])) { traco = [p]; traco.t0 = Date.now(); render(); return; }
     if (aba === 0 && !modoToque() && !escolhaDiag) {
       var a = alcaEm(p);
       if (a) { a.p0 = p; a.ativo = false; arrasto = a; return; }
     }
-    toque = { p: p, moveu: false };
+    toque = { p: p, moveu: false, t: Date.now() };
   }
   function aoMover(ev) {
     var p = pos(ev);
@@ -6049,13 +6100,17 @@ button:disabled{opacity:.38}
     var p = pos(ev);
     delete dedos[ev.pointerId];
     if (pinca) { if (!Object.keys(dedos).length) { pinca = null; render(); } return; }
-    if (traco) { var t = traco; traco = null; terminarTraco(t); }
+    if (traco) { var t = traco; traco = null; if (!sala && deslizeNoTraco(t, p)) return; terminarTraco(t); }
     else if (arrasto) {
       var a = arrasto; arrasto = null;
       if (!a.ativo) tocarEm(p);
       else { arrasto = a; soltarArrasto(); arrasto = null; vistaFixa = false; render(); }
     } else if (toque) {
       if (!toque.moveu) { if (modoToque() && aba === 0) colocarItem(p); else tocarEm(p); }
+      else if (zoomV.k <= 1) {      // sem zoom, o dedo que andou no vazio não fazia nada: deslize rápido troca de cômodo
+        var dd = direcaoDeslize(toque.p, p, Date.now() - toque.t);
+        if (dd) { toque = null; trocarAmb(dd, true); return; }
+      }
       toque = null;
     }
   }
@@ -7548,7 +7603,7 @@ button:disabled{opacity:.38}
   $('btnLev').addEventListener('click', abrirLevantamento);
   $('ambAnt').addEventListener('click', function () { trocarAmb(-1); });
   $('ambProx').addEventListener('click', function () { trocarAmb(1); });
-  deslizeTroca($('ambBarra')); deslizeTroca($('painel'));
+  deslizeTroca($('topo')); deslizeTroca($('ambBarra')); deslizeTroca($('painel'));
   $('cliTopo').addEventListener('click', abrirLevantamento);
   $('btnVersao').addEventListener('click', function () { buscarAtualizacao(false); });
   $('btnFecharFolha').addEventListener('click', fecharFolha);

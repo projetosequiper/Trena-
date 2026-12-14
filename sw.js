@@ -1,5 +1,5 @@
 // Equiper Medição: guarda a página para abrir sem internet (rede primeiro, cópia guardada se falhar).
-var CACHE = 'equiper-medicao-2.8';
+var CACHE = 'equiper-medicao-2.9';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./', './index.html']); }).then(function () { return self.skipWaiting(); }));
 });
