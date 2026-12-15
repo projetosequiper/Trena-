@@ -266,6 +266,31 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.8 (15/12/2026): achar os pontos hidráulicos, alinhar e arrastar tubos; desce / sobe; ventilação
+
+Feita no chat do Claude (nuvem), em cima da v3.7 (commit 7cabc82). O usuário pediu: o tubo poder descer e também subir (ventilação depois do registro) e uma análise de como estava difícil achar os pontos hidráulicos e alinhar os tubos. Mudaram o `index.html` e o `sw.js`.
+
+O que a análise achou (tela de 390 px, ambiente de 6 × 4 m inteiro na tela, cerca de 45 px por metro):
+
+- O flange era uma bolinha de 3 px e o tubo só grudava a 18 px dele: menos do que a largura do dedo, que ainda cobre o ponto.
+- As bombas não tinham ponto nenhum para ligar tubo.
+- O traço era endireitado, mas ficava onde o dedo passou: nada o alinhava com flange, bomba ou outro tubo.
+- Depois de desenhado, o tubo não podia ser arrastado; o único acerto era medir até a parede ou apagar.
+- Traço começado perto de tubo e flange ao mesmo tempo podia grudar no errado.
+
+O que mudou:
+
+- **Alvos visíveis:** com a ferramenta de tubo aberta (ou arrastando um tubo), cada flange e cada bocal de bomba (meio de cada lado da peça) ganha um anel vermelho; as pontas dos tubos, um anel fino (`pontosHidro`, `desenharAlvosHidro`).
+- **Grudar de mais longe:** 26 px para flange, 22 px para bocal de bomba (`bombaEm`), 18 px para outro tubo. Se um tubo estiver mais perto do dedo do que o flange, vale o tubo.
+- **Alinhar sozinho:** trecho horizontal ou vertical que passa a menos de 10 px de um ponto hidráulico (flange, bocal, nó de outro tubo) se alinha com ele (`alinharCaminho`, `guiaHidro`).
+- **Arrastar:** com o tubo selecionado, pegar pelo meio de um trecho faz o trecho andar de lado (os vizinhos esticam, os tubos ligados acompanham); pegar por um nó leva o nó (`arrastarNoTubo`: os trechos vizinhos continuam na direção em que estavam), com lupa, linha-guia quando alinha e encaixe em flange ou bocal. Vale também com a ferramenta aberta (só pelo nó; pelo meio do trecho o traço desenha uma saída). Trecho com distância até a parede medida não arrasta. O ↶ desfaz.
+- **Desce / sobe:** o botão “↓ Desce” troca a cada toque: desce → sobe → desce e sobe → nada (`dir` −1, 1, 2). O 3D desenha os dois sentidos.
+- **Ventilação:** novo tipo no tubo, “Ventilação (sobe)” (`vent`, VT): coluna que sobe 1 m, ou a altura informada em Detalhes, a partir do ponto tocado. Entra por “+ Reg.” e “trocar tipo”.
+
+Testes: `t38.py`, 16 conferências com o dedo fora do alvo de propósito (traço começado 20 px fora do flange, barrilete 7 px desalinhado, ponta arrastada até 12 px do bocal da bomba), o ciclo desce/sobe, a ventilação e os arrastos. `t35.py` (27), `t34.py` (51), `t34b.py` (20), `t33.py` (21), `t26.py` (100), `t25.py` (21) passam; levantamento antigo igual na v3.7 e na v3.8. Não testado no iPhone: o tamanho dos alvos e as distâncias de grudar foram escolhidos no simulador e podem precisar de ajuste com o dedo de verdade.
+
+Não feito: altura dos bocais das bombas (o tubo ligado numa bomba não herda altura); ponto hidráulico na parede como alvo; arrastar flange com o dedo.
+
 ### v3.7 (15/12/2026): copiar ou espelhar os flanges para outra caixa
 
 Feita no chat do Claude (nuvem), em cima da v3.6 (commit 86e7f6c), a pedido do usuário. Mudaram o `index.html` e o `sw.js`.
