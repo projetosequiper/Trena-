@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.6</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.7</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -357,7 +357,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.6';
+  var VERSAO = '3.7';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2600,6 +2600,19 @@ button:disabled{opacity:.38}
       texto(g, { x: q.x + ux * 14 * U, y: q.y + uy * 14 * U + 3 * U }, FLANGE[fl.tipo].sig, { tam: 7.5, cor: cor, peso: 700 }, 'TUBO_TXT');
     });
   }
+  // Leva os flanges (e as alturas das marcações) da caixa o para a caixa d. Espelhar: cada flange vai para o lado oposto,
+  // como num espelho posto entre as duas caixas (o que está virado para a outra caixa continua virado para ela).
+  function copiarFlanges(o, d, espelhar) {
+    var X = caixasAgua(), xo = X.filter(function (x) { return x.o === o; })[0], xd = X.filter(function (x) { return x.o === d; })[0];
+    if (!xo || !xd) return;
+    var co = centroDe(quadCaixa(xo.F, xo.i, o)), cd = centroDe(quadCaixa(xd.F, xd.i, d)), phi = Math.atan2(cd.y - co.y, cd.x - co.x) * 180 / Math.PI;
+    d.mc = o.mc != null ? o.mc : null; d.mb = o.mb != null ? o.mb : null;
+    d.fl = (o.fl || []).map(function (fl) {
+      var a = espelhar ? 2 * phi + 180 - fl.ang : fl.ang;
+      return { id: uid('fl'), tipo: fl.tipo, ang: ((Math.round(a) % 360) + 360) % 360, m: fl.m || null, h: fl.h, bit: fl.bit || null };
+    });
+    acertarFlanges(d);
+  }
   function folhaFlanges(o) {
     folha('Flanges da caixa', function (c) {
       var H = o.h != null ? o.h : ELEM.cx_agua.h;
@@ -2626,6 +2639,16 @@ button:disabled{opacity:.38}
         rotulo(g, 'Bitola');
         seg(g, BITOLAS.map(function (b) { return [b, b]; }).concat([['', '?']]), fl.bit || '', mexeu(function (v) { fl.bit = v || null; }));
       });
+      var outras = caixasAgua().filter(function (x) { return x.o !== o; });
+      if (outras.length && o.fl && o.fl.length) {
+        var gc = grupo(c, 'Levar para outra caixa');
+        add2(gc, 'p', 'Copiar repete os flanges nos mesmos lados. Espelhar inverte, como num espelho entre as duas caixas (bom para caixas lado a lado). Os flanges que a outra caixa já tinha são trocados.');
+        outras.forEach(function (x) {
+          var cod = cacheCod[x.o.id] || 'CX', gr = add2(gc, 'div', null, 'grade2');
+          botao(gr, 'Copiar para ' + cod, function () { guardarHistorico(); copiarFlanges(o, x.o, false); salvar(); render(); refazerFolha(); toast('Flanges copiados para ' + cod + '.', 2500); });
+          botao(gr, 'Espelhar para ' + cod, function () { guardarHistorico(); copiarFlanges(o, x.o, true); salvar(); render(); refazerFolha(); toast('Flanges espelhados para ' + cod + '.', 2500); });
+        });
+      }
       botao(grupo(c, null), 'Pronto', fecharFolha, 'forte');
     });
   }
@@ -9164,7 +9187,7 @@ button:disabled{opacity:.38}
     inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
-    flange: { marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
+    flange: { copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },

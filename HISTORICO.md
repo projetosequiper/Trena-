@@ -266,6 +266,14 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.7 (15/12/2026): copiar ou espelhar os flanges para outra caixa
+
+Feita no chat do Claude (nuvem), em cima da v3.6 (commit 86e7f6c), a pedido do usuário. Mudaram o `index.html` e o `sw.js`.
+
+- Na folha “Flanges da caixa”, quando há outra caixa d’água no ambiente, aparece o bloco “Levar para outra caixa” com **Copiar para CXn** e **Espelhar para CXn** (`copiarFlanges(o, d, espelhar)`). Copiar repete os flanges nos mesmos lados; espelhar reflete cada flange num espelho posto entre as duas caixas (ângulo novo = 2φ + 180 − ângulo, com φ a direção de uma caixa para a outra), então vale para caixas lado a lado ou uma atrás da outra. Vão junto as alturas das marcações (`mc`, `mb`), a altura, a bitola e a marcação de cada flange. Os flanges que a caixa de destino tinha são substituídos; o desfazer volta.
+
+Testes: `t37.py` (copiar, espelhar com duas caixas lado a lado, desfazer); `t35.py` (27), `t34.py` (51) e `t33.py` (21) passam; levantamento antigo igual na v3.6 e na v3.7. Não testado no iPhone.
+
 ### v3.6 (15/12/2026): flanges nas marcações do fabricante e laje elevada para a caixa
 
 Feita no chat do Claude (nuvem), em cima da v3.5 (commit ee7dfd3). O usuário pediu: laje mais alta onde fica a caixa d’água; e lembrou que as caixas dos fabricantes têm a furação dos flanges marcada em cima e embaixo. Mudaram o `index.html` e o `sw.js`.
