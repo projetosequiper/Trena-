@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.8</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.9</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
+      <p><b>Tubo no corte:</b> os tubos aparecem nos cortes, na altura. Na aba do corte, “+ Tubo” deixa desenhar de lado: trecho deitado fica na altura do traço, trecho em pé sobe ou desce, e o que chega ao piso vira descida. Começando em cima de um tubo ou flange que aparece no corte, o tubo novo sai ligado nele.</p>
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
       <p><b>Tubulação:</b> “+ Adicionar” → Tubulação. Escolha o sistema e a bitola, meça a altura (do piso até embaixo do tubo) e desenhe o caminho com o dedo: a altura vale para os próximos tubos até você medir outra. Começando o traço em cima de um tubo, sai uma saída dele, na mesma altura (é assim que se faz o barrilete: o tubo principal e um traço para cada saída). Toque num tubo para medir a distância até a parede, o comprimento da ponta ou trocar a bitola; “+ Reg.” põe o registro onde você tocou, já alinhado, e “Virar” troca o lado da manopla. Para o tubo subir ou descer, toque no tubo, depois no nó, e meça “Segue a”. Na ponta, “Prumada” marca a coluna que desce ou sobe. O 3D mostra os tubos nas alturas, para conferir.</p>
@@ -359,7 +360,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.8';
+  var VERSAO = '3.9';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2332,9 +2333,10 @@ button:disabled{opacity:.38}
     return t;
   }
   function entrarModoTubo() {
-    modo = 'tubo'; escolhaDiag = null; aba = 0;
-    sel = tbp().h == null ? { t: 'tbp', campo: 'h' } : null;
+    modo = 'tubo'; escolhaDiag = null;
+    sel = aba === 0 && tbp().h == null ? { t: 'tbp', campo: 'h' } : null;
     fecharFolha(); render();
+    if (aba > 0) { toast('Desenhe o tubo de lado, no corte: deitado ele fica na altura do traço; em pé, sobe ou desce. Começando em cima de um tubo ou flange, sai ligado nele.', 6000); return; }
     toast(tbp().h == null ? 'Meça a altura dos tubos (do piso até embaixo do tubo) e desenhe o caminho com o dedo. A altura vale até você medir outra.' : 'Desenhe o caminho do tubo com o dedo. Começando em cima de outro tubo, sai uma saída dele.', 5200);
   }
   function escolherSisTubo() {
@@ -2689,6 +2691,148 @@ button:disabled{opacity:.38}
     if (vd) t.pts[n + 1] = { x: t.pts[n + 1].x + vd.x, y: t.pts[n + 1].y + vd.y };
     t.pts[n] = { x: alvo.x, y: alvo.y };
     lig.forEach(function (l) { moverPontaTubo(l.q, l.n, pontoTubo(t, l.s, l.u)); });
+  }
+  /* ---------- tubos no corte (desde a v3.9) ----------
+     O corte mostra os tubos que estão do lado para onde ele olha (e os que ele atravessa), na altura do eixo do tubo.
+     projTubosCorte guarda o que foi desenhado (em pixels e em planta) para o traço feito no corte poder grudar. */
+  var projTubosCorte = [];
+  function desenharTubosCorte(g, c, D, H, alvo) {
+    var prj = [], FR = -0.03;
+    var tt = function (q) { return (q.x - c.p1.x) * D.u.x + (q.y - c.p1.y) * D.u.y; };
+    var dd = function (q) { return (q.x - c.p1.x) * D.nv.x + (q.y - c.p1.y) * D.nv.y; };
+    var PH = function (q, z) { return H(D.hs * tt(q), z); };
+    (amb.tubos || []).forEach(function (t, k) {
+      var de = deTubo(t), S = sisTubo(t), cor = S.cor, zc = zPiso(t.pts[0]), nt = nTrechos(t), esp = 2.2 + Math.min(1.8, de * 20), i, rot = false;
+      var selec = !IMP && sel && sel.t === 'tubo' && sel.k === k;
+      for (i = 0; i < nt; i++) {
+        var a = t.pts[i], b = t.pts[i + 1], da = dd(a), db = dd(b);
+        if (da < FR && db < FR) continue;
+        var ua = da < FR ? (FR - da) / (db - da) : 0, ub = db < FR ? (FR - da) / (db - da) : 1;
+        var A = lerp(a, b, ua), B = lerp(a, b, ub), za = zTubo(t, i, ua), zb = zTubo(t, i, ub), semH = za == null;
+        if (semH) { za = zb = 0.05; }
+        var PA = PH(A, zc + za + de / 2), PB = PH(B, zc + zb + de / 2), c2 = semH && !IMP ? COR.l : cor;
+        if (selec && sel.r == null && (sel.n != null || (sel.s || 0) === i)) { var hl = dist(PA, PB) < 3 ? circ(g, PA, 7, { fill: COR.v }, null) : linha(g, PA, PB, COR.v, esp + 5, null); hl.setAttribute('opacity', '0.28'); }
+        if (dist(PA, PB) < 3) { circ(g, PA, Math.max(3.2, de * vista.esc / 2 / U), { fill: '#fff', stroke: c2, w: 1.8 }, S.cam); circ(g, PA, 1.2, { fill: c2 }, S.cam); }
+        else linha(g, PA, PB, c2, esp, S.cam, semH ? '5 4' : null);
+        prj.push({ k: k, s: i, A: PA, B: PB, pa: A, pb: B, za: zc + za + de / 2, zb: zc + zb + de / 2 });
+        alvo([PA, PB], { t: 'tubo', k: k, s: i }, 9);
+        if (!rot && dist(PA, PB) > 46 * U) {
+          var m = meio(PA, PB);
+          texto(g, { x: m.x, y: m.y - 8 * U }, 'T' + (k + 1) + ' ' + S.sig + (t.bit ? ' ' + t.bit : '') + ' · h ' + (semH ? '?' : fmt2(t.hs[i].h)), { tam: 8.5, cor: c2, peso: 700, rot: angTexto(PB.x - PA.x, PB.y - PA.y) }, 'TUBO_TXT');
+          rot = true;
+        }
+      }
+      for (i = 1; i < nt; i++) {      // sobe / desce nos nós
+        var z0 = zFim(t, i - 1), z1 = zIni(t, i);
+        if (z0 == null || z1 == null || Math.abs(z0 - z1) < 0.005 || dd(t.pts[i]) < FR) continue;
+        linha(g, PH(t.pts[i], zc + z0 + de / 2), PH(t.pts[i], zc + z1 + de / 2), cor, esp, S.cam);
+      }
+      [['pr0', 0, 0], ['pr1', t.pts.length - 1, nt - 1]].forEach(function (pr) {      // prumadas
+        var d = t[pr[0]], q = t.pts[pr[1]];
+        if (!d || dd(q) < FR) return;
+        var zp = pr[0] === 'pr0' ? zIni(t, pr[2]) : zFim(t, pr[2]);
+        if (zp == null) zp = 0.05;
+        if (d.dir > 0) linha(g, PH(q, zc + zp + de / 2), PH(q, zc + zp + de / 2 + 1), cor, esp, S.cam);
+        if (d.dir !== 1) linha(g, PH(q, zc + zp + de / 2), PH(q, zc - 0.12), cor, esp, S.cam);
+        texto(g, { x: PH(q, 0).x + 6 * U, y: PH(q, zc + zp + de / 2).y + 12 * U }, d.nome, { tam: 8, cor: cor, peso: 700, anc: 'start' }, 'TUBO_TXT');
+      });
+      t.regs.forEach(function (rg) {      // registros e ventilação
+        if (rg.s >= nt) return;
+        var q = pontoTubo(t, rg.s, rg.u), zr = zTubo(t, rg.s, rg.u);
+        if (dd(q) < FR) return;
+        if (zr == null) zr = 0.05;
+        var P = PH(q, zc + zr + de / 2);
+        if (rg.tipo === 'vent') { linha(g, P, PH(q, zc + zr + de / 2 + (rg.alt != null ? rg.alt : 1)), cor, esp, S.cam); return; }
+        var PA2 = PH(t.pts[rg.s], 0), PB2 = PH(t.pts[rg.s + 1], 0), sx = PB2.x - PA2.x;
+        if (Math.abs(sx) < 3) { circ(g, P, 5, { fill: '#fff', stroke: cor, w: 1.5 }, 'REGISTRO'); return; }
+        simboloRegTubo(g, P, sx > 0 ? 1 : -1, 0, sx > 0 ? -1 : 1, rg.tipo, cor);
+      });
+    });
+    juncoesTubos().forEach(function (j) {      // ligação entre tubos em alturas diferentes
+      if (j.z1 == null || j.z2 == null || Math.abs(j.z1 - j.z2) < 0.005 || dd(j.p) < FR) return;
+      var t = amb.tubos[j.k], zc = zPiso(t.pts[0]), de = deTubo(t);
+      linha(g, PH(j.p, zc + j.z1 + de / 2), PH(j.p, zc + j.z2 + de / 2), sisTubo(t).cor, 2.6, sisTubo(t).cam);
+    });
+    caixasAgua().forEach(function (x) {      // flanges
+      (x.o.fl || []).forEach(function (fl) {
+        var q = pontoFlange(x.F, x.i, x.o, fl);
+        if (dd(q) < FR) return;
+        var z = zPiso(centroDe(quadCaixa(x.F, x.i, x.o))) + (x.o.alt || 0) + fl.h, P = PH(q, z), cor = SIS_TUBO[FLANGE[fl.tipo].sis].cor;
+        circ(g, P, 3, { fill: '#fff', stroke: cor, w: 1.6 }, 'FLANGE');
+        texto(g, { x: P.x, y: P.y - 7 * U }, FLANGE[fl.tipo].sig, { tam: 7.5, cor: cor, peso: 700 }, 'TUBO_TXT');
+        if (!IMP && modo === 'tubo') { var e = circ(g, P, 10, { fill: COR.v, stroke: COR.v, w: 1.2 }, null); e.setAttribute('fill-opacity', '0.10'); e.setAttribute('stroke-opacity', '0.55'); e.setAttribute('stroke-dasharray', '3 2'); }
+        prj.push({ flange: fl, A: P, B: P, pa: q, pb: q, za: z, zb: z });
+      });
+    });
+    if (!IMP) projTubosCorte = prj;
+  }
+  // Traço feito no corte -> tubo. O tubo fica no plano do corte; se o traço começa ou termina num tubo ou flange que aparece no corte,
+  // fica no plano desse tubo (mesma posição em planta) e ligado nele. Trecho deitado = tubo na altura; trecho em pé = sobe ou desce.
+  function tuboNoCorte(tr) {
+    var c = amb.cortes[aba - 1], D = c && dadosCorte(c);
+    if (!D) return null;
+    var tp = tbp(), de = DE_TUBO[tp.bit] || 0.032, p = rdp(tr, 9), n, i;
+    if (p.length < 2) p = [tr[0], tr[tr.length - 1]];
+    p = p.map(function (q) { return { x: q.x, y: q.y }; }); n = p.length;
+    var alvoEm = function (q) { var best = null, bd = 24; projTubosCorte.forEach(function (e) { var r = distSegmento(q, e.A, e.B); if (r.d < bd) { bd = r.d; best = { e: e, u: r.t }; } }); return best; };
+    var s0 = alvoEm(p[0]), s1 = alvoEm(p[n - 1]), dep = 0;
+    if (s0 && s1 && s1.e === s0.e) s1 = null;      // começou e terminou no mesmo tubo: vale só o começo
+    var ref = s0 || s1, profDe = function (sx) { var q = lerp(sx.e.pa, sx.e.pb, sx.u); return (q.x - c.p1.x) * D.nv.x + (q.y - c.p1.y) * D.nv.y; };
+    if (s0) p[0] = lerp(s0.e.A, s0.e.B, s0.u);
+    for (i = 0; i < n - 1; i++) {      // endireita: deitado ou em pé quando está perto disso
+      var dx = p[i + 1].x - p[i].x, dy = p[i + 1].y - p[i].y;
+      if (Math.abs(dy) < Math.abs(dx) * 0.42) p[i + 1].y = p[i].y; else if (Math.abs(dx) < Math.abs(dy) * 0.42) p[i + 1].x = p[i].x;
+    }
+    if (s1) {
+      var alvoF = lerp(s1.e.A, s1.e.B, s1.u), ant = p[n - 2], ex = Math.abs(p[n - 1].x - ant.x) < 1e-6, ey = Math.abs(p[n - 1].y - ant.y) < 1e-6;
+      p[n - 1] = alvoF;
+      if (n > 2 || !s0) { if (ey) ant.y = alvoF.y; else if (ex) ant.x = alvoF.x; }
+    }
+    if (ref) dep = profDe(ref);
+    var l1 = !!s1 && (!s0 || Math.abs(profDe(s1) - dep) < 0.02);      // o fim só fica ligado se o outro tubo estiver no mesmo plano; senão o tubo termina na altura dele
+    var V = p.map(function (q) { return { h: (q.x - vista.ox) / vista.esc, z: (vista.oy - q.y) / vista.esc }; });
+    var plan = function (h) { var q = D.P(h / D.hs); return { x: q.x + D.nv.x * dep, y: q.y + D.nv.y * dep }; };
+    var zc = zPiso(plan(V[0].h)), alt = function (z) { return Math.max(0, Math.round((z - zc - de / 2) * 1000) / 1000); };
+    var deit = [];
+    for (i = 0; i < n - 1; i++) deit.push(Math.abs(V[i + 1].h - V[i].h) >= 0.03);
+    var pi = deit.indexOf(true), ui = deit.lastIndexOf(true), pts = [], hs = [], t = { id: uid('tb'), sis: tp.sis, bit: tp.bit, regs: [] }, ST = 0.03;
+    var noChao = function (z) { return z - zc < 0.12; };
+    if (pi < 0) {      // traço só em pé: uma subida ou descida
+      var P0 = plan(V[0].h), za = V[0].z, zb = V[n - 1].z, st1 = { x: P0.x + D.nv.x * ST, y: P0.y + D.nv.y * ST }, st2 = { x: P0.x + D.nv.x * 2 * ST, y: P0.y + D.nv.y * 2 * ST };      // tocos para o fundo: no corte aparecem como um ponto
+      if (Math.abs(zb - za) < 0.05) { render(); toast('Traço curto demais para um tubo.'); return null; }
+      if (s0 && !l1) { pts = [P0, st1]; hs = [{ h: alt(zb) }]; if (noChao(zb)) { hs = [{ h: alt(za) }]; t.pr1 = { nome: '', dir: -1 }; } }
+      else if (l1 && !s0) { pts = [st1, P0]; hs = [{ h: alt(za) }]; if (noChao(za)) { hs = [{ h: alt(zb) }]; t.pr0 = { nome: '', dir: -1 }; } }
+      else if (noChao(Math.min(za, zb))) { pts = [P0, st1]; hs = [{ h: alt(Math.max(za, zb)) }]; t.pr0 = { nome: '', dir: -1 }; }
+      else { pts = [P0, st1, st2]; hs = [{ h: alt(za) }, { h: alt(zb) }]; }
+    } else {
+      for (i = pi; i <= ui; i++) {
+        if (!deit[i]) continue;
+        var A = plan(V[i].h), B = plan(V[i + 1].h);
+        if (!pts.length) pts.push(A);
+        pts.push(B);
+        hs.push({ h: alt(V[i].z), h1: Math.abs(V[i + 1].z - V[i].z) > 0.02 ? alt(V[i + 1].z) : null });
+      }
+      var ux = pts[1].x - pts[0].x, uy = pts[1].y - pts[0].y, ul = Math.hypot(ux, uy) || 1, m = pts.length;
+      if (pi > 0 && !s0) {      // começa em pé, solto: desce até o chão (prumada) ou um toco na outra altura
+        if (noChao(V[0].z)) t.pr0 = { nome: '', dir: -1 };
+        else if (V[0].z > V[pi].z + 0.9 && false) t.pr0 = { nome: '', dir: 1 };
+        else { pts.unshift({ x: pts[0].x - ux / ul * ST, y: pts[0].y - uy / ul * ST }); hs.unshift({ h: alt(V[0].z) }); }
+      }
+      m = pts.length;
+      var vx = pts[m - 1].x - pts[m - 2].x, vy = pts[m - 1].y - pts[m - 2].y, vl = Math.hypot(vx, vy) || 1;
+      if (ui < n - 2 && !l1) {
+        if (noChao(V[n - 1].z)) t.pr1 = { nome: '', dir: -1 };
+        else { pts.push({ x: pts[m - 1].x + vx / vl * ST, y: pts[m - 1].y + vy / vl * ST }); hs.push({ h: alt(V[n - 1].z) }); }
+      }
+    }
+    t.pts = pts; t.hs = hs;
+    ['pr0', 'pr1'].forEach(function (ch) { if (t[ch]) t[ch].nome = proximoNomePrumada(t); });
+    guardarHistorico();
+    amb.tubos.push(t);
+    var k = amb.tubos.length - 1;
+    sel = null; salvar(); render();
+    toast(nomeTubo(k) + ' desenhado no corte: ' + fmt2(compTubo(k)) + ' m' + (ref ? (ref.e.flange ? ', ligado no flange ' + FLANGE[ref.e.flange.tipo].sig : ', ligado no T' + (ref.e.k + 1)) : ', na linha do corte') + (t.pr0 || t.pr1 ? ', descendo até o piso' : '') + '.', 5000, { rot: '↶ Desfazer', fn: desfazer });
+    return t;
   }
   function folhaFlanges(o) {
     folha('Flanges da caixa', function (c) {
@@ -3088,7 +3232,7 @@ button:disabled{opacity:.38}
   function receberMedida(m) {
     if (ed) { var txf = edRecebe(m); somMedida(m, txf ? 'ok' : 'solta', txf || 'Guardada para a próxima cota'); return; }
     if (!sala) { pendente = m; toast('Medida ' + fmt3(m) + ' m recebida. Desenhe o ambiente para usar.'); renderPainel(); somMedida(m, 'solta'); return; }
-    if (!sel && modo === 'tubo' && aba === 0) sel = { t: 'tbp', campo: 'h' };
+    if (!sel && modo === 'tubo' && aba === 0) sel = { t: 'tbp', campo: 'h' };      // (no corte a altura vem do traço)
     if (!sel || !camposDe(sel).length) { pendente = m; toast('Medida ' + fmt3(m) + ' m recebida. Toque num item para aplicar.'); renderPainel(); somMedida(m, 'solta'); return; }
     ultimoAlvo = '';
     var foi = aplicarMedida(m);
@@ -5735,6 +5879,7 @@ button:disabled{opacity:.38}
       var h = (x - vista.ox) / vista.esc, f = Math.abs(n.h1 - n.h0) > 1e-6 ? (h - n.h0) / (n.h1 - n.h0) : 0;
       marcaNivelCorte(g, H(h, n.z0 + (n.z1 - n.z0) * Math.max(0, Math.min(1, f))), n.txt, n.cor);
     });
+    desenharTubosCorte(g, c, D, H, alvo);
     var zc2 = CX.zmin + 0.17;
     cotaLinha(g, H(hmn, zc2), H(hmx, zc2), (sala.temEscala ? '' : '≈ ') + fmt2(hmx - hmn), COR.p, false);
     return true;
@@ -5781,7 +5926,7 @@ button:disabled{opacity:.38}
     var a = normalizarAmb(JSON.parse(h.amb));
     lev.ambientes[lev.atual] = a; amb = a; sala = a.sala;
     var eraTubo = modo === 'tubo';      // desenhando tubos: desfaz e continua na ferramenta
-    sel = eraTubo ? null : h.sel; aba = Math.min(h.aba || 0, amb.cortes.length); modo = eraTubo && aba === 0 ? 'tubo' : null; escolhaDiag = null; digitando = null;
+    sel = eraTubo ? null : h.sel; aba = Math.min(h.aba || 0, amb.cortes.length); modo = eraTubo ? 'tubo' : null; escolhaDiag = null; digitando = null;
     salvar(); render();
   }
   function pontosTodos() {
@@ -5896,9 +6041,9 @@ button:disabled{opacity:.38}
     while (tela.firstChild) tela.removeChild(tela.firstChild);
     $('dica').hidden = !!sala || !!traco;
     var ba = $('btnAdd');
-    ba.hidden = !sala || aba !== 0;
+    ba.hidden = !sala || (aba !== 0 && TIPOS[amb.tipo].fundo);
     ba.className = modo || escolhaDiag ? 'on' : '';
-    ba.textContent = modo === 'tubo' ? 'Concluir' : modo || escolhaDiag ? 'Cancelar' : '+ Adicionar';
+    ba.textContent = modo === 'tubo' ? 'Concluir' : modo || escolhaDiag ? 'Cancelar' : aba > 0 ? '+ Tubo' : '+ Adicionar';
     var tm = textoModo();
     $('dicaModo').hidden = !(sala && tm && !traco);
     $('dicaModo').textContent = tm;
@@ -6049,9 +6194,9 @@ button:disabled{opacity:.38}
     var bLimpar = { t: 'Limpar', f: limparCampo, d: !(at && at.val != null) };
     var bDet = { t: 'Detalhes', f: abrirDetalhes };
     if (!sala) nome.textContent = 'Desenhe o ambiente para começar';
-    else if (!sel && modo === 'tubo' && aba === 0) {
+    else if (!sel && modo === 'tubo') {
       var tp0 = tbp();
-      nome.textContent = 'Tubulação · desenhe o caminho do tubo';
+      nome.textContent = aba > 0 ? 'Tubo no corte · desenhe de lado' : 'Tubulação · desenhe o caminho do tubo';
       a1 = [{ t: SIS_TUBO[tp0.sis].sig + ' · ' + SIS_TUBO[tp0.sis].nome, w: 1.8, f: escolherSisTubo }, { t: tp0.bit || 'Bitola ?', w: 0.9, f: escolherBitTubo }, { t: tp0.h != null ? 'Altura ' + fmt2(tp0.h) : 'Altura ?', c: tp0.h == null ? 'sim' : '', w: 1.3, f: function () { sel = { t: 'tbp', campo: 'h' }; render(); } }];
       a2 = [{ t: tp0.desce ? 'Saídas descem ✓' : 'Saídas descem?', c: tp0.desce ? 'sim' : '', w: 1.5, f: function () { tp0.desce = !tp0.desce; salvar(); render(); toast(tp0.desce ? 'Ligado: cada saída desenhada a partir de outro tubo já desce na ponta (prumada).' : 'Desligado: as saídas ficam na horizontal.', 3800); } }, { t: '↶ Desfazer', f: function () { if (!historico.length) { toast('Nada para desfazer.'); return; } desfazer(); } }, { t: 'Concluir', f: function () { modo = null; render(); } }];
     } else if (!sel) {
@@ -6965,6 +7110,7 @@ button:disabled{opacity:.38}
   }
   function abrirAdicionar() {
     if (modo || escolhaDiag) { modo = null; escolhaDiag = null; render(); return; }
+    if (aba > 0) { entrarModoTubo(); return; }      // no corte: desenhar tubo de lado
     folha('Adicionar', function (c) {
       if (sala && !TIPOS[amb.tipo].fundo) {
         var gh = grupo(c, 'Hidráulica'), grh = add2(gh, 'div', null, 'grade2');
@@ -7370,7 +7516,7 @@ button:disabled{opacity:.38}
     }
     if (pinca) return;
     if (sala && aba === 0 && modo === 'tubo' && sel && sel.t === 'tubo') { var an = alcaEm(p); if (an && an.tipo === 'tubono') { an.p0 = p; an.ativo = false; arrasto = an; return; } }
-    if (!sala || (aba === 0 && MODOS_TRACO[modo])) { traco = [p]; traco.t0 = Date.now(); render(); return; }
+    if (!sala || (aba === 0 && MODOS_TRACO[modo]) || (aba > 0 && modo === 'tubo')) { traco = [p]; traco.t0 = Date.now(); render(); return; }
     if (aba === 0 && !modoToque() && !escolhaDiag) {
       var a = alcaEm(p);
       if (a) { a.p0 = p; a.ativo = false; arrasto = a; return; }
@@ -7467,6 +7613,11 @@ button:disabled{opacity:.38}
     if (md === 'tubo') {
       var bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
       t.forEach(function (q) { bx0 = Math.min(bx0, q.x); bx1 = Math.max(bx1, q.x); by0 = Math.min(by0, q.y); by1 = Math.max(by1, q.y); });
+      if (aba > 0) {      // no corte
+        if (Math.hypot(bx1 - bx0, by1 - by0) < 16) { tocarEm(t[0]); return; }
+        tuboNoCorte(t);
+        return;
+      }
       if (Math.hypot(bx1 - bx0, by1 - by0) < 16) {      // toque (não é traço): seleciona um tubo, um nó ou um registro
         var st = tuboEm(t[0]);
         if (st) { var ca = campoAtivo(st); if (ca) st.campo = ca.id; }
@@ -9301,6 +9452,7 @@ button:disabled{opacity:.38}
     inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
+    corteTubo: { criar: tuboNoCorte, proj: function () { return projTubosCorte; } },
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,

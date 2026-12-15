@@ -266,6 +266,20 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.9 (15/12/2026): tubos no corte (aparecem e podem ser desenhados de lado)
+
+Feita no chat do Claude (nuvem), em cima da v3.8 (commit 452f064), a pedido do usuário (“podia deixar desenhar no corte também”). Mudaram o `index.html` e o `sw.js`.
+
+- **Tubos aparecem nos cortes** (`desenharTubosCorte`, chamado no fim de `desenharCorte`): os que estão do lado para onde o corte olha e os que ele atravessa, na altura do eixo, com sobe/desce, prumadas, registros, ventilação e os flanges das caixas. Tubo perpendicular ao corte aparece como um círculo. Tocar num tubo no corte seleciona o tubo (mesmos campos da planta). Saem também no PDF e no DXF do corte.
+- **Desenhar no corte:** na aba do corte o botão do canto é “+ Tubo”. O traço (`tuboNoCorte`) é simplificado (`rdp`) e endireitado: trecho deitado vira tubo na altura do traço; trecho em pé vira subida ou descida; inclinado fica inclinado. Traço em pé que chega ao piso vira descida (prumada). A altura gravada é a do traço menos meio diâmetro (embaixo do tubo), contada do piso.
+- **Onde o tubo fica em planta:** na linha do corte. Se o traço começa (ou só termina) em cima de um tubo ou flange que aparece no corte (até 24 px), o tubo novo fica no plano desse tubo, paralelo ao corte, e nasce ligado nele (`projTubosCorte` guarda o que o corte desenhou, em pixels e em planta). Se o fim encosta num tubo de outro plano, o tubo termina na altura dele, sem ligação.
+- Trechos em pé soltos (sem tubo de onde sair) são gravados com um toco de 3 cm na outra altura, para a subida existir no modelo.
+- O ↶ e o “Desfazer” do aviso funcionam no corte e mantêm a ferramenta aberta.
+
+Limites: no corte o ambiente inteiro fica pequeno na tela (30 cm de altura são poucos pixels): aproximar com dois dedos antes de desenhar; não há arrasto de tubo no corte; a altura sai do desenho, então vale conferir com a trena (tocar no tubo e medir).
+
+Testes: `t39.py`, 11 conferências (tubos e flanges projetados, “+ Tubo”, descida desenhada a partir do barrilete, tubo saindo do flange do extravasor e descendo, desfazer, toque no corte, PDF e DXF). `t38.py` (16), `t35.py` (27), `t34.py` (51), `t34b.py` (20), `t33.py` (21), `t26.py` (100), `t25.py` (21) passam; levantamento antigo igual na v3.8 e na v3.9. Não testado no iPhone.
+
 ### v3.8 (15/12/2026): achar os pontos hidráulicos, alinhar e arrastar tubos; desce / sobe; ventilação
 
 Feita no chat do Claude (nuvem), em cima da v3.7 (commit 7cabc82). O usuário pediu: o tubo poder descer e também subir (ventilação depois do registro) e uma análise de como estava difícil achar os pontos hidráulicos e alinhar os tubos. Mudaram o `index.html` e o `sw.js`.
