@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.5</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.6</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -357,7 +357,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.5';
+  var VERSAO = '3.6';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2305,7 +2305,7 @@ button:disabled{opacity:.38}
     var te = g0 && !g0.ponta ? g0 : (!g0 && g1 && !g1.ponta ? g1 : null);      // saiu de um tê: começa na altura do tubo de onde sai
     if (te) { var z = zTubo(te.q, te.s, te.u); if (z != null) hIni = z; }
     var fl = f0 || f1;
-    if (fl) hIni = Math.max(0, Math.round((fl.z - (DE_TUBO[tp.bit] || 0.032) / 2) * 1000) / 1000);
+    if (fl) hIni = Math.max(0, Math.round((fl.z - zPiso(limpo[0]) - (DE_TUBO[tp.bit] || 0.032) / 2) * 1000) / 1000);      // altura contada do piso onde o tubo começa (a caixa pode estar numa laje mais alta)
     guardarHistorico();
     var t = { id: uid('tb'), sis: tp.sis, bit: tp.bit, pts: limpo, hs: [], regs: [] };
     for (var i = 0; i < limpo.length - 1; i++) t.hs.push({ h: hIni });
@@ -2553,13 +2553,21 @@ button:disabled{opacity:.38}
      o.fl = [{ id, tipo, ang, h, bit }] na peça cx_agua: ang = direção em volta da caixa (graus, 0 = para a direita do desenho,
      90 = para baixo), h = altura do eixo do flange acima da base da caixa. Tubo que começa ou termina num flange nasce na altura dele. */
   var FLANGE = {
-    en: { nome: 'Entrada (boia)', sig: 'EN', sis: 'af', ang: 270 },
-    sa: { nome: 'Saída (barrilete)', sig: 'SA', sis: 'af', ang: 90 },
-    ex: { nome: 'Extravasor', sig: 'EX', sis: 'ext', ang: 0 },
-    li: { nome: 'Limpeza', sig: 'LI', sis: 'ext', ang: 180 },
-    inc: { nome: 'Saída de incêndio', sig: 'IN', sis: 'inc', ang: 45 },
-    re: { nome: 'Sucção de recalque', sig: 'SR', sis: 'rec', ang: 135 }
+    en: { nome: 'Entrada (boia)', sig: 'EN', sis: 'af', ang: 270, m: 'c', bit: '3/4"' },
+    sa: { nome: 'Saída (barrilete)', sig: 'SA', sis: 'af', ang: 90, m: 'b', bit: '1.1/2"' },
+    ex: { nome: 'Extravasor', sig: 'EX', sis: 'ext', ang: 0, m: 'c', bit: '1"' },
+    li: { nome: 'Limpeza', sig: 'LI', sis: 'ext', ang: 180, m: 'b', bit: '1"' },
+    inc: { nome: 'Saída de incêndio', sig: 'IN', sis: 'inc', ang: 45, m: 'b', bit: null },
+    re: { nome: 'Sucção de recalque', sig: 'SR', sis: 'rec', ang: 135, m: 'b', bit: null }
   };
+  // Marcações de furação do fabricante: uma em cima e uma embaixo. o.mc / o.mb = altura medida de cada uma acima da base da caixa;
+  // sem medida, vale um valor de partida (15 cm abaixo do topo e 10 cm acima da base). fl.m = 'c' | 'b' | null (outra altura).
+  function hMarca(o, m) {
+    var H = o.h != null ? o.h : ELEM.cx_agua.h;
+    if (m === 'c') return o.mc != null ? o.mc : Math.round(Math.max(0.05, H - 0.15) * 100) / 100;
+    return o.mb != null ? o.mb : 0.10;
+  }
+  function acertarFlanges(o) { (o.fl || []).forEach(function (fl) { if (fl.m) fl.h = hMarca(o, fl.m); }); }
   var ORDEM_FLANGE = ['en', 'sa', 'ex', 'li', 'inc', 're'];
   function hPadraoFlange(tipo, H) {
     var v = tipo === 'en' ? H - 0.15 : tipo === 'ex' ? H - 0.22 : tipo === 'li' ? 0.04 : tipo === 'inc' ? 0.05 : 0.10;
@@ -2579,7 +2587,7 @@ button:disabled{opacity:.38}
   function flangeEm(p, tol) {
     var best = null, bd = tol;
     caixasAgua().forEach(function (x) {
-      (x.o.fl || []).forEach(function (fl) { var q = pontoFlange(x.F, x.i, x.o, fl), d = dist(q, p); if (d < bd) { bd = d; best = { p: q, fl: fl, o: x.o, z: (x.o.alt || 0) + fl.h }; } });
+      (x.o.fl || []).forEach(function (fl) { var q = pontoFlange(x.F, x.i, x.o, fl), d = dist(q, p); if (d < bd) { bd = d; best = { p: q, fl: fl, o: x.o, z: zPiso(centroDe(quadCaixa(x.F, x.i, x.o))) + (x.o.alt || 0) + fl.h }; } });
     });
     return best;
   }
@@ -2595,19 +2603,26 @@ button:disabled{opacity:.38}
   function folhaFlanges(o) {
     folha('Flanges da caixa', function (c) {
       var H = o.h != null ? o.h : ELEM.cx_agua.h;
-      add2(grupo(c, null), 'p', 'Marque o que a caixa tem. Cada flange entra numa altura padrão (a partir da base da caixa) e num lado; troque de lugar com ↺ ↻ e acerte a altura. O tubo que começar ou terminar num flange já nasce na altura dele.');
+      acertarFlanges(o);
+      var gm = grupo(c, 'Marcações do fabricante');
+      add2(gm, 'p', 'A caixa vem com a furação marcada em cima e embaixo. Meça uma vez a altura de cada marcação (da base da caixa até o centro do furo): todos os flanges daquela marcação acompanham.');
+      entrada(gm, 'Marcação de cima (m acima da base)' + (o.mc == null ? ' · estimada' : ''), fmt2(hMarca(o, 'c')), mexeu(function (v) { var m = lerNumero(v || '', 0, 20); if (m === null) { toast('Altura inválida.'); return; } o.mc = m; acertarFlanges(o); }), { dec: true });
+      entrada(gm, 'Marcação de baixo (m acima da base)' + (o.mb == null ? ' · estimada' : ''), fmt2(hMarca(o, 'b')), mexeu(function (v) { var m = lerNumero(v || '', 0, 20); if (m === null) { toast('Altura inválida.'); return; } o.mb = m; acertarFlanges(o); }), { dec: true });
+      add2(grupo(c, null), 'p', 'Marque o que a caixa tem. Cada flange entra na marcação de cima ou de baixo e num lado da caixa; troque de lugar com ↺ ↻. O tubo que começar ou terminar num flange já nasce na altura dele.');
       ORDEM_FLANGE.forEach(function (tp) {
         var D = FLANGE[tp], fl = (o.fl || []).filter(function (x) { return x.tipo === tp; })[0], g = grupo(c, D.sig + ' · ' + D.nome);
         botao(g, fl ? 'Tem ✓ (toque para tirar)' : 'Não tem (toque para pôr)', mexeu(function () {
           if (!o.fl) o.fl = [];
           if (fl) o.fl = o.fl.filter(function (x) { return x !== fl; });
-          else o.fl.push({ id: uid('fl'), tipo: tp, ang: D.ang, h: hPadraoFlange(tp, H), bit: null });
+          else o.fl.push({ id: uid('fl'), tipo: tp, ang: D.ang, m: D.m, h: hMarca(o, D.m), bit: D.bit });
         }), fl ? 'sim' : '');
         if (!fl) return;
         var gr = add2(g, 'div', null, 'grade2');
         botao(gr, '↺ girar na caixa', mexeu(function () { fl.ang = (fl.ang + 315) % 360; }));
         botao(gr, '↻ girar na caixa', mexeu(function () { fl.ang = (fl.ang + 45) % 360; }));
-        entrada(g, 'Altura acima da base da caixa (m)', fmt2(fl.h), mexeu(function (v) { var m = lerNumero(v || '', 0, 20); if (m === null) { toast('Altura inválida.'); return; } fl.h = m; }), { dec: true });
+        seg(g, [['c', 'Marcação de cima'], ['b', 'De baixo'], ['', 'Outra altura']], fl.m || '', mexeu(function (v) { fl.m = v || null; if (fl.m) fl.h = hMarca(o, fl.m); }));
+        if (!fl.m) entrada(g, 'Altura acima da base da caixa (m)', fmt2(fl.h), mexeu(function (v) { var m = lerNumero(v || '', 0, 20); if (m === null) { toast('Altura inválida.'); return; } fl.h = m; }), { dec: true });
+        else add2(g, 'p', 'Altura: ' + fmt2(fl.h) + ' m acima da base da caixa.');
         rotulo(g, 'Bitola');
         seg(g, BITOLAS.map(function (b) { return [b, b]; }).concat([['', '?']]), fl.bit || '', mexeu(function (v) { fl.bit = v || null; }));
       });
@@ -6849,7 +6864,8 @@ button:disabled{opacity:.38}
         var gh = grupo(c, 'Hidráulica'), grh = add2(gh, 'div', null, 'grade2');
         botao(grh, 'Tubulação', entrarModoTubo, 'forte');
         ['cx_agua', 'bomba_twin', 'bomba_scala2', 'bomba'].forEach(function (k) { botao(grh, ELEM[k].nome, function () { adicionarPecaHidro(k); }); });
-        add2(gh, 'p', 'A caixa e as bombas entram no meio do ambiente: arraste para o lugar.');
+        botao(grh, 'Laje elevada (base da caixa)', function () { modo = 'regiao'; sel = null; fecharFolha(); render(); toast('Contorne com o dedo a laje onde fica a caixa e depois meça a altura dela. A caixa, os flanges e os tubos que saem dela sobem junto no 3D.', 6000); });
+        add2(gh, 'p', 'A caixa e as bombas entram no meio do ambiente: arraste para o lugar. Caixa em laje mais alta: desenhe a laje elevada e arraste a caixa para cima dela.');
       }
       var g = grupo(c, 'Desenhar na planta'), gr = add2(g, 'div', null, 'grade2');
       var m = function (txt, md) { botao(gr, txt, function () { modo = md; sel = null; fecharFolha(); render(); }); };
@@ -7778,7 +7794,7 @@ button:disabled{opacity:.38}
     var extra = e.tipo === 'banco' && e.niveis === 2 ? ['prof2', 'alt2'] : e.tipo === 'gerador' && e.pos === 'nicho' ? ['nlarg', 'nalt', 'nprof'] : e.tipo === 'gerador' && e.pos === 'banco' ? ['afast'] : [];
     if (d.caixa && e.ang) partes.push('girado ' + Math.abs(e.ang) + '° em relação à parede');
     if (e.tipo === 'cx_agua') partes.push(nomeCaixaAgua(e) || 'volume ?');
-    if (e.tipo === 'cx_agua' && e.fl && e.fl.length) partes.push('flanges: ' + e.fl.map(function (fl) { return FLANGE[fl.tipo].nome.toLowerCase() + (fl.bit ? ' ' + fl.bit : '') + ' a ' + fmt2(fl.h) + ' m da base'; }).join('; '));
+    if (e.tipo === 'cx_agua' && e.fl && e.fl.length) partes.push('flanges: ' + e.fl.map(function (fl) { return FLANGE[fl.tipo].nome.toLowerCase() + (fl.bit ? ' ' + fl.bit : '') + ' a ' + fmt2(fl.h) + ' m da base' + (fl.m ? (fl.m === 'c' ? ' (marcação de cima' : ' (marcação de baixo') + ((fl.m === 'c' ? e.mc : e.mb) == null ? ', altura estimada)' : ')') : ''); }).join('; '));
     if (d.hidro && e.mod) partes.push(e.mod);
     if (d.movel && e.larg == null && e.fundo == null) partes.push('medida padrão ' + fmt2(d.larg) + ' × ' + fmt2(d.fundo));
     d.campos.concat(extra).forEach(function (c) {
@@ -9148,7 +9164,7 @@ button:disabled{opacity:.38}
     inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
-    flange: { folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
+    flange: { marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },

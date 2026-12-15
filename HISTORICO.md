@@ -266,6 +266,16 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.6 (15/12/2026): flanges nas marcações do fabricante e laje elevada para a caixa
+
+Feita no chat do Claude (nuvem), em cima da v3.5 (commit ee7dfd3). O usuário pediu: laje mais alta onde fica a caixa d’água; e lembrou que as caixas dos fabricantes têm a furação dos flanges marcada em cima e embaixo. Mudaram o `index.html` e o `sw.js`.
+
+- **Marcações do fabricante:** a caixa tem `o.mc` e `o.mb` (altura da marcação de cima e da de baixo acima da base da caixa, até o centro do furo). Cada flange tem `fl.m` = `'c'`, `'b'` ou vazio (outra altura). Medindo uma marcação, todos os flanges dela acompanham (`hMarca`, `acertarFlanges`). Sem medida vale um valor de partida (15 cm abaixo do topo; 10 cm acima da base), mostrado como “estimada” na folha e no texto. Padrão: entrada e extravasor na de cima; saída, limpeza, incêndio e sucção na de baixo.
+- **Bitola padrão do flange:** entrada 3/4", saída 1.1/2", extravasor 1", limpeza 1" (adaptadores usuais dos fabricantes; editável).
+- **Laje elevada:** botão “Laje elevada (base da caixa)” no bloco Hidráulica (é a ferramenta de piso elevado, `modo = 'regiao'`). A caixa em cima dela sobe no 3D (já era assim, por `zPiso`). O tubo ligado num flange passa a contar a altura a partir do piso onde o tubo começa: laje + base da caixa + altura do flange (`flangeEm` devolve a altura absoluta; `criarTubo` desconta `zPiso` do começo do tubo).
+
+Testes: `t35.py` atualizado, 27 conferências (marcação medida, bitolas padrão, laje de 0,60 m com tubo de extravasor saindo a 0,60 + 0,88). `t34.py` (51), `t34b.py` (20), `t33.py` (21), `t26.py` (100), `t25.py` (21) passam; levantamento antigo igual na v3.5 e na v3.6. Não testado no iPhone. As alturas das marcações não foram achadas em catálogo: são medidas na obra.
+
 ### v3.5 (15/12/2026): Hidráulica fácil de achar, desfazer à vista, “↓ Desce” e flanges na caixa
 
 Feita no chat do Claude (nuvem), em cima da v3.4 (commit 4a4d4dd), depois do primeiro uso do usuário em obra. Ele relatou: difícil achar as peças e os tubos; não conseguiu fazer os tubos descerem depois do barrilete; faltou um desfazer (erra-se muito no traço à mão); quer os flanges da caixa (extravasor, barrilete, boia de entrada e outros) já na altura, podendo trocar de lugar. Mudaram o `index.html` e o `sw.js` (nome do cache).
