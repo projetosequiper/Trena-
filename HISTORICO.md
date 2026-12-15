@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v3.0 em 14/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v3.1 em 15/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -209,7 +209,7 @@ Feita a partir de uma conversa no Claude Code (Windows, pasta `C:\Equiper\Sync_C
 - **Piso elevado / rebaixo / níveis e rampas** (regiões de nível desenhadas com o dedo).
 - **Sauna:** banco aberto ou fechado (fechado desconta do volume; 1 ou 2 níveis), aquecedor, saída de vapor, entradas/saídas de ar. Volume corrigido = volume + fator × m² de vidro/pedra/alvenaria. **Fator padrão 1,2 m³/m², a confirmar no catálogo do fabricante** (pergunta ao usuário ainda sem resposta).
 - **Portas e janelas:** altura, peitoril, tipo de abertura, folha (maciça, veneziana, vidro, mista), material, 1 ou 2 folhas, códigos P1/J1, quadro de esquadrias. Porta de depósito nasce veneziana; de sauna, vidro.
-- **Cisterna:** tampa (retangular ou redonda) com o vão e a distância até cada parede, que dão o tamanho da cisterna (desde a v3.0); medidas a partir da boca da tampa: profundidade total, profundidade útil, pescoço (da boca ao teto) e ressalto para o piso externo; laje e nível da água opcionais; entrada, extravasor, saída, dreno. Volume total, útil e atual em litros.
+- **Cisterna:** tampa simples ou dupla (retangular ou redonda) com o vão e a distância até cada parede, que dão o tamanho da cisterna (desde a v3.0); altura total (do piso até embaixo da laje, sem o pescoço), profundidade útil (do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo (desde a v3.1); laje e nível da água opcionais; entrada, extravasor, saída, dreno. Volume total, útil e atual em litros.
 - **Piscina:** ralos de fundo, retorno, hidro, aspiração, ladrão, coadeira, refletor, nivelador, cascata, escada. Profundidade, nível d'água (ou o ladrão mais alto), níveis/rampas, volume em litros. Conferência com a NBR 10339 (ralo único, 1,5 m entre ralos, coadeiras e retornos por área/volume, profundidade de retornos e aspiração), escrita com palavras próprias.
 - **Outros:** pilares/muretas amarrados por medida às paredes, vigas, parede curva (corda + flecha), círculo (diâmetro), fotos presas a um ponto da planta (guardadas no IndexedDB), notas.
 - **Levantamento (≡):** cliente, obra, endereço, data, técnico, observações; vários ambientes; vários levantamentos guardados no aparelho.
@@ -266,6 +266,28 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.1 (15/12/2026): altura total da cisterna sem o pescoço; tampa simples ou dupla
+
+Feita no Claude Code (PC do Marcelo), em cima da v3.0 (commit dd74925). Mudaram o `index.html` e o `sw.js` (só o nome do cache).
+
+Retorno do usuário no iPhone (v3.0): a altura total "é da parte de cima do piso da cisterna até a parte de baixo da laje"; o pescoço não entra nela. No corte, onde o pescoço começa faltava a linha de acabamento (só havia a hachura). Pediu também tampa simples ou dupla: a dupla tem uma segunda tampa por dentro, 5 cm abaixo do topo, com vedação; a escolha fica no próprio botão da tampa.
+
+- **Altura total** (campo `prof`, rótulo "Altura total"): do piso da cisterna até embaixo da laje, sem o pescoço. O pescoço continua da boca da tampa até embaixo da laje; a prof. útil, do piso até o extravasor; a referência ±0,00 continua na boca da tampa (níveis e tubos).
+- **Contas:** volume interno total = área × altura total (não depende mais do pescoço); volume útil = área × prof. útil. O piso fica em −(pescoço + altura total) a partir da boca (`baseFundo`, só com as duas medidas), usado para a água no momento e para o volume útil pelos tubos. Avisos: útil maior que a altura total; água abaixo do piso.
+- **Corte:** cota "total" do piso até embaixo da laje e "pesc." de embaixo da laje até a boca (encadeadas na margem quando o corte não pega a tampa); o nível máximo útil fica dentro da cisterna. Saiu a marca de nível do teto, porque a cota do pescoço já dá o teto. Sem as medidas, o desenho usa 0,40 de pescoço e 1,60 de altura (`provisorios`).
+- **Acabamento do pescoço:** as faces de dentro do pescoço seguem pela laje até o teto, e a abertura da laje não tem mais linha atravessada.
+- **Tampa simples ou dupla** (`o.dupla`): "+ Adicionar" → "Tampa simples" ou "Tampa dupla"; o aviso depois do contorno da cisterna tem os botões "Simples" e "Dupla" (o `toast` passou a aceitar mais de um botão); nos Detalhes da tampa dá para trocar. Na planta, a dupla tem um segundo contorno por dentro e "· dupla" junto do vão; no corte, a tampa interna 5 cm abaixo da boca, com vedação nas bordas; no texto, "dupla (tampa interna 5 cm abaixo da boca, com vedação)"; na seleção, "Tampa dupla TP1".
+- **Texto e PDF:** "Altura total (do piso da cisterna até embaixo da laje) · profundidade útil (do piso até o extravasor)", "Pescoço (da boca da tampa até embaixo da laje) · da boca até o piso", ressalto e volumes.
+- **Conversão** (marcador `cv = 3` em `normalizarAmb`): cisterna de antes da v3.0 → pescoço novo = pescoço + laje e altura total = profundidade antiga − pescoço novo (o volume fica igual). Cisterna feita na v3.0 (`cv = 2`) fica com o número digitado, agora lido como altura do piso até embaixo da laje (o usuário já digitava assim).
+- Ajuda e explicação da folha de Alturas atualizadas.
+
+Testes da v3.1 (navegador do Claude Code, 375×812 e tela grande, dados sintéticos):
+- Cisterna 3,20 × 2,60 com tampa dupla: altura total 1,63, útil 1,40, pescoço 0,40, ressalto 0,05 → total 13.562 L, útil 11.648 L, piso a −2,03; nível máximo útil dentro da cisterna.
+- Corte pela tampa, na tela e no PDF: acabamento do pescoço na laje, abertura limpa, tampa interna com vedação. Corte que não pega a tampa: cotas encadeadas na margem.
+- "+ Adicionar" mostra Tampa simples e Tampa dupla; botões Simples e Dupla no aviso; troca nos Detalhes; planta com contorno duplo.
+- Conversão: antes da 3.0 (2,10, pescoço 0,30, laje 0,12) → pescoço 0,42 e altura 1,68, 13.978 L (igual ao antigo); feita na 3.0 (1,63) fica 1,63; antes da 3.0 sem pescoço (2,00) fica 2,00 e 16.640 L (igual).
+- Sem erros no console. Não testado no iPhone.
+
 ### v3.0 (14/12/2026): cisterna medida pela tampa
 
 Feita no Claude Code (PC do Marcelo), em cima da v2.9 (commit 6f0a6e0). Mudaram o `index.html` e o `sw.js` (só o nome do cache).
@@ -274,7 +296,7 @@ Pedido do usuário: desenhar a cisterna (retângulo ou o formato que for), coloc
 
 Definições adotadas (a confirmar com o usuário):
 - **Referência ±0,00 = boca da tampa** (antes era a face de cima da laje). Todas as profundidades contam da boca.
-- **Prof. total:** da boca até o fundo (já era assim).
+- **Prof. total:** da boca até o fundo (já era assim). *Corrigido na v3.1: virou altura total, do piso da cisterna até embaixo da laje, sem o pescoço.*
 - **Pescoço:** da boca até o teto da cisterna, embaixo da laje (antes era só a altura da boca acima da laje).
 - **Prof. útil:** altura da água útil, do fundo até o extravasor (nível máximo útil).
 - **Ressalto:** quanto a boca fica acima (ou abaixo) do piso externo; 0 = rente.

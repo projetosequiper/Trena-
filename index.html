@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.0</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.1</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -311,7 +311,7 @@ button:disabled{opacity:.38}
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
       <p><b>Fotos:</b> selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
-      <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”, tudo a partir da boca da tampa: profundidade total, profundidade útil (altura da água que dá para usar), pescoço (até o teto da cisterna) e ressalto sobre o piso externo.</p>
+      <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Zoom:</b> abra dois dedos sobre o desenho ou use os botões + e − no canto. Com zoom, arraste um dedo no vazio para andar pelo desenho; ⤢ volta a mostrar tudo.</p>
       <p><b>Porta:</b> com a porta selecionada, ⇄ troca o lado da dobradiça e ⇅ troca entre abrir para dentro e para fora.</p>
       <p><b>Banco (sauna):</b> selecione a parede do banco e use “+ Item” → Banco, ou desenhe a linha da frente do banco e toque em “Virar banco”. O botão “Aberto / Fechado” fica no painel: banco fechado desconta do volume.</p>
@@ -354,7 +354,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.0';
+  var VERSAO = '3.1';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1362,16 +1362,18 @@ button:disabled{opacity:.38}
     a.fotos.forEach(function (f) { if (!Array.isArray(f.riscos)) f.riscos = []; });
     a.elems.forEach(function (e) { if (!e.id) e.id = uid('pi'); if (!e.am) e.am = [{ i: 0, d: null }, { i: 1, d: null }]; });
     a.regs.forEach(function (r) { if (!r.id) r.id = uid('rg'); if (!r.tipo) r.tipo = 'piso'; if (r.cota === undefined) r.cota = null; });
-    // v3.0: na cisterna a referência passou a ser a boca da tampa (era a face de cima da laje) e o pescoço vai da boca até o
-    // teto da cisterna, embaixo da laje (era a altura da boca acima da laje). Converte uma vez só (cv = 2), sem mudar o volume.
-    if (a.cv !== 2) {
+    // Cisterna, referência = boca da tampa. v3.0: o pescoço vai da boca até embaixo da laje (antes era a altura da boca acima
+    // da laje). v3.1: a altura total vai do piso da cisterna até embaixo da laje, sem o pescoço (na v3.0 era da boca até o fundo).
+    // Dados de antes da v3.0 são convertidos uma vez, sem mudar o volume; na v3.0 (cv = 2) o número digitado fica como está.
+    if (a.cv == null) {
       if (a.tipo === 'cisterna') {
         var pv = a.pesc || 0;
         if (a.pesc != null || a.laje != null) a.pesc = Math.round(((a.pesc || 0) + (a.laje || 0)) * 1000) / 1000;
         if (pv) a.regs.forEach(function (r) { if (r.cota != null) r.cota -= pv; if (r.cota2 != null) r.cota2 -= pv; });
+        if (a.prof != null) a.prof = Math.max(0, Math.round((a.prof - (a.pesc || 0)) * 1000) / 1000);
       }
-      a.cv = 2;
     }
+    a.cv = 3;
     a.cortes.forEach(function (c) { if (!c.id) c.id = uid('ct'); if (!c.lado) c.lado = 1; });
     a.vigas.forEach(function (v) { if (!v.id) v.id = uid('vg'); });
     return a;
@@ -2076,9 +2078,9 @@ button:disabled{opacity:.38}
       L.push(campo('prof', 'Profundidade', amb.prof, prop(amb, 'prof')));
       L.push(campo('na', 'Nível d’água', amb.na, prop(amb, 'na'), { min: 0, obrig: !temLadrao() }));
     } else if (t === 'cisterna') {
-      L.push(campo('prof', 'Prof. total', amb.prof, prop(amb, 'prof'), { longo: 'Profundidade total (da boca da tampa até o fundo)' }));
-      L.push(campo('util', 'Prof. útil', amb.util, prop(amb, 'util'), { longo: 'Profundidade útil (altura da água que dá para usar: do fundo até o extravasor)' }));
-      L.push(campo('pesc', 'Pescoço', amb.pesc, prop(amb, 'pesc'), { min: 0, longo: 'Pescoço (da boca da tampa até o teto da cisterna)' }));
+      L.push(campo('prof', 'Altura total', amb.prof, prop(amb, 'prof'), { longo: 'Altura total (do piso da cisterna até embaixo da laje, sem o pescoço)' }));
+      L.push(campo('util', 'Prof. útil', amb.util, prop(amb, 'util'), { longo: 'Profundidade útil (altura da água que dá para usar: do piso da cisterna até o extravasor)' }));
+      L.push(campo('pesc', 'Pescoço', amb.pesc, prop(amb, 'pesc'), { min: 0, longo: 'Pescoço (da boca da tampa até embaixo da laje)' }));
       L.push(campo('ress', 'Ressalto', amb.ress, prop(amb, 'ress'), { min: 0, longo: 'Ressalto da tampa sobre o piso externo (0 = rente)' }));
       L.push(campo('laje', 'Laje', amb.laje, prop(amb, 'laje'), { min: 0, obrig: false, longo: 'Espessura da laje de cima (só para o desenho)' }));
       L.push(campo('agua', 'Até a água', amb.agua, prop(amb, 'agua'), { obrig: false, longo: 'Da boca da tampa até a água, hoje' }));
@@ -2178,7 +2180,7 @@ button:disabled{opacity:.38}
       case 'canto': return nomeCanto(s.f, s.i);
       case 'diag': return nomeDiag(s.f, s.a, s.b);
       case 'ab': return (o.tipo === 'porta' ? 'Porta ' : 'Janela ') + (c[o.id] || '');
-      case 'el': case 'piso': return ELEM[o.tipo].nome + ' ' + (c[o.id] || '');
+      case 'el': case 'piso': return (o.tipo === 'tampa' && o.dupla ? 'Tampa dupla' : ELEM[o.tipo].nome) + ' ' + (c[o.id] || '');
       case 'reg': return (o.nome || (o.tipo === 'rampa' ? 'Rampa' : 'Nível')) + ' ' + (s.k + 1);
       case 'viga': return 'Viga ' + (s.k + 1);
       case 'corte': return 'Corte ' + (s.k + 1);
@@ -2408,7 +2410,7 @@ button:disabled{opacity:.38}
   function profParaCota(p) { return p == null ? null : -p; }      // piscina: da borda; cisterna: da boca da tampa (desde a v3.0)
   function baseFundo() {
     if (amb.tipo === 'piscina') return amb.prof != null ? -amb.prof : null;
-    if (amb.tipo === 'cisterna') return amb.prof != null ? profParaCota(amb.prof) : null;
+    if (amb.tipo === 'cisterna') return amb.prof != null && amb.pesc != null ? -(amb.pesc + amb.prof) : null;      // piso = −(pescoço + altura total)
     return 0;
   }
   function cotaReg(r, p) {
@@ -2487,8 +2489,8 @@ button:disabled{opacity:.38}
       }
       r.nbr = verificacoesPiscina(r);
     } else if (t === 'cisterna') {
-      var b2 = baseFundo();      // fundo = −profundidade total; teto = −pescoço (tudo a partir da boca da tampa)
-      if (b2 != null && amb.pesc != null) { r.hInt = amb.prof - amb.pesc; r.vol = r.areaUtil * Math.max(0, r.hInt); }
+      var b2 = baseFundo();      // piso = −(pescoço + altura total) e teto = −pescoço, a partir da boca da tampa
+      if (amb.prof != null) { r.hInt = amb.prof; r.vol = r.areaUtil * amb.prof; }      // altura total: do piso até embaixo da laje
       if (amb.util != null) { r.volUtil = r.areaUtil * amb.util; r.utilMed = true; }
       else if (b2 != null) {      // sem a profundidade útil: da saída (sucção) até o extravasor, se estiverem marcados com profundidade
         var ex = elementos('extravasor').filter(function (x) { return x.e.prof != null; }).map(function (x) { return profParaCota(x.e.prof); });
@@ -2496,8 +2498,8 @@ button:disabled{opacity:.38}
         if (ex.length) { var top = Math.min.apply(null, ex), bot = sc.length ? Math.min.apply(null, sc) : b2; r.volUtil = Math.max(0, r.areaUtil * (top - bot)); }
       }
       var ag = nivelAgua(); if (ag != null && b2 != null) r.volAtual = Math.max(0, r.areaUtil * (ag - b2));
-      if (amb.prof != null && amb.pesc != null && amb.pesc >= amb.prof) r.avisos.push('O pescoço (' + fmt2(amb.pesc) + ' m) não pode ser maior que a profundidade total (' + fmt2(amb.prof) + ' m): confira as duas medidas.');
-      else if (r.hInt != null && amb.util != null && amb.util > r.hInt + 0.005) r.avisos.push('A profundidade útil (' + fmt2(amb.util) + ' m) passa da altura interna da cisterna (' + fmt2(r.hInt) + ' m = total − pescoço): confira.');
+      if (amb.prof != null && amb.util != null && amb.util > amb.prof + 0.005) r.avisos.push('A profundidade útil (' + fmt2(amb.util) + ' m) passa da altura total da cisterna (' + fmt2(amb.prof) + ' m, do piso até embaixo da laje): confira.');
+      if (ag != null && b2 != null && ag < b2 - 0.005) r.avisos.push('A água (' + fmt2(amb.agua) + ' m da boca) ficaria abaixo do piso da cisterna (' + fmt2(amb.pesc + amb.prof) + ' m da boca): confira.');
       avisosTampa().forEach(function (a) { r.avisos.push(a); });
     } else if (sala.pe != null) {
       var cm = alturaForro(centroideArea(F0.pts));
@@ -3088,10 +3090,11 @@ button:disabled{opacity:.38}
       var P = contornoTampa(o, 28).map(T);
       poli(g, P, true, { fill: '#fff', stroke: cor, w: 2.2, dash: '7 3' }, 'ELEMENTO');
       if (o.forma !== 'circ') { linha(g, P[0], P[2], cor, 0.8, 'ELEMENTO'); linha(g, P[1], P[3], cor, 0.8, 'ELEMENTO'); }
+      if (o.dupla) poli(g, P.map(function (q) { return { x: c.x + (q.x - c.x) * 0.78, y: c.y + (q.y - c.y) * 0.78 }; }), true, { stroke: cor, w: 1 }, 'ELEMENTO');      // tampa dupla: a de dentro
       texto(g, c, cod, { tam: 10, cor: selec ? COR.v : (falta ? COR.c : COR.p), peso: 700 });
       if (amb.tipo === 'cisterna' && (o.forma === 'circ' ? o.diam != null : (o.larg != null || o.comp != null))) {
         var xmx = Math.max.apply(null, P.map(function (q) { return q.x; })), ymx = Math.max.apply(null, P.map(function (q) { return q.y; }));
-        texto(g, { x: xmx + 3 * U, y: ymx + 8 * U }, o.forma === 'circ' ? 'Ø ' + mv(o.diam) : mv(o.larg) + ' × ' + mv(o.comp), { tam: 8.5, cor: selec ? COR.v : COR.p, anc: 'start' });
+        texto(g, { x: xmx + 3 * U, y: ymx + 8 * U }, (o.forma === 'circ' ? 'Ø ' + mv(o.diam) : mv(o.larg) + ' × ' + mv(o.comp)) + (o.dupla ? ' · dupla' : ''), { tam: 8.5, cor: selec ? COR.v : COR.p, anc: 'start' });
       }
     } else {
       var s = Math.max(5.5 * U, (o.tipo === 'ralo_fundo' ? 0.25 : 0.15) * vista.esc / 2), Q = [{ x: c.x - s, y: c.y - s }, { x: c.x + s, y: c.y - s }, { x: c.x + s, y: c.y + s }, { x: c.x - s, y: c.y + s }];
@@ -4390,7 +4393,7 @@ button:disabled{opacity:.38}
   }
   function provisorios() {
     var t = amb.tipo;
-    return { fundo: t === 'piscina' ? -1.4 : (t === 'cisterna' ? -2.0 : 0), teto: 2.6, laje: 0.12, pesc: 0.4 };
+    return { fundo: t === 'piscina' ? -1.4 : (t === 'cisterna' ? -((amb.pesc != null ? amb.pesc : 0.4) + (amb.prof != null ? amb.prof : 1.6)) : 0), teto: 2.6, laje: 0.12, pesc: 0.4 };
   }
   function zPiso(p) { var z = cotaPiso(p); return z == null ? provisorios().fundo : z; }
   function zTeto(p) {
@@ -4532,7 +4535,7 @@ button:disabled{opacity:.38}
         poli(g, tp, false, { stroke: corS(sT), w: 2.2 }, 'CORTE_TETO');
         alvo(tp, sT, 10);
         var zt = teto[0].z, provT = seco ? sala.pe == null : amb.pesc == null;
-        marcaNivel(g, H(hL + 0.25, zt - 14 * U / vista.esc), provT ? '?' : fmtCota(zt), provT ? COR.c : COR.p);
+        if (amb.tipo !== 'cisterna') marcaNivel(g, H(hL + 0.25, zt - 14 * U / vista.esc), provT ? '?' : fmtCota(zt), provT ? COR.c : COR.p);      // cisterna: a cota "pesc." já dá o teto
       } else {
         linha(g, H(hL - 0.5, 0), H(hL, 0), COR.p, 1.6, 'CORTE_PISO');
         linha(g, H(hR, 0), H(hR + 0.25, 0), COR.p, 1.6, 'CORTE_PISO');
@@ -4745,8 +4748,14 @@ button:disabled{opacity:.38}
           var h0 = Math.min(hT(tr[0]), hT(tr[1])), h1 = Math.max(hT(tr[0]), hT(tr[1])), sP = { t: 'alt', campo: 'pesc' };
           vaosP.push([h0 - epP, h1 + epP]);
           if (!tpCorte) tpCorte = { h0: h0, h1: h1 };
-          rect(h0, zTc2 - 0.001, h1, zLt2 + 0.001, { fill: '#fff' }, null);              // abertura na laje
+          var pdA = 1.6 * U / vista.esc;      // cobre também a espessura das linhas do teto e da laje
+          rect(h0, zTc2 - pdA, h1, zLt2 + pdA, { fill: '#fff' }, null);              // abertura na laje
           hach(h0 - epP, zLt2, h0, 0); hach(h1, zLt2, h1 + epP, 0);                     // paredes do pescoço, até a boca
+          linha(g, H(h0, zTc2), H(h0, zLt2), COR.p, 1.3, 'CORTE_PAREDE'); linha(g, H(h1, zTc2), H(h1, zLt2), COR.p, 1.3, 'CORTE_PAREDE');      // o pescoço atravessa a laje
+          if (e.dupla) {      // tampa dupla: a de dentro fica 5 cm abaixo da boca, com vedação nas bordas
+            rect(h0 + 0.03, -0.06, h1 - 0.03, -0.04, { fill: '#fff', stroke: corS({ t: 'piso', k: ke }), w: 1.4 }, 'ELEMENTO');
+            rect(h0, -0.065, h0 + 0.03, -0.035, { fill: COR.p }, 'ELEMENTO'); rect(h1 - 0.03, -0.065, h1, -0.035, { fill: COR.p }, 'ELEMENTO');
+          }
           linha(g, H(h0 - epP - 0.03, 0.03), H(h1 + epP + 0.03, 0.03), corS({ t: 'piso', k: ke }), 2.4, 'ELEMENTO');      // tampa
           texto(g, H((h0 + h1) / 2, 0.03 + 9 * U / vista.esc), (cacheCod[e.id] || 'TP'), { tam: 9.5, peso: 700 });
           alvo([H(h0, zTc2), H(h1, 0.05)], sP, 8);
@@ -4766,8 +4775,8 @@ button:disabled{opacity:.38}
       var peDir = !tpCorte || (tpCorte.h0 + tpCorte.h1) / 2 < (hmn + hmx) / 2;      // rótulo na ponta mais longe da tampa
       texto(g, H(peDir ? hp1 - 0.02 : hp0 + 0.02, zPe + 9 * U / vista.esc), 'piso externo ' + (amb.ress != null ? fmtCota(zPe) : '?'), { tam: 8.5, cor: corPe, anc: peDir ? 'end' : 'start' });
       alvo([H(hp0, zPe - 0.05), H(hp1, zPe + 0.05)], sR2, 6);
-      var zFu = baseFundo();
-      if (zFu != null && amb.util != null) {      // nível máximo útil = fundo + profundidade útil
+      var zFu = baseFundo() != null ? baseFundo() : provisorios().fundo;
+      if (amb.util != null) {      // nível máximo útil = piso + profundidade útil
         var zU = zFu + amb.util, sU = { t: 'alt', campo: 'util' };
         linha(g, H(hmn, zU), H(hmx, zU), COR.agua, 1.2, 'AGUA', '6 4');
         texto(g, H(hmx - 0.08, zU + 8 * U / vista.esc), 'nível máx. útil', { tam: 8.5, cor: COR.agua, anc: 'end' });
@@ -4777,22 +4786,23 @@ button:disabled{opacity:.38}
 
     // cotas: altura (ou profundidade) à esquerda e largura embaixo
     var hd = hmn - 0.4, pl = D.P(D.hs > 0 ? D.ints[0].a.t + 0.01 : D.ints[D.ints.length - 1].b.t - 0.01), zf = zPiso(pl), zt = amb.tipo === 'piscina' ? 0 : zTeto(pl);
-    if (amb.tipo === 'cisterna') {      // da boca da tampa (±0,00): total até o fundo e pescoço até o teto; útil (do fundo) à direita
+    if (amb.tipo === 'cisterna') {      // boca da tampa = ±0,00; pescoço: da boca até embaixo da laje; altura total: do piso até embaixo da laje; útil (do piso) à direita
       var sPr = { t: 'alt', campo: 'prof' }, sPs = { t: 'alt', campo: 'pesc' }, sUt = { t: 'alt', campo: 'util' }, hu = hmx + 0.45;
       var zF2 = baseFundo() != null ? baseFundo() : zf, zU2 = zF2 + (amb.util != null ? amb.util : 0.5 * Math.max(0.3, zt - zF2));
       var corPr = amb.prof != null ? corS(sPr) : COR.c, corPs = amb.pesc != null ? corS(sPs) : COR.c, txPr = 'total ' + (amb.prof != null ? fmt2(amb.prof) : '?'), txPs = 'pesc. ' + (amb.pesc != null ? fmt2(amb.pesc) : '?');
-      if (tpCorte) {      // total à esquerda do pescoço (por dentro da cisterna), pescoço à direita, com a boca marcada
+      if (tpCorte) {      // altura total à esquerda do pescoço (por dentro da cisterna), pescoço à direita, com a boca marcada
         var hTo = tpCorte.h0 - 0.22, hPs = tpCorte.h1 + 0.22;
-        cotaLinha(g, H(hTo, zF2), H(hTo, 0), txPr, corPr, true);
-        alvo([H(hTo - 0.1, zF2), H(hTo + 0.1, 0)], sPr, 8);
+        cotaLinha(g, H(hTo, zF2), H(hTo, zt), txPr, corPr, true);
+        alvo([H(hTo - 0.1, zF2), H(hTo + 0.1, zt)], sPr, 8);
         cotaLinha(g, H(hPs, zt), H(hPs, 0), txPs, corPs, true, 'dir');
         alvo([H(hPs - 0.1, zt), H(hPs + 0.1, 0)], sPs, 8);
         texto(g, H(tpCorte.h1 + 0.16, 0.03 + 10 * U / vista.esc), 'boca ±0,00', { tam: 8.5, anc: 'start', peso: 700 });
-      } else {
-        cotaLinha(g, H(hd, zF2), H(hd, 0), txPr, corPr, true);
-        alvo([H(hd - 0.1, zF2), H(hd + 0.1, 0)], sPr, 8);
-        linha(g, H(hd - 0.08, 0), H(hd + 0.08, 0), COR.p, 0.9, 'COTA');
-        texto(g, H(hd - 0.12, 0), 'boca ±0,00', { tam: 8.5, anc: 'end', peso: 700 });
+      } else {      // corte que não pega a tampa: altura total e pescoço encadeados na margem
+        cotaLinha(g, H(hd, zF2), H(hd, zt), txPr, corPr, true);
+        alvo([H(hd - 0.1, zF2), H(hd + 0.1, zt)], sPr, 8);
+        cotaLinha(g, H(hd, zt), H(hd, 0), txPs, corPs, true, 'esq');
+        alvo([H(hd - 0.1, zt), H(hd + 0.1, 0)], sPs, 8);
+        texto(g, H(hd, 0.03 + 9 * U / vista.esc), 'boca ±0,00', { tam: 8.5, peso: 700 });
       }
       cotaLinha(g, H(hu, zF2), H(hu, zU2), 'útil ' + (amb.util != null ? fmt2(amb.util) : '?'), amb.util != null ? corS(sUt) : COR.c, true);
       alvo([H(hu - 0.1, zF2), H(hu + 0.1, zU2)], sUt, 8);
@@ -4813,6 +4823,7 @@ button:disabled{opacity:.38}
     [a, b].forEach(function (p) { linha(g, { x: p.x - (ux + uy) * s, y: p.y - (uy - ux) * s }, { x: p.x + (ux + uy) * s, y: p.y + (uy - ux) * s }, cor, 1.2, 'COTA'); });
     var m = meio(a, b);
     if (vertical && lado === 'dir') texto(g, { x: m.x + 6 * U, y: m.y }, txt, { tam: 9.5, cor: cor, peso: 700, anc: 'start' });
+    else if (vertical && lado === 'esq') texto(g, { x: m.x - 6 * U, y: m.y }, txt, { tam: 9.5, cor: cor, peso: 700, anc: 'end' });
     else if (vertical) texto(g, { x: m.x - 7 * U, y: m.y }, txt, { tam: 10.5, cor: cor, peso: 700, rot: -90 });
     else texto(g, { x: m.x, y: m.y - 8 * U }, txt, { tam: 10.5, cor: cor, peso: 700 });
   }
@@ -4826,9 +4837,11 @@ button:disabled{opacity:.38}
     if (acao) {
       t.className = 'acao';
       var sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
-      var b = document.createElement('button'); b.textContent = acao.rot;
-      b.addEventListener('click', function () { t.hidden = true; clearTimeout(timerToast); acao.fn(); });
-      t.appendChild(b);
+      (Array.isArray(acao) ? acao : [acao]).forEach(function (ac) {
+        var b = document.createElement('button'); b.textContent = ac.rot;
+        b.addEventListener('click', function () { t.hidden = true; clearTimeout(timerToast); ac.fn(); });
+        t.appendChild(b);
+      });
     } else t.textContent = msg;
     t.hidden = false;
     clearTimeout(timerToast);
@@ -4941,7 +4954,7 @@ button:disabled{opacity:.38}
   function textoModo() {
     if (escolhaDiag) return 'Toque no outro canto da diagonal (a partir do canto ' + letra(escolhaDiag.a) + ').';
     if (!modo) return '';
-    if (typeof modo === 'object') return 'Toque na planta onde fica: ' + ELEM[modo.tipo].nome.toLowerCase() + '.';
+    if (typeof modo === 'object') return 'Toque na planta onde fica: ' + (modo.tipo === 'tampa' ? 'tampa ' + (modo.dupla ? 'dupla' : 'simples') : ELEM[modo.tipo].nome.toLowerCase()) + '.';
     return TXT_MODO[modo] || '';
   }
   var MODOS_TRACO = { forma: 1, meia: 1, regiao: 1, corte: 1, viga: 1 };
@@ -5390,7 +5403,7 @@ button:disabled{opacity:.38}
     if (!sala.temEscala) return 'Meça uma parede para dar escala';
     var r = calculos(), t = amb.tipo, s = 'Área ' + fmt2(r.areaUtil) + ' m²';
     if (t === 'piscina') s += r.vol != null ? ' · ' + fmtLitros(r.vol * 1000) : ' · falta prof./nível';
-    else if (t === 'cisterna') s = r.vol != null ? 'Total ' + fmtLitros(r.vol * 1000) + (r.volUtil != null ? ' · útil ' + fmtLitros(r.volUtil * 1000) : ' · falta prof. útil') : s + ' · falta ' + (amb.prof == null ? 'prof. total' : 'pescoço');
+    else if (t === 'cisterna') s = r.vol != null ? 'Total ' + fmtLitros(r.vol * 1000) + (r.volUtil != null ? ' · útil ' + fmtLitros(r.volUtil * 1000) : ' · falta prof. útil') : s + ' · falta altura total';
     else if (TIPOS[t].sauna && r.vol != null) s = 'Planta ' + fmt2(r.area) + ' m² · Vidro ' + fmt2(r.areaNI || 0) + ' m² · Vol. ' + fmtM3(r.vol) + ' · Teórico ' + fmtM3(r.volCorr);
     else if (r.vol != null) s += ' · Vol. ' + fmtM3(r.vol);
     else s += ' · Perím. ' + fmt2(r.perim) + ' m';
@@ -5845,7 +5858,11 @@ button:disabled{opacity:.38}
     });
     if (s.t === 'piso') return folha(rotuloSel(s), function (c) {
       var g = grupo(c, ELEM[o.tipo].nome), F0t = sala.formas[0], cisT = o.tipo === 'tampa' && amb.tipo === 'cisterna' && F0t.fechado && !F0t.circ;
-      if (o.tipo === 'tampa') { seg(g, [['ret', 'Retangular'], ['circ', 'Redonda']], o.forma || 'ret', mexeu(function (v) { o.forma = v; aplicarAmarracao(o); pelaTampaDepois(); })); }
+      if (o.tipo === 'tampa') {
+        seg(g, [['ret', 'Retangular'], ['circ', 'Redonda']], o.forma || 'ret', mexeu(function (v) { o.forma = v; aplicarAmarracao(o); pelaTampaDepois(); }));
+        seg(g, [[0, 'Tampa simples'], [1, 'Tampa dupla']], o.dupla ? 1 : 0, mexeu(function (v) { o.dupla = v === 1; }));
+        if (o.dupla) add2(g, 'p', 'Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.');
+      }
       campos(g, s);
       if (cisT) {
         add2(g, 'p', 'Vão: meça por dentro da tampa (a abertura livre). Depois meça da borda da tampa até cada parede, na perpendicular. Com o vão e as distâncias o app calcula o tamanho da cisterna: as paredes não precisam ser medidas.');
@@ -5882,7 +5899,7 @@ button:disabled{opacity:.38}
       if (amb.tipo === 'cisterna') {
         rotulo(g, 'A boca da tampa, em relação ao piso externo');
         seg(g, [[1, 'Acima do piso'], [-1, 'Abaixo do piso']], amb.ressSent === -1 ? -1 : 1, mexeu(function (v) { amb.ressSent = v; }));
-        add2(g, 'p', 'Tudo a partir da boca da tampa (onde a tampa assenta). Total: da boca até o fundo. Útil: altura da água que dá para usar, do fundo até o nível do extravasor. Pescoço: da boca até o teto da cisterna (embaixo da laje). Ressalto: quanto a boca fica acima (ou abaixo) do piso externo; 0 = rente.');
+        add2(g, 'p', 'Altura total: do piso da cisterna até embaixo da laje (sem o pescoço). Útil: altura da água que dá para usar, do piso até o nível do extravasor. Pescoço: da boca da tampa (onde a tampa assenta) até embaixo da laje. Ressalto: quanto a boca fica acima (ou abaixo) do piso externo; 0 = rente. Níveis e tubos contam a partir da boca da tampa.');
       }
       if (!TIPOS[amb.tipo].fundo) {
         var gf = grupo(c, 'Forro');
@@ -5966,7 +5983,9 @@ button:disabled{opacity:.38}
       m('Linha de corte', 'corte');
       if (!TIPOS[amb.tipo].fundo) m('Viga', 'viga');
       var gp = grupo(c, 'Item no piso'), gr2 = add2(gp, 'div', null, 'grade2');
-      Object.keys(ELEM).forEach(function (k) { var d = ELEM[k]; if (d.onde !== 'piso' || d.amb.indexOf(amb.tipo) < 0) return; botao(gr2, d.nome, function () { modo = { t: 'piso', tipo: k }; sel = null; fecharFolha(); render(); }); });
+      Object.keys(ELEM).forEach(function (k) { var d = ELEM[k]; if (d.onde !== 'piso' || d.amb.indexOf(amb.tipo) < 0) return;
+        if (k === 'tampa') { [[false, 'Tampa simples'], [true, 'Tampa dupla']].forEach(function (tt) { botao(gr2, tt[1], function () { modo = { t: 'piso', tipo: k, dupla: tt[0] }; sel = null; fecharFolha(); render(); }); }); return; }
+        botao(gr2, d.nome, function () { modo = { t: 'piso', tipo: k }; sel = null; fecharFolha(); render(); }); });
       var go = grupo(c, 'Registro'), gr3 = add2(go, 'div', null, 'grade2');
       botao(gr3, 'Foto', function () { fecharFolha(); $('arqFoto').value = ''; $('arqFoto').click(); });
       botao(gr3, 'Nota', function () { modo = 'nota'; sel = null; fecharFolha(); render(); });
@@ -6381,7 +6400,7 @@ button:disabled{opacity:.38}
       amb.sala = sala = { formas: [nova], pe: null, temEscala: false };
       sel = { t: 'parede', f: 0, i: 0, campo: nova.circ ? 'diam' : 'med' }; aba = 0;
       salvar(); render();
-      if (amb.tipo === 'cisterna' && !nova.circ) toast('Cisterna com ' + nova.paredes.length + ' paredes. Marque a tampa: com o vão e a distância da tampa até cada parede o app calcula o tamanho.', 7000, { rot: 'Marcar tampa', fn: function () { modo = { t: 'piso', tipo: 'tampa' }; sel = null; render(); } });
+      if (amb.tipo === 'cisterna' && !nova.circ) toast('Cisterna com ' + nova.paredes.length + ' paredes. Marque a tampa: o vão e a distância até cada parede dão o tamanho.', 8000, [{ rot: 'Simples', fn: function () { modo = { t: 'piso', tipo: 'tampa', dupla: false }; sel = null; render(); } }, { rot: 'Dupla', fn: function () { modo = { t: 'piso', tipo: 'tampa', dupla: true }; sel = null; render(); } }]);
       else toast(nova.circ ? 'Forma redonda. Meça o diâmetro.' : 'Planta com ' + nova.paredes.length + ' paredes. A parede 1 está selecionada: aperte o botão da trena. Arraste os nós para corrigir.', 4500);
       return;
     }
@@ -6461,13 +6480,13 @@ button:disabled{opacity:.38}
       if (!dentro(q, contornoModelo(F0, 16))) { toast('Toque dentro do ambiente.'); return; }
       guardarHistorico();
       var o = { id: uid('pi'), tipo: modo.tipo, x: q.x, y: q.y, am: paredesAmarracao(q) };
-      if (o.tipo === 'tampa') { o.forma = 'ret'; o.larg = null; o.comp = null; o.diam = null; o.eixo = o.am[0].i; }
+      if (o.tipo === 'tampa') { o.forma = 'ret'; o.larg = null; o.comp = null; o.diam = null; o.eixo = o.am[0].i; o.dupla = !!modo.dupla; }
       amb.elems.push(o);
       var cisT = o.tipo === 'tampa' && amb.tipo === 'cisterna' && F0.fechado && !F0.circ;
       if (cisT) amarrasTampa(o);
       var s = { t: 'piso', k: amb.elems.length - 1 }; s.campo = (campoAtivo(s) || {}).id;
       modo = null; sel = s; salvar(); render();
-      if (cisT) toast('Tampa marcada. Meça o vão por dentro (largura e comprimento) e depois a distância da tampa até cada parede: o app calcula o tamanho da cisterna.', 5500);
+      if (cisT) toast('Tampa ' + (o.dupla ? 'dupla' : 'simples') + ' marcada. Meça o vão por dentro (largura e comprimento) e depois a distância da tampa até cada parede: o app calcula o tamanho da cisterna.', 5500);
       else toast(ELEM[o.tipo].nome + ' marcado. Meça a distância até as duas paredes indicadas.', 3800);
     } else if (modo === 'nota') {
       guardarHistorico();
@@ -6854,7 +6873,7 @@ button:disabled{opacity:.38}
     if (d.equip) { var me = modeloPorId(e.modelo); partes.push(me ? nomeModelo(me) + ' (Incisor / Namarra)' : 'modelo ?'); }
     if (e.tipo === 'tampa') {
       var amT = amb.tipo === 'cisterna' ? amarrasTampa(e) : e.am;
-      return (e.forma === 'circ' ? 'redonda, vão diâm. ' + mv(e.diam) : 'retangular, vão ' + mv(e.larg) + ' × ' + mv(e.comp)) + ' m (por dentro); da tampa até as paredes: ' + amT.map(function (a) { return 'P' + (a.i + 1) + ' ' + mv(a.d); }).join(' · ');
+      return (e.dupla ? 'dupla (tampa interna 5 cm abaixo da boca, com vedação), ' : 'simples, ') + (e.forma === 'circ' ? 'redonda, vão diâm. ' + mv(e.diam) : 'retangular, vão ' + mv(e.larg) + ' × ' + mv(e.comp)) + ' m (por dentro); da tampa até as paredes: ' + amT.map(function (a) { return 'P' + (a.i + 1) + ' ' + mv(a.d); }).join(' · ');
     }
     var POS_EV = { parede: 'na face da parede', nicho: 'em nicho na parede', banco: 'sob o banco' };
     if (e.tipo === 'gerador') partes.push(POS_EV[e.pos || 'parede']);
@@ -6886,10 +6905,11 @@ button:disabled{opacity:.38}
         else L.push('Volume: falta ' + (amb.prof == null ? 'a profundidade' : 'o nível d’água (ou o ladrão)') + '.');
         if (r.volBorda != null) L.push('Volume até a borda: ' + fmtLitros(r.volBorda * 1000));
       } else if (t === 'cisterna') {
-        L.push('Medidas a partir da boca da tampa: profundidade total ' + mv(amb.prof) + ' m · pescoço (até o teto) ' + mv(amb.pesc) + ' m · profundidade útil ' + mv(amb.util) + ' m');
+        L.push('Altura total (do piso da cisterna até embaixo da laje): ' + mv(amb.prof) + ' m · profundidade útil (do piso até o extravasor): ' + mv(amb.util) + ' m');
+        L.push('Pescoço (da boca da tampa até embaixo da laje): ' + mv(amb.pesc) + ' m' + (amb.pesc != null && amb.prof != null ? ' · da boca até o piso: ' + fmt2(amb.pesc + amb.prof) + ' m' : ''));
         L.push('Ressalto da tampa: ' + textoRessalto() + (amb.laje != null ? ' · laje ' + fmt2(amb.laje) + ' m' : ''));
-        if (r.vol != null) L.push('Volume interno total: ' + fmtLitros(r.vol * 1000) + ' (' + fmtM3(r.vol) + '; altura interna ' + fmt2(r.hInt) + ' m)');
-        else L.push('Volume interno: falta ' + (amb.prof == null ? 'a profundidade total' : 'o pescoço') + '.');
+        if (r.vol != null) L.push('Volume interno total: ' + fmtLitros(r.vol * 1000) + ' (' + fmtM3(r.vol) + ')');
+        else L.push('Volume interno: falta a altura total.');
         if (r.volUtil != null) L.push('Volume útil: ' + fmtLitros(r.volUtil * 1000) + ' (' + fmtM3(r.volUtil) + (r.utilMed ? '' : '; da saída até o extravasor') + ')');
         else L.push('Volume útil: falta a profundidade útil.');
         if (r.volAtual != null) L.push('Água no momento: ' + fmtLitros(r.volAtual * 1000) + (amb.agua != null ? ' (água a ' + fmt2(amb.agua) + ' m da boca)' : ''));
