@@ -266,6 +266,42 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.4 (15/12/2026): tubulação (altura, saídas, registros, prumadas, 3D)
+
+Feita no chat do Claude (nuvem), em cima da v3.3 (commit a48d6d0). Mudaram o `index.html` e o `sw.js` (só o nome do cache). Segunda etapa do levantamento hidráulico de cobertura. Fica para depois: cisterna com várias células.
+
+Como o usuário usa:
+
+- “+ Adicionar” → **Tubulação** (ambientes sem fundo: Genérico, Depósito, Cobertura, saunas). O painel mostra o sistema, a bitola e a altura que valem para os próximos tubos; o botão do canto vira “Concluir”.
+- **Altura = do piso até embaixo do tubo.** Mede uma vez e ela vale para todos os tubos desenhados em seguida, até medir outra (com a ferramenta aberta e nada selecionado, a medida da trena vira a altura dos próximos tubos). Tubo desenhado sem altura fica laranja, tracejado, e entra em “Faltam”.
+- **Desenho:** arrasta o dedo pelo caminho; o traço é endireitado (`processar`). Cada traço é um tubo (T1, T2…). A ferramenta continua aberta entre um tubo e outro.
+- **Saídas (barrilete):** começando ou terminando o traço em cima de outro tubo, a ponta gruda nele (`criarTubo` → `grudar`, 14 px) e o tubo novo nasce na altura do tubo de onde sai. O barrilete é o tubo principal e um traço por saída.
+- **Sobe / desce:** toque no tubo, depois no nó, e meça “Segue a” (ou “Chega a”). Onde a altura muda de um trecho para o outro o app desenha a subida ou descida no nó, com a diferença escrita. Tubos ligados em alturas diferentes ganham o trecho vertical na ligação. Trecho inclinado: “Altura no fim” em Detalhes.
+- **Registros:** “+ Reg.” põe o registro onde o tubo foi tocado, já alinhado com o tubo (gaveta, esfera, pressão, retenção). “Virar” troca o lado da manopla; “Do nó” é a distância medida até o nó anterior (opcional).
+- **Prumada:** na ponta do tubo, botão “Prumada” (nome AF-1, AF-2… por sistema; desce ou sobe em Detalhes).
+- **Posição medida (opcional):** com um trecho selecionado, “Até par. N” (da parede paralela mais próxima até o lado do tubo) move o trecho; “Compr.” vale para os trechos das pontas. As pontas de outros tubos ligadas nele acompanham.
+- **Sistemas e cores:** AF azul, AQ vermelho, REC verde-azulado, EXT cinza, INC laranja, AP (água pluvial) verde, ES marrom, GÁS amarelo-escuro.
+- **Saídas:** planta (PDF e imagens do ERP), DXF (camadas `TUBO_AF`, `TUBO_AQ`…, `TUBO_TXT`, `REGISTRO`), vista 3D (tubos nas alturas, verticais, registros com manopla, prumadas), texto (“Tubulação:” com comprimento por tubo, alturas, ligações, registros, total por sistema e bitola) e resumo (“Tubulação: N tubos, X m, N registros”).
+
+Modelo de dados:
+
+- `amb.tubos = [{ id, sis, bit, pts: [{x, y}], hs: [{h, h1, d, w, c}], regs: [{id, tipo, s, u, lado, m, obs}], pr0, pr1, obs }]`. `hs[i]` é o trecho entre `pts[i]` e `pts[i+1]`: `h` altura no começo, `h1` altura no fim (só inclinado), `d` distância medida até a parede `w`, `c` comprimento medido (pontas).
+- `amb.tbp = { sis, bit, h, reg }`: o que vale para os próximos tubos e registros.
+- Seleção: `{t:'tubo', k, s, u}` trecho, `{t:'tubo', k, n}` nó, `{t:'tubo', k, r}` registro, `{t:'tbp'}` altura dos próximos tubos.
+- Funções principais (bloco “TUBULAÇÃO” antes das vigas): `criarTubo`, `tuboEm`, `camposTubo`, `setAlturaTubo` (vale para a corrida reta, `corridaTubo`), `juncoesTubos`, `compTubo`, `posicionarTrecho`, `posicionarComp`, `moverPontaTubo`, `acompanharTubos` (quando o contorno muda), `desenharTubos`, `simboloRegTubo`, `folhaTubo`, `linhasTubos`; o 3D está no fim de `construir3D`.
+
+Limites conhecidos desta versão:
+
+- Os nós do tubo não são arrastados com o dedo: para corrigir, mede-se a distância até a parede ou exclui-se o tubo e desenha de novo.
+- Os tubos não aparecem nos cortes (só na planta e no 3D).
+- O comprimento sai do desenho, que está na escala das paredes medidas; só é medida de trena onde foi informado “Até par.” ou “Compr.”.
+- O diâmetro externo usado no desenho e no 3D é aproximado por bitola (`DE_TUBO`).
+- Ligação entre tubos é reconhecida pela posição (ponta a menos de 2 cm do outro tubo).
+
+O bloco do modo ERP e os ganchos dele não foram tocados (o trecho do bloco é igual ao da v3.3; em `window.__app` só entrou a chave `tubo`, para teste).
+
+Testes da v3.4 (Chrome sem tela, 390 × 780, traços e toques de mouse de verdade e ganchos `window.__app`): `t34.py`, 51 conferências (altura que vale até mudar, barrilete com 3 saídas, tubo em L da caixa com descida de 0,80 m, registro por toque e “Virar”, nó e prumada por toque, distância até a parede com as saídas acompanhando, comprimento medido, outro sistema e outra altura, texto, 3D, PDF, DXF, desfazer, excluir, mudança da medida da sala, tubo sem altura e o aviso “usar nos outros”); `t34b.py`, 20 conferências (menu e botões do painel, altura digitada, “Segue a” por toque, trecho inclinado, planta geral, corte, gravar e reabrir). Telas conferidas a olho (planta, painel, folha de detalhes, 3D) e a prancha do PDF. Um levantamento antigo sai igual na v3.3 e na v3.4; `t33.py` (21), `t26.py` (100) e `t25.py` (21) continuam passando. Não testado no iPhone nem com a trena.
+
 ### v3.3 (15/12/2026): cobertura a céu aberto, caixas d’água de catálogo e bombas
 
 Feita no chat do Claude (nuvem), em cima da v3.2 (commit afb160d). Mudaram o `index.html` e o `sw.js` (só o nome do cache). Primeira etapa do levantamento hidráulico de cobertura pedido em 15/12; a tubulação (com altura, saídas, registros e prumadas) vem na etapa seguinte e a cisterna com várias células depois.
