@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v3.1 em 15/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v3.2 em 15/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -265,6 +265,17 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v3.2 (15/12/2026): símbolo de nível nos cortes
+
+Feita no Claude Code (PC do Marcelo), em cima da v3.1 (commit 38c9910). Mudaram o `index.html` e o `sw.js` (só o nome do cache).
+
+Retorno do usuário no iPhone (v3.1), com uma referência: no corte da cisterna, o nível do fundo usava o símbolo de planta (círculo com dois quartos cheios).
+
+- **Nível em corte** (`marcaNivelCorte`): triângulo com a ponta na linha do nível e a metade direita cheia, traço vertical e o valor em cima de uma linha de chamada, como na referência (NBR 6492). Vale para os níveis de piso de todos os cortes (fundo da cisterna, da piscina, degraus e rampas). O nível do teto usa o mesmo símbolo virado, embaixo da linha, com a ponta para cima. A planta continua com o círculo (`marcaNivel`).
+- **Posição:** o nível do piso fica no meio do trecho e é desenhado no fim do corte, saindo de cima da cota "total" da cisterna (`evitarX`). Antes a linha da cota cortava o texto "−2,03".
+
+Testes da v3.2 (navegador do Claude Code, 375×812 e tela grande): corte da cisterna (triângulo no fundo, à esquerda da cota "total", sem cruzar), corte de um cômodo genérico (piso ±0,00 e teto +2,60 com o triângulo virado) e o PDF (triângulo com a metade cheia). Sem erros no console. Não testado no iPhone.
 
 ### v3.1 (15/12/2026): altura total da cisterna sem o pescoço; tampa simples ou dupla
 

@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.1</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.2</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -354,7 +354,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.1';
+  var VERSAO = '3.2';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -3157,6 +3157,19 @@ button:disabled{opacity:.38}
     poli(g, q2, true, { fill: cor }, 'NIVEL');
     texto(g, { x: p.x + 8 * U, y: p.y }, txt, { tam: 10, anc: 'start', cor: cor, peso: 700 }, 'NIVEL');
   }
+  // Nível em corte (NBR 6492): triângulo com a ponta na linha do nível, metade cheia, e o valor sobre uma linha de chamada.
+  // baixo: o símbolo fica embaixo da linha, com a ponta para cima (nível de teto). A planta continua com o círculo (marcaNivel).
+  function extNivelCorte(txt) { return { esq: 9 * U, dir: 7 * U + larguraTexto(txt, 10 * U, true) }; }
+  function marcaNivelCorte(g, p, txt, cor, baixo) {
+    cor = cor || COR.p;
+    var t = 6 * U, s = baixo ? 1 : -1, yb = p.y + s * t, yl = p.y + s * (t + 6 * U), e = extNivelCorte(txt);
+    linha(g, { x: p.x - e.esq, y: p.y }, { x: p.x + t + 3 * U, y: p.y }, cor, 1, 'NIVEL');
+    poli(g, [p, { x: p.x - t, y: yb }, { x: p.x + t, y: yb }], true, { fill: '#fff', stroke: cor, w: 1 }, 'NIVEL');
+    poli(g, [p, { x: p.x, y: yb }, { x: p.x + t, y: yb }], true, { fill: cor }, 'NIVEL');
+    linha(g, p, { x: p.x, y: yl + s * 3 * U }, cor, 1, 'NIVEL');
+    linha(g, { x: p.x - t, y: yl }, { x: p.x + e.dir, y: yl }, cor, 0.8, 'NIVEL');
+    texto(g, { x: p.x + 4 * U, y: yl + s * 3 * U }, txt, { tam: 10, anc: 'start', cor: cor, peso: 700, base: baixo ? 'topo' : 'baixo', haloL: 1.5 }, 'NIVEL');
+  }
 
   function desenharRegiao(g, r, k) {
     var selec = ehSel('reg', null, null, k), cor = selec ? COR.v : COR.c, P = r.pts.map(T);
@@ -4464,7 +4477,7 @@ button:disabled{opacity:.38}
     var CX = caixaCorte(c);
     if (!CX) return false;
     var D = CX.D, F0 = D.F0, H = function (h, z) { return { x: vista.ox + h * vista.esc, y: vista.oy - z * vista.esc }; };
-    var hT = function (t) { return D.hs * t; }, prov = provisorios(), seco = !TIPOS[amb.tipo].fundo, tpCorte = null;
+    var hT = function (t) { return D.hs * t; }, prov = provisorios(), seco = !TIPOS[amb.tipo].fundo, tpCorte = null, nivPiso = [], evitarX = [];
     var alvo = function (pts, s, pad) {
       if (IMP) return;
       var bx = caixaDe(pts); pad = pad || 6;
@@ -4520,7 +4533,7 @@ button:disabled{opacity:.38}
         if (j > 0) { var ant = piso[j - 1]; if (Math.abs(ant.z1 - s.z0) > 1e-4) linha(g, H(h0, ant.z1), H(h0, s.z0), COR.p, 2.2, 'CORTE_PISO'); }
         if (sR) alvo([H(h0, s.z0), H(h1, s.z1)], sR, 10);
         var mz = (s.z0 + s.z1) / 2, falta = reg != null ? amb.regs[reg].cota == null : (!seco && baseFundo() == null);
-        if (Math.abs(h1 - h0) * vista.esc > 70 * U) marcaNivel(g, H((h0 + h1) / 2 - 0.15 * Math.sign(h1 - h0 || 1), mz + 12 * U / vista.esc), falta ? '?' : fmtCota(s.z0) + (Math.abs(s.z1 - s.z0) > 1e-3 ? ' → ' + fmtCota(s.z1) : ''), falta ? COR.c : COR.p);
+        if (Math.abs(h1 - h0) * vista.esc > 70 * U) nivPiso.push({ h0: h0, h1: h1, z0: s.z0, z1: s.z1, txt: falta ? '?' : fmtCota(s.z0) + (Math.abs(s.z1 - s.z0) > 1e-3 ? ' → ' + fmtCota(s.z1) : ''), cor: falta ? COR.c : COR.p });      // desenhado no fim, longe das cotas
       });
       // teto / laje
       if (amb.tipo !== 'piscina') {
@@ -4535,7 +4548,14 @@ button:disabled{opacity:.38}
         poli(g, tp, false, { stroke: corS(sT), w: 2.2 }, 'CORTE_TETO');
         alvo(tp, sT, 10);
         var zt = teto[0].z, provT = seco ? sala.pe == null : amb.pesc == null;
-        if (amb.tipo !== 'cisterna') marcaNivel(g, H(hL + 0.25, zt - 14 * U / vista.esc), provT ? '?' : fmtCota(zt), provT ? COR.c : COR.p);      // cisterna: a cota "pesc." já dá o teto
+        if (amb.tipo !== 'cisterna') {      // cisterna: a cota "pesc." já dá o teto
+          var hMk = hL + 0.25, zMk = zt;
+          for (var iT = 0; iT + 1 < teto.length; iT++) {
+            var hTa = hT(teto[iT].t), hTb = hT(teto[iT + 1].t);
+            if ((hMk - hTa) * (hMk - hTb) <= 0 && Math.abs(hTb - hTa) > 1e-6) { zMk = teto[iT].z + (teto[iT + 1].z - teto[iT].z) * (hMk - hTa) / (hTb - hTa); break; }
+          }
+          marcaNivelCorte(g, H(hMk, zMk), provT ? '?' : fmtCota(zt), provT ? COR.c : COR.p, true);
+        }
       } else {
         linha(g, H(hL - 0.5, 0), H(hL, 0), COR.p, 1.6, 'CORTE_PISO');
         linha(g, H(hR, 0), H(hR + 0.25, 0), COR.p, 1.6, 'CORTE_PISO');
@@ -4792,7 +4812,7 @@ button:disabled{opacity:.38}
       var corPr = amb.prof != null ? corS(sPr) : COR.c, corPs = amb.pesc != null ? corS(sPs) : COR.c, txPr = 'total ' + (amb.prof != null ? fmt2(amb.prof) : '?'), txPs = 'pesc. ' + (amb.pesc != null ? fmt2(amb.pesc) : '?');
       if (tpCorte) {      // altura total à esquerda do pescoço (por dentro da cisterna), pescoço à direita, com a boca marcada
         var hTo = tpCorte.h0 - 0.22, hPs = tpCorte.h1 + 0.22;
-        cotaLinha(g, H(hTo, zF2), H(hTo, zt), txPr, corPr, true);
+        cotaLinha(g, H(hTo, zF2), H(hTo, zt), txPr, corPr, true); evitarX.push(H(hTo, 0).x);
         alvo([H(hTo - 0.1, zF2), H(hTo + 0.1, zt)], sPr, 8);
         cotaLinha(g, H(hPs, zt), H(hPs, 0), txPs, corPs, true, 'dir');
         alvo([H(hPs - 0.1, zt), H(hPs + 0.1, 0)], sPs, 8);
@@ -4812,6 +4832,18 @@ button:disabled{opacity:.38}
       cotaLinha(g, H(hd, zf), H(hd, zt), vH != null ? fmt2(zt - zf) : '?', corS(sH), true);
       alvo([H(hd - 0.1, zf), H(hd + 0.1, zt)], sH, 8);
     }
+    // níveis do piso: no meio do trecho, mas fora de cima de uma cota vertical (a "total" da cisterna)
+    nivPiso.forEach(function (n) {
+      var e = extNivelCorte(n.txt), xa = Math.min(H(n.h0, 0).x, H(n.h1, 0).x), xb = Math.max(H(n.h0, 0).x, H(n.h1, 0).x);
+      var x = (xa + xb) / 2 - (e.esq + e.dir) / 2 + e.esq;
+      evitarX.forEach(function (ox) {
+        if (ox < x - e.esq - 6 * U || ox > x + e.dir + 6 * U) return;
+        var xe = ox - e.dir - 8 * U, xd = ox + e.esq + 8 * U;
+        if (xe - e.esq >= xa + 4 * U) x = xe; else if (xd + e.dir <= xb - 4 * U) x = xd;
+      });
+      var h = (x - vista.ox) / vista.esc, f = Math.abs(n.h1 - n.h0) > 1e-6 ? (h - n.h0) / (n.h1 - n.h0) : 0;
+      marcaNivelCorte(g, H(h, n.z0 + (n.z1 - n.z0) * Math.max(0, Math.min(1, f))), n.txt, n.cor);
+    });
     var zc2 = CX.zmin + 0.17;
     cotaLinha(g, H(hmn, zc2), H(hmx, zc2), (sala.temEscala ? '' : '≈ ') + fmt2(hmx - hmn), COR.p, false);
     return true;
