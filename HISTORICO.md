@@ -266,6 +266,21 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.5 (15/12/2026): Hidráulica fácil de achar, desfazer à vista, “↓ Desce” e flanges na caixa
+
+Feita no chat do Claude (nuvem), em cima da v3.4 (commit 4a4d4dd), depois do primeiro uso do usuário em obra. Ele relatou: difícil achar as peças e os tubos; não conseguiu fazer os tubos descerem depois do barrilete; faltou um desfazer (erra-se muito no traço à mão); quer os flanges da caixa (extravasor, barrilete, boia de entrada e outros) já na altura, podendo trocar de lugar. Mudaram o `index.html` e o `sw.js` (nome do cache).
+
+- **“+ Adicionar” começa pelo bloco Hidráulica:** Tubulação, Caixa d’água, Twin Scala2, Bomba Scala2 e Bomba genérica. A peça entra no meio do ambiente, sem precisar selecionar parede antes (`adicionarPecaHidro`: usa a parede 1 como referência, `afastC` até o centro), para arrastar.
+- **Desfazer à vista:** botão ↶ ao lado do zoom (`btnDesfazer2`), “↶ Desfazer” no painel da ferramenta de tubo e no aviso de cada tubo criado. Desfazer com a ferramenta de tubo aberta continua nela (`desfazer` guarda o modo).
+- **Descida:** tubo selecionado tem “↓ Desce” (`descerTubo`): põe a prumada descendo na ponta livre (a que não está ligada em outro tubo; com as duas livres, a mais perto do toque); tocar de novo tira. No painel da ferramenta, “Saídas descem ✓” (`amb.tbp.desce`): cada saída desenhada a partir de outro tubo já nasce descendo na ponta livre. O botão “Prumada” do nó passou a se chamar “↓ Desce”.
+- **Traço curto:** traço de 14 a 26 px (saída pequena com o desenho inteiro na tela) vira um trecho reto em vez de “não entendi”.
+- **Flanges da caixa d’água:** `o.fl = [{ id, tipo, ang, h, bit }]` na peça `cx_agua` (`FLANGE`: entrada/boia EN, saída/barrilete SA, extravasor EX, limpeza LI, saída de incêndio IN, sucção de recalque SR). A folha abre sozinha depois de escolher o modelo e fica em Detalhes → “Flanges”. Altura padrão acima da base da caixa (`hPadraoFlange`): entrada H − 0,15; extravasor H − 0,22; saída e sucção 0,10; incêndio 0,05; limpeza 0,04. São valores de partida, não de catálogo: conferir na obra. ↺ ↻ giram o flange em volta da caixa de 45° em 45°; altura e bitola editáveis. Aparecem na planta (camada `FLANGE`), no 3D (toco na altura) e no texto.
+- **Tubo no flange:** ponta de tubo desenhada em cima de um flange gruda nele (`flangeEm`) e o tubo nasce na altura do flange (base da caixa + altura do flange − meio diâmetro do tubo). A altura dos próximos tubos não muda.
+
+Limites: o flange não é arrastado com o dedo (gira pelos botões); se a caixa for movida depois, os tubos ligados nos flanges não acompanham; continuam valendo os limites da v3.4.
+
+Testes (Chrome sem tela, 390 × 780): `t35.py`, 23 conferências (menu, caixa pelo menu com 3 flanges, giro, tubo no flange, desfazer pelo ↶ e pelo aviso, “↓ Desce”, “Saídas descem”, texto, 3D, PDF, DXF). `t34.py` (51), `t34b.py` (20), `t33.py` (21), `t26.py` (100) e `t25.py` (21) continuam passando; um levantamento antigo sai igual na v3.4 e na v3.5; bloco do modo ERP igual. Não testado no iPhone nem com a trena.
+
 ### v3.4 (15/12/2026): tubulação (altura, saídas, registros, prumadas, 3D)
 
 Feita no chat do Claude (nuvem), em cima da v3.3 (commit a48d6d0). Mudaram o `index.html` e o `sw.js` (só o nome do cache). Segunda etapa do levantamento hidráulico de cobertura. Fica para depois: cisterna com várias células.
