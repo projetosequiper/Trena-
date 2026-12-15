@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.9</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.10</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
+      <p><b>Peça e tubo juntos:</b> o tubo que começa num flange da caixa ou num bocal de bomba fica ligado na peça. Arrastando a caixa, o barrilete e as saídas ligados nela vão junto; se a rede também estiver presa em outra peça (outra caixa, uma bomba), os tubos esticam em vez de andar. Girar o flange ou mudar a medida da caixa também leva a ponta do tubo.</p>
       <p><b>Tubo no corte:</b> os tubos aparecem nos cortes, na altura. Na aba do corte, “+ Tubo” deixa desenhar de lado: trecho deitado fica na altura do traço, trecho em pé sobe ou desce, e o que chega ao piso vira descida. Começando em cima de um tubo ou flange que aparece no corte, o tubo novo sai ligado nele.</p>
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
@@ -360,7 +361,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.9';
+  var VERSAO = '3.10';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2325,6 +2326,7 @@ button:disabled{opacity:.38}
       t[chd] = { nome: proximoNomePrumada(t), dir: -1 };
     }
     amb.tubos.push(t);
+    ligarPontasEmPecas(t);
     var k = amb.tubos.length - 1, Lp = 0;
     for (i = 0; i < nTrechos(t); i++) Lp += dist(t.pts[i], t.pts[i + 1]);
     sel = hIni == null ? { t: 'tubo', k: k, s: 0, campo: 'h' } : null;
@@ -2829,10 +2831,59 @@ button:disabled{opacity:.38}
     ['pr0', 'pr1'].forEach(function (ch) { if (t[ch]) t[ch].nome = proximoNomePrumada(t); });
     guardarHistorico();
     amb.tubos.push(t);
+    ligarPontasEmPecas(t, 0.02);
     var k = amb.tubos.length - 1;
     sel = null; salvar(); render();
     toast(nomeTubo(k) + ' desenhado no corte: ' + fmt2(compTubo(k)) + ' m' + (ref ? (ref.e.flange ? ', ligado no flange ' + FLANGE[ref.e.flange.tipo].sig : ', ligado no T' + (ref.e.k + 1)) : ', na linha do corte') + (t.pr0 || t.pr1 ? ', descendo até o piso' : '') + '.', 5000, { rot: '↶ Desfazer', fn: desfazer });
     return t;
+  }
+  /* ---------- tubo ligado em peça (desde a v3.10) ----------
+     t.lg0 / t.lg1 = { o: id da peça, key } quando a primeira / última ponta do tubo está num flange de caixa ('f:'+id do flange)
+     ou num bocal de bomba ('b:'+lado). A cada desenho a ponta é levada de volta ao ponto da peça: mexeu na peça, o tubo acompanha. */
+  function pontosPecas() {
+    var L = [];
+    if (!sala) return L;
+    sala.formas.forEach(function (F) { F.paredes.forEach(function (w, i) { (w.el || []).forEach(function (o) {
+      if (!ELEM[o.tipo] || !ELEM[o.tipo].hidro) return;
+      if (o.tipo === 'cx_agua') (o.fl || []).forEach(function (fl) { L.push({ o: o.id, key: 'f:' + fl.id, p: pontoFlange(F, i, o, fl) }); });
+      else { var Q = quadCaixa(F, i, o); for (var k = 0; k < 4; k++) L.push({ o: o.id, key: 'b:' + k, p: meio(Q[k], Q[(k + 1) % 4]) }); }
+    }); }); });
+    return L;
+  }
+  // Marca (ou desmarca) as pontas do tubo que estão em cima de um ponto de peça.
+  function ligarPontasEmPecas(t, tol, PP) {
+    PP = PP || pontosPecas();
+    [['lg0', 0], ['lg1', t.pts.length - 1]].forEach(function (x) {
+      var best = null, bd = tol || 0.005;
+      PP.forEach(function (g) { var d = dist(g.p, t.pts[x[1]]); if (d < bd) { bd = d; best = g; } });
+      if (best) t[x[0]] = { o: best.o, key: best.key }; else delete t[x[0]];
+    });
+  }
+  // Leva as pontas ligadas de volta ao ponto da peça (a peça andou, girou, mudou de tamanho ou o flange trocou de lugar).
+  function religarPecas() {
+    if (!sala || !amb.tubos || !amb.tubos.length) return;
+    var PP = null;
+    amb.tubos.forEach(function (t) {
+      [['lg0', 0], ['lg1', t.pts.length - 1]].forEach(function (x) {
+        var L = t[x[0]];
+        if (!L) return;
+        PP = PP || pontosPecas();
+        var g = PP.filter(function (q) { return q.o === L.o && q.key === L.key; })[0];
+        if (!g) { delete t[x[0]]; return; }
+        if (dist(g.p, t.pts[x[1]]) > 1e-7) moverPontaTubo(t, x[1], g.p);
+      });
+    });
+  }
+  // Rede de tubos ligada na peça de id oid (pelos flanges/bocais e, daí, de tubo em tubo). ancorada = também ligada em outra peça.
+  function redeDaPeca(oid) {
+    var R = [], anc = false, J = juncoesTubos(), fila = [];
+    amb.tubos.forEach(function (t, k) { if ((t.lg0 && t.lg0.o === oid) || (t.lg1 && t.lg1.o === oid)) { R.push(k); fila.push(k); } });
+    while (fila.length) {
+      var k = fila.pop();
+      J.forEach(function (j) { var o2 = j.k === k ? j.k2 : j.k2 === k ? j.k : -1; if (o2 >= 0 && R.indexOf(o2) < 0) { R.push(o2); fila.push(o2); } });
+    }
+    R.forEach(function (k) { var t = amb.tubos[k]; ['lg0', 'lg1'].forEach(function (ch) { if (t[ch] && t[ch].o !== oid) anc = true; }); });
+    return { tubos: R, ancorada: anc };
   }
   function folhaFlanges(o) {
     folha('Flanges da caixa', function (c) {
@@ -6030,6 +6081,7 @@ button:disabled{opacity:.38}
   var MODOS_TRACO = { forma: 1, meia: 1, regiao: 1, corte: 1, viga: 1, tubo: 1 };
 
   function render() {
+    religarPecas();
     if (sala) { calcularAnalise(); cacheConf = sala.formas.map(conflitos); cachePres = sala.formas.map(desvioPres); }
     else { cacheAnalise = []; cacheConf = []; cachePres = []; cacheCod = {}; }
     sel = selValida(sel);
@@ -7201,6 +7253,13 @@ button:disabled{opacity:.38}
     guardarHistorico();
     vistaFixa = true; a.ativo = true;
     if (a.tipo === 'tubo' || a.tipo === 'tubono') a.tb0 = JSON.stringify(amb.tubos.map(function (t) { return t.pts; }));
+    if (a.tipo === 'caixa' && ELEM[a.o.tipo].hidro && amb.tubos.length) {
+      var PPc = pontosPecas();
+      amb.tubos.forEach(function (tq) { ['lg0', 'lg1'].forEach(function (ch, e) { if (!tq[ch]) { var n = e ? tq.pts.length - 1 : 0, g = PPc.filter(function (q) { return dist(q.p, tq.pts[n]) < 0.02; })[0]; if (g) tq[ch] = { o: g.o, key: g.key }; } }); });      // desenhos antigos: liga pelo lugar
+      a.tb0 = JSON.stringify(amb.tubos.map(function (t) { return t.pts; }));
+      a.rede = redeDaPeca(a.o.id);
+      a.cc0 = centroDe(quadCaixa(sala.formas[a.f], a.i, a.o));
+    }
     if (a.f != null && sala.formas[a.f]) {
       a.base = sala.formas[a.f].pts.map(function (q) { return { x: q.x, y: q.y }; }); a.caixa = caixaDe(sala.formas[0].pts);
       a.definida = sala.temEscala && analisar(sala.formas[a.f], sala.formas).gl === 0;
@@ -7375,8 +7434,21 @@ button:disabled{opacity:.38}
         arrastarNoTubo(tb, a.n, alvo);
         a.lupa = p;
       }
+      var PPa = pontosPecas();
+      amb.tubos.forEach(function (tq) { ligarPontasEmPecas(tq, 0.005, PPa); });      // quem saiu de cima da peça solta; quem chegou, liga
     }
-    else if (a.tipo === 'caixa') colocarCaixa(a, { x: a.c0.x + dx, y: a.c0.y + dy });
+    else if (a.tipo === 'caixa') {
+      colocarCaixa(a, { x: a.c0.x + dx, y: a.c0.y + dy });
+      if (a.rede && a.rede.tubos.length) {
+        JSON.parse(a.tb0).forEach(function (pp, k) { if (amb.tubos[k]) amb.tubos[k].pts = pp; });
+        var achou = null;
+        sala.formas.forEach(function (Fq) { Fq.paredes.forEach(function (wq, iq) { if ((wq.el || []).indexOf(a.o) >= 0) achou = { F: Fq, i: iq }; }); });
+        if (achou && !a.rede.ancorada) {      // rede ligada só nesta peça: anda inteira com ela
+          var cn = centroDe(quadCaixa(achou.F, achou.i, a.o)), mx = cn.x - a.cc0.x, my = cn.y - a.cc0.y;
+          a.rede.tubos.forEach(function (k) { amb.tubos[k].pts = amb.tubos[k].pts.map(function (q) { return { x: q.x + mx, y: q.y + my }; }); });
+        }
+      }
+    }
     else if (a.tipo === 'naParede') {
       var Fw = sala.formas[a.f], A0 = pA(Fw, a.i), B0 = pB(Fw, a.i), L = comp(Fw, a.i) || 1;
       a.o.frac = clamp(((d.x - A0.x) * (B0.x - A0.x) + (d.y - A0.y) * (B0.y - A0.y)) / (L * L), 0.02, 0.98);
@@ -7402,6 +7474,7 @@ button:disabled{opacity:.38}
     }
     if (a.tipo === 'forma' && !F.fechado) grudarPontas(a.f, 18 / vista.esc);
     if (a.tipo === 'linha' && a.o.larg !== undefined) estenderAteParedes(a.o);
+    if (a.tipo === 'caixa' && a.rede && a.rede.tubos.length) { religarPecas(); toast(a.rede.ancorada ? 'Os tubos ligados nesta peça esticaram para acompanhar (a rede também está presa em outra peça).' : 'Os tubos ligados nesta peça foram junto (' + a.rede.tubos.length + ').', 3600); }
     salvar();
   }
 
@@ -9452,6 +9525,7 @@ button:disabled{opacity:.38}
     inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
+    rede: redeDaPeca, religar: religarPecas,
     corteTubo: { criar: tuboNoCorte, proj: function () { return projTubosCorte; } },
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },

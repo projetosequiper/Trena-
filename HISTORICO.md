@@ -266,6 +266,19 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.10 (15/12/2026): o tubo acompanha a caixa e a bomba (como no Revit)
+
+Feita no chat do Claude (nuvem), em cima da v3.9 (commit d7a26c4), a pedido do usuário (“se arrastarmos a caixa d’água o barrilete tinha que ir junto, como no Revit”). Mudaram o `index.html` e o `sw.js`.
+
+- **Ligação gravada:** `t.lg0` / `t.lg1 = { o: id da peça, key }` quando a primeira / última ponta do tubo está num flange de caixa (`'f:' + id do flange`) ou num bocal de bomba (`'b:' + lado`). É marcada quando o tubo nasce (`ligarPontasEmPecas`), quando um nó é arrastado até a peça e, para desenhos antigos, pelo lugar (2 cm) no começo do arrasto da peça.
+- **Sempre no ponto:** `religarPecas()` roda no começo de cada `render()` e leva a ponta ligada ao ponto da peça (`moverPontaTubo`: o trecho da ponta estica ou anda de lado, sem entortar). Vale para qualquer mudança na peça: arrastar, medir canto ou afastamento, girar o flange com ↺ ↻, trocar o modelo da caixa.
+- **Arrastar a peça:** `redeDaPeca(id)` acha os tubos ligados nela e, de tubo em tubo, a rede inteira. Rede presa só nessa peça anda inteira com ela, sem deformar (o barrilete e as saídas vão junto). Rede presa também em outra peça (outra caixa, uma bomba) não anda: os tubos ligados esticam. O ↶ devolve tudo.
+- Tirar a ponta do tubo de cima da peça (arrastando o nó) desfaz a ligação.
+
+Limites: fora do arrasto (por exemplo, digitando a distância do canto da caixa) a rede não anda inteira, só estica; trecho com distância até a parede medida pode ser puxado de volta pela ligação; a ligação é só em planta (a altura do tubo não muda se a base da caixa mudar).
+
+Testes: `t40.py`, 12 conferências (arrasto com o mouse: rede livre anda igual à caixa; rede presa numa bomba estica; flange girado leva a ponta; desfazer). `t39.py` (11), `t38.py` (16), `t35.py` (27), `t34.py` (51), `t34b.py` (20), `t33.py` (21), `t26.py` (100), `t25.py` (21) passam; levantamento antigo igual na v3.9 e na v3.10 (o PDF só muda no número da versão). Não testado no iPhone.
+
 ### v3.9 (15/12/2026): tubos no corte (aparecem e podem ser desenhados de lado)
 
 Feita no chat do Claude (nuvem), em cima da v3.8 (commit 452f064), a pedido do usuário (“podia deixar desenhar no corte também”). Mudaram o `index.html` e o `sw.js`.
