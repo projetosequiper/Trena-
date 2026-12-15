@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.2</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.3</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -354,7 +354,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.2';
+  var VERSAO = '3.3';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -658,7 +658,9 @@ button:disabled{opacity:.38}
   // No contorno vale parede por parede; numa forma desenhada por cima vale para a forma inteira (todos os lados juntos).
   // Não se aplica a piscina e cisterna.
   var MEIA_PADRAO = 1.1;
-  function ehMeia(w) { return !!(w && w.meia) && !!amb && !TIPOS[amb.tipo].fundo; }
+  // Cobertura sem pé-direito informado está a céu aberto: não tem teto e todas as paredes valem como mureta (platibanda).
+  function ceuAberto() { return !!amb && amb.tipo === 'cobertura' && !(sala && sala.pe != null); }
+  function ehMeia(w) { return !!w && (!!w.meia || ceuAberto()) && !!amb && !TIPOS[amb.tipo].fundo; }
   function altMeia(w) { return w.alt != null ? w.alt : MEIA_PADRAO; }
   function topoParede(w, zp, zt) { return ehMeia(w) ? Math.min(zp + altMeia(w), zt) : zt; }
   function marcarMeia(f, i, liga) {
@@ -1104,11 +1106,12 @@ button:disabled{opacity:.38}
     sauna_umida: { nome: 'Sauna úmida (vapor)', ref: 'piso acabado', sauna: true },
     piscina: { nome: 'Piscina', ref: 'borda', fundo: true },
     cisterna: { nome: 'Cisterna / reservatório', ref: 'boca da tampa', fundo: true },
-    deposito: { nome: 'Depósito / casa de máquinas', ref: 'piso acabado' }
+    deposito: { nome: 'Depósito / casa de máquinas', ref: 'piso acabado' },
+    cobertura: { nome: 'Cobertura / barrilete', ref: 'piso acabado' }      // sem pé-direito informado = a céu aberto (ceuAberto)
   };
-  var ORDEM_TIPOS = ['generico', 'sauna_seca', 'sauna_umida', 'piscina', 'cisterna', 'deposito'];
+  var ORDEM_TIPOS = ['generico', 'sauna_seca', 'sauna_umida', 'piscina', 'cisterna', 'deposito', 'cobertura'];
   var TODOS = ORDEM_TIPOS;
-  var SECOS = ['generico', 'sauna_seca', 'sauna_umida', 'deposito'];
+  var SECOS = ['generico', 'sauna_seca', 'sauna_umida', 'deposito', 'cobertura'];
   // onde: parede (vai em parede.el) | piso (amb.elems, amarrado a duas paredes)
   var ELEM = {
     banco: { nome: 'Banco', sig: 'B', onde: 'parede', amb: ['sauna_seca', 'sauna_umida', 'generico'], campos: ['comp', 'dist', 'prof', 'alt'] },
@@ -1144,7 +1147,7 @@ button:disabled{opacity:.38}
   // Biblioteca de arquitetura: louças, eletrodomésticos e móveis para planta de casa ou apartamento.
   // [chave, nome, sigla, grupo, largura, profundidade, altura (m, medidas padrão), campos que entram na fila "Faltam", rótulo na planta]
   // São itens de parede "em caixa": distância do canto, afastamento da parede e ângulo, como o aquecedor.
-  var GRUPOS_MOVEIS = ['Banheiro', 'Cozinha e serviço', 'Sala e quarto'];
+  var GRUPOS_MOVEIS = ['Banheiro', 'Cozinha e serviço', 'Sala e quarto', 'Hidráulica'];
   [
     ['vaso', 'Vaso sanitário', 'VS', 0, 0.40, 0.65, 0.40, ['dist'], 1],
     ['lavatorio', 'Lavatório', 'LV', 0, 0.50, 0.42, 0.85, ['dist'], 1],
@@ -1164,10 +1167,42 @@ button:disabled{opacity:.38}
     ['poltrona', 'Poltrona', 'PL', 2, 0.80, 0.80, 0.80, [], 0],
     ['cama_casal', 'Cama de casal', 'CC', 2, 1.40, 1.90, 0.55, [], 0],
     ['cama_solteiro', 'Cama de solteiro', 'CS', 2, 0.90, 1.90, 0.55, [], 0],
-    ['armario', 'Armário', 'AR', 2, 1.60, 0.60, 2.20, ['larg'], 1]
+    ['armario', 'Armário', 'AR', 2, 1.60, 0.60, 2.20, ['larg'], 1],
+    ['cx_agua', 'Caixa d’água', 'CX', 3, 1.52, 1.52, 0.97, [], 1],
+    ['bomba_scala2', 'Bomba Scala2', 'BS', 3, 0.193, 0.403, 0.302, [], 1],
+    ['bomba_twin', 'Twin Scala2 com manifold', 'TW', 3, 0.40, 0.75, 0.354, [], 1],
+    ['bomba', 'Bomba (genérica)', 'BB', 3, 0.30, 0.50, 0.35, [], 1]
   ].forEach(function (m) {
     ELEM[m[0]] = { nome: m[1], sig: m[2], onde: 'parede', amb: ['generico', 'deposito'], campos: ['larg', 'dist', 'afast', 'fundo', 'h'], larg: m[4], fundo: m[5], h: m[6], caixa: 1, movel: 1, grupo: GRUPOS_MOVEIS[m[3]], pede: m[7], rot: m[8] };
   });
+  // Hidráulica (cobertura, casa de bombas): caixas d'água e bombas são peças da biblioteca, com a altura da base ("alt").
+  // Scala2: 193 × 403 × 302 mm, conexões de 1" (Grundfos). Twin com manifold e filtro: 40 × 75 × 35,4 cm (prancha Equiper H01, 26/06/25).
+  ['cx_agua', 'bomba_scala2', 'bomba_twin', 'bomba'].forEach(function (k) { ELEM[k].amb = ['generico', 'deposito', 'cobertura']; ELEM[k].hidro = 1; ELEM[k].campos = ['larg', 'dist', 'afast', 'fundo', 'h', 'alt']; });
+  ELEM.cx_agua.redondo = 1;
+  ['quadro', 'tomada', 'ponto_agua'].forEach(function (k) { ELEM[k].amb = ELEM[k].amb.concat(['cobertura']); });
+  // Caixas d'água de catálogo: [litros, diâmetro de fora (com tampa), altura (com tampa), diâmetro da base]. Medidas aproximadas,
+  // dos manuais técnicos da Fortlev (caixa d'água 06/2020; tanque) e das fichas da Acqualimp. A Fortlev de 750 L ficou de fora:
+  // as fontes trazem medidas diferentes. O que for medido na obra vale no lugar do catálogo.
+  var CAIXAS_AGUA = [
+    { marca: 'Fortlev', linha: 'Caixa d’água', itens: [[100, 0.75, 0.51, 0.54], [150, 0.88, 0.55, 0.61], [250, 1.04, 0.66, 0.75], [310, 1.04, 0.69, 0.75], [500, 1.24, 0.72, 0.95], [1000, 1.52, 0.97, 1.16], [1500, 1.77, 1.05, 1.43], [2000, 2.00, 1.12, 1.66], [3000, 2.28, 1.49, 1.72], [5000, 2.45, 2.00, 1.85], [7500, 2.81, 2.37, 2.26], [10000, 2.95, 2.57, 2.41], [15000, 3.17, 3.13, 2.67]] },
+    { marca: 'Fortlev', linha: 'Tanque', itens: [[310, 1.00, 0.52], [500, 1.17, 0.66, 1.02], [1000, 1.47, 0.80, 1.29], [2000, 1.68, 1.13], [2500, 1.80, 1.21], [3000, 1.90, 1.29], [5000, 2.25, 1.51], [10000, 2.78, 1.93], [15000, 3.20, 2.20], [20000, 3.17, 2.83], [30000, 3.20, 4.23]] },
+    { marca: 'Acqualimp', linha: 'Água Limpa / Água Protegida', itens: [[310, 0.90, 0.67], [500, 1.08, 0.72], [1000, 1.38, 0.86], [1500, 1.36, 1.22], [1750, 1.35, 1.37], [2500, 1.57, 1.74]] },
+    { marca: 'Acqualimp', linha: '+Green / Básica', itens: [[1000, 1.55, 0.91, 1.23], [2000, 1.90, 1.23, 1.57]] }
+  ];
+  function rotuloCampoEl(o, c) { var d = ELEM[o.tipo]; return d.redondo && c === 'larg' ? 'Diâm.' : (d.hidro && c === 'alt' ? 'Base' : CAMPO[c]); }
+  function setCampoEl(o, c) { return ELEM[o.tipo].redondo && c === 'larg' ? function (m) { o.larg = m; o.fundo = m; } : prop(o, c); }
+  function nomeCaixaAgua(o) { return o.vol ? fmtLitros(o.vol) + (o.marca ? ' ' + o.marca + (o.linha ? ' ' + o.linha : '') : '') : null; }
+  // Resumo da hidráulica do ambiente: reserva das caixas d'água e bombas.
+  function linhasHidro() {
+    if (!sala) return [];
+    var L = [], cx = elementos('cx_agua'), tot = 0, sem = 0;
+    cx.forEach(function (x) { if (x.e.vol) tot += x.e.vol; else sem++; });
+    if (cx.length) L.push('Reserva: ' + cx.length + (cx.length > 1 ? ' caixas d’água' : ' caixa d’água') + (tot ? ', ' + fmtLitros(tot) + (cx.length > 1 ? ' no total' : '') : '') + (sem ? ' (' + sem + ' sem volume informado)' : ''));
+    var nb = [['bomba_twin', 'conjunto Twin Scala2', 'conjuntos Twin Scala2'], ['bomba_scala2', 'Scala2', 'Scala2'], ['bomba', 'bomba genérica', 'bombas genéricas']].map(function (b) { var n = elementos(b[0]).length; return n ? n + ' ' + (n > 1 ? b[2] : b[1]) : ''; }).filter(Boolean);
+    if (nb.length) L.push('Bombas: ' + nb.join(', '));
+    return L;
+  }
+
   var CAMPO = {
     dist: 'Canto', alt: 'Altura', prof: 'Prof.', larg: 'Larg.', comp: 'Compr.', h: 'Alt. peça', peit: 'Peitoril',
     fundo: 'Prof. peça', prof2: 'Prof. inf.', alt2: 'Alt. inf.', diam: 'Diâm.', med: 'Compr.', fl: 'Flecha', cota: 'Cota', cota2: 'Cota final',
@@ -1238,6 +1273,13 @@ button:disabled{opacity:.38}
       { id: 'tensao', txt: 'Tensão disponível', ops: TENSOES },
       { id: 'agua', txt: 'Ponto de água', ops: ['Existe', 'A fazer'] },
       { id: 'esgoto', txt: 'Ralo ou esgoto', ops: ['Existe', 'A fazer'] }
+    ],
+    cobertura: [
+      { id: 'acesso', txt: 'Acesso à cobertura (escada, alçapão)', livre: 1 },
+      { id: 'boia', txt: 'Boia ou controle de nível', ops: ['Existe', 'A instalar'] },
+      { id: 'extrav', txt: 'Extravasor com destino definido', ops: SN },
+      { id: 'ralo', txt: 'Ralo no piso', ops: ['Existe', 'A fazer'] },
+      { id: 'tensao', txt: 'Tensão disponível', ops: TENSOES }
     ]
   };
   var NAO_APLICA = 'Não se aplica';
@@ -2085,7 +2127,7 @@ button:disabled{opacity:.38}
       L.push(campo('laje', 'Laje', amb.laje, prop(amb, 'laje'), { min: 0, obrig: false, longo: 'Espessura da laje de cima (só para o desenho)' }));
       L.push(campo('agua', 'Até a água', amb.agua, prop(amb, 'agua'), { obrig: false, longo: 'Da boca da tampa até a água, hoje' }));
     } else {
-      L.push(campo('pe', 'Pé-direito', sala ? sala.pe : null, function (m) { sala.pe = m; }));
+      L.push(campo('pe', 'Pé-direito', sala ? sala.pe : null, function (m) { sala.pe = m; }, t === 'cobertura' ? { obrig: false, longo: 'Pé-direito (só se a cobertura for fechada; sem ele, vale a céu aberto)' } : null));
       if (amb.forro.inc) L.push(campo('baixo', 'Pé-dir. mín.', amb.forro.baixo, function (m) { amb.forro.baixo = m; }, { obrig: amb.forro.pct == null }));
       if (amb.piso.sent) L.push(campo('pisod', 'Degrau piso', amb.piso.desn, function (m) { amb.piso.desn = m; }, { obrig: false, min: 0 }));
     }
@@ -2114,7 +2156,7 @@ button:disabled{opacity:.38}
     switch (s.t) {
       case 'parede': {
         var w = F.paredes[s.i];
-        var cm = ehMeia(w) ? campo('altp', 'Altura', w.alt, function (m) { (s.f > 0 ? F.paredes : [w]).forEach(function (x) { x.alt = m; }); }, { min: 0.02, max: 20 }) : null;
+        var cm = ehMeia(w) ? campo('altp', 'Altura', w.alt, function (m) { (s.f > 0 ? F.paredes : (ceuAberto() ? F.paredes.filter(function (x) { return x === w || x.alt == null; }) : [w])).forEach(function (x) { x.alt = m; }); }, { min: 0.02, max: 20 }) : null;      // a céu aberto, a altura medida vale para as muretas que ainda não têm
         if (F.circ) return [campo('diam', 'Diâmetro', diagMed(F, 0, 2), function (m) { setDiag(F, 0, 2, m); })].concat(cm ? [cm] : []);
         L.push(campo('med', w.pt ? 'Compr. (tampa)' : 'Compr.', w.med, function (m) { w.med = m; delete w.pt; }, w.pt ? { longo: 'Comprimento (calculado pela tampa; medir aqui substitui)' } : null));
         if (w.fl) L.push(campo('fl', 'Flecha', w.flm ? Math.abs(w.fl) : null, function (m) { if (m == null) { w.flm = false; return; } w.fl = (w.fl < 0 ? -1 : 1) * m; w.flm = true; }, { obrig: false, min: 0.001 }));
@@ -2138,7 +2180,8 @@ button:disabled{opacity:.38}
         if (o.tipo === 'banco' && o.niveis === 2) cs.push('prof2', 'alt2');
         if (o.tipo === 'gerador' && o.pos === 'nicho') cs.push('nlarg', 'nalt', 'nprof');
         if (o.tipo === 'gerador' && o.pos === 'banco') cs.push('afast');
-        return cs.map(function (c) { return campo(c, CAMPO[c], o[c], prop(o, c), { min: c === 'dist' || c === 'afast' ? 0 : 0.005, obrig: !CAMPO_OPC[c] && !(o.tipo === 'banco' && !o.compEst && (c === 'comp' || (c === 'dist' && o.comp == null))) && !(o.tipo === 'maq_vapor' && c === 'alt') && !(ELEM[o.tipo].movel && ELEM[o.tipo].pede.indexOf(c) < 0) }); });
+        if (ELEM[o.tipo].redondo) cs = cs.filter(function (c) { return c !== 'fundo'; });      // peça redonda: um diâmetro só
+        return cs.map(function (c) { return campo(c, rotuloCampoEl(o, c), o[c], setCampoEl(o, c), { min: c === 'dist' || c === 'afast' ? 0 : 0.005, obrig: !CAMPO_OPC[c] && !(o.tipo === 'banco' && !o.compEst && (c === 'comp' || (c === 'dist' && o.comp == null))) && !(o.tipo === 'maq_vapor' && c === 'alt') && !(ELEM[o.tipo].movel && ELEM[o.tipo].pede.indexOf(c) < 0) }); });
       }
       case 'piso': {
         o = amb.elems[s.k];
@@ -2229,7 +2272,7 @@ button:disabled{opacity:.38}
       if (f === 0 && !cis) camposAlturas().forEach(function (c) { if (c.obrig && c.val == null) L.push({ t: 'alt', campo: c.id }); });
     });
     sala.formas.forEach(function (F, f) {      // altura das meias paredes (numa forma por cima, uma vez só)
-      F.paredes.forEach(function (w, i) { if (ehMeia(w) && w.alt == null && (f === 0 || i === 0)) L.push({ t: 'parede', f: f, i: i, campo: 'altp' }); });
+      F.paredes.forEach(function (w, i) { if (ehMeia(w) && w.alt == null && (f === 0 ? (i === 0 || !ceuAberto()) : i === 0)) L.push({ t: 'parede', f: f, i: i, campo: 'altp' }); });
     });
     var itens = function (s) { camposDe(s).forEach(function (c) { if (c.obrig && c.val == null) { var x = copia(s); x.campo = c.id; L.push(x); } }); };
     if (cis) {      // cisterna: tampa (vão e distâncias até as paredes), depois profundidades, pescoço e ressalto
@@ -2910,6 +2953,23 @@ button:disabled{opacity:.38}
       case 'mesa_redonda':
         corpo(eli(0.5, 0.5, 0.5, 0.5));
         break;
+      case 'cx_agua':      // de cima: a boca, a base (mais estreita) e a tampa de inspeção
+        corpo(eli(0.5, 0.5, 0.5, 0.5)); det(eli(0.5, 0.5, 0.39, 0.39)); det(eli(0.5, 0.5, 0.11, 0.11));
+        break;
+      case 'bomba_scala2':      // motor atrás, bocais de 1" na frente
+        corpo(rred(0, 0, 1, 1, 0.03)); lin(0, 0.6, 1, 0.6); bola(0.5, 0.8, 0.045); lin(0.5, 0.87, 0.5, 1);
+        break;
+      case 'bomba_twin':      // duas bombas atrás; na frente, o coletor de recalque e, mais afastado, o de sucção com os filtros
+        det(ret(0, 0, 1, 1));
+        corpo(rred(0.05, 0.02, 0.47, 0.54, 0.02)); corpo(rred(0.53, 0.02, 0.95, 0.54, 0.02));
+        lin(0.05, 0.36, 0.47, 0.36); lin(0.53, 0.36, 0.95, 0.36);
+        lin(0.26, 0.54, 0.26, 0.92); lin(0.74, 0.54, 0.74, 0.92);
+        corpo(rred(0.04, 0.655, 0.96, 0.725, 0.015)); corpo(rred(0.04, 0.92, 0.96, 0.99, 0.015));
+        bola(0.26, 0.83, 0.045); bola(0.74, 0.83, 0.045);
+        break;
+      case 'bomba':
+        corpo(rred(0, 0, 1, 1, 0.03)); det(eli(0.5, 0.42, 0.3, 0.3 * W / D)); lin(0.5, 0.42 + 0.3 * W / D, 0.5, 1);
+        break;
       case 'cadeira':
         corpo(rred(0.04, 0.12, 0.96, 1, 0.05)); corpo(ret(0, 0, 1, 0.16));
         break;
@@ -3004,7 +3064,7 @@ button:disabled{opacity:.38}
       }
       // Cotas da peça: largura × profundidade e altura. Dentro da peça quando cabem (ao longo do lado maior);
       // se não cabem, ao lado e só com a peça selecionada. Medida padrão, ainda não medida, sai em cinza.
-      var hM = o.h != null ? o.h : d.h, tDim = fmt2(dist(Qm[0], Qm[1])) + ' × ' + fmt2(dist(Qm[0], Qm[3])), tH = hM != null ? 'h ' + fmt2(hM) : '', tCod = cod + (falta ? ' ?' : '');
+      var hM = o.h != null ? o.h : d.h, tDim = d.redondo ? 'ø ' + fmt2(dist(Qm[0], Qm[1])) : fmt2(dist(Qm[0], Qm[1])) + ' × ' + fmt2(dist(Qm[0], Qm[3])), tH = hM != null ? 'h ' + fmt2(hM) : '', tCod = cod + (o.tipo === 'cx_agua' && o.vol ? ' ' + fmtLitros(o.vol) : '') + (falta ? ' ?' : '');
       var cinza = IMP ? '#555' : COR.c, corD = selec ? COR.v : (o.larg != null && o.fundo != null ? COR.p : cinza), corH = selec ? COR.v : (o.h != null ? COR.p : cinza);
       var aL = dist(QT[0], QT[1]), bL = dist(QT[0], QT[3]), ao = aL >= bL, lon = ao ? aL : bL, cur = ao ? bL : aL, lh = 9.4 * U;
       var ang = angTexto(QT[ao ? 1 : 3].x - QT[0].x, QT[ao ? 1 : 3].y - QT[0].y), ar = ang * Math.PI / 180;
@@ -4110,6 +4170,28 @@ button:disabled{opacity:.38}
           [[0.03, 0.03], [1 - 0.03 - lu, 0.03], [0.03, 1 - 0.03 - lv], [1 - 0.03 - lu, 1 - 0.03 - lv]].forEach(function (c) { cx(sub(c[0], c[1], c[0] + lu, c[1] + lv), zf, zf + h - 0.04, cor); });
           cx(sub(0, 0, 1, 1), zf + h - 0.04, zf + h, cor);
           break;
+        case 'cx_agua':      // tronco de cone em degraus (base mais estreita) e a tampa
+          var anel = function (r) { var A = []; for (var q = 0; q < 16; q++) A.push(P(0.5 + r * Math.cos(q * 0.3927), 0.5 + r * Math.sin(q * 0.3927))); return A; };
+          [[0, 0.3, 0.41], [0.3, 0.6, 0.45], [0.6, 0.86, 0.485], [0.86, 0.95, 0.5], [0.95, 1, 0.3]].forEach(function (a) { cx(anel(a[2]), zf + a[0] * h, zf + a[1] * h, a[0] >= 0.86 ? '#6f9fcf' : '#8fb8e0'); });
+          break;
+        case 'bomba_scala2':
+          cx(sub(0, 0, 1, 0.62), zf, zf + h, '#4a4d52'); cx(sub(0.08, 0.62, 0.92, 0.9), zf, zf + h * 0.8, '#3a3d42'); cx(sub(0.38, 0.9, 0.62, 1), zf + h * 0.3, zf + h * 0.46, '#c9a13c');
+          break;
+        case 'bomba_twin':
+          cx(sub(0, 0, 1, 0.56), zf, zf + 0.03, '#8a8d92');
+          [[0.05, 0.47], [0.53, 0.95]].forEach(function (u) {
+            cx(sub(u[0], 0.02, u[1], 0.36), zf + 0.03, zf + h, '#4a4d52'); cx(sub(u[0] + 0.03, 0.36, u[1] - 0.03, 0.54), zf + 0.03, zf + h * 0.85, '#3a3d42');
+            var um = (u[0] + u[1]) / 2;
+            cx(sub(um - 0.03, 0.54, um + 0.03, 0.66), zf + 0.26, zf + 0.31, '#c9a13c');      // registro do recalque
+            cx(sub(um - 0.03, 0.54, um + 0.03, 0.78), zf + 0.14, zf + 0.19, '#c9a13c');      // sucção
+            cx(sub(um - 0.09, 0.78, um + 0.09, 0.9), zf, zf + 0.21, '#3f8fd6');              // filtro
+          });
+          cx(sub(0.04, 0.655, 0.96, 0.725), zf + 0.26, zf + 0.32, '#d8dadd');                // coletor de recalque
+          cx(sub(0.04, 0.92, 0.96, 0.99), zf + 0.14, zf + 0.2, '#d8dadd');                   // coletor de sucção
+          break;
+        case 'bomba':
+          cx(sub(0, 0, 1, 0.6), zf, zf + h, '#5c6066'); cx(sub(0.15, 0.6, 0.85, 1), zf, zf + h * 0.7, '#8a8d92');
+          break;
         case 'mesa_redonda':
           var L = []; for (j = 0; j < 14; j++) L.push(P(0.5 + 0.5 * Math.cos(j * 0.4488), 0.5 + 0.5 * Math.sin(j * 0.4488)));
           cx(sub(0.44, 0.44, 0.56, 0.56), zf, zf + h - 0.04, cor); cx(L, zf + h - 0.04, zf + h, cor);
@@ -4247,7 +4329,7 @@ button:disabled{opacity:.38}
     $('v3Tit').textContent = '3D · ' + amb.nome;
     var av = [];
     if (!sala.temEscala) av.push('sem medidas, proporção do desenho');
-    else if (!TIPOS[amb.tipo].fundo && sala.pe == null) av.push('pé-direito sem medida, usando ' + fmt2(provisorios().teto) + ' m');
+    else if (!TIPOS[amb.tipo].fundo && sala.pe == null && !ceuAberto()) av.push('pé-direito sem medida, usando ' + fmt2(provisorios().teto) + ' m');
     $('v3Info').textContent = 'Arraste para girar. Dois dedos aproximam.' + (av.length ? ' Atenção: ' + av.join('; ') + '.' : '');
     botoes('v3Acoes', [
       { t: 'Vista inicial', f: function () { v3.yaw = -0.62; v3.pitch = 0.6; v3.zoom = 1; render3D(); } },
@@ -4310,7 +4392,7 @@ button:disabled{opacity:.38}
     });
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#111'; ctx.font = '700 12px Helvetica, Arial, sans-serif'; ctx.textBaseline = 'alphabetic';
-    var leg = amb.nome + (sala.temEscala && !TIPOS[amb.tipo].fundo ? ' · pé-direito ' + fmt2(sala.pe != null ? sala.pe : provisorios().teto) + ' m' : '');
+    var leg = amb.nome + (ceuAberto() ? ' · a céu aberto' : sala.temEscala && !TIPOS[amb.tipo].fundo ? ' · pé-direito ' + fmt2(sala.pe != null ? sala.pe : provisorios().teto) + ' m' : '');
     ctx.fillText(leg, 10, H - 24);
     ctx.fillStyle = '#6e6e73'; ctx.font = '500 10px Helvetica, Arial, sans-serif';
     ctx.fillText('Equiper Medição · vista 3D', 10, H - 10);
@@ -4535,8 +4617,8 @@ button:disabled{opacity:.38}
         var mz = (s.z0 + s.z1) / 2, falta = reg != null ? amb.regs[reg].cota == null : (!seco && baseFundo() == null);
         if (Math.abs(h1 - h0) * vista.esc > 70 * U) nivPiso.push({ h0: h0, h1: h1, z0: s.z0, z1: s.z1, txt: falta ? '?' : fmtCota(s.z0) + (Math.abs(s.z1 - s.z0) > 1e-3 ? ' → ' + fmtCota(s.z1) : ''), cor: falta ? COR.c : COR.p });      // desenhado no fim, longe das cotas
       });
-      // teto / laje
-      if (amb.tipo !== 'piscina') {
+      // teto / laje (cobertura a céu aberto não tem)
+      if (ceuAberto()) { } else if (amb.tipo !== 'piscina') {
         var esT = 0.12, tp = teto.map(function (x) { return H(hT(x.t), x.z); }), sT = amb.tipo === 'cisterna' ? { t: 'alt', campo: 'pesc' } : { t: 'alt', campo: amb.forro.inc ? (teto[0].z < teto[nT].z ? 'baixo' : 'pe') : 'pe' };
         if (amb.tipo === 'cisterna') {
           var zTc = zTeto(D.P(ta)), zLt = zLajeTopo(), P2 = [H(hL, zTc), H(hR, zTc), H(hR, zLt), H(hL, zLt)];
@@ -4713,7 +4795,7 @@ button:disabled{opacity:.38}
         if (mhB - mhA > 0.02) {
           var msel = { t: 'parede', f: 0, i: wi, campo: 'altp' }, mcor = w.alt != null ? corS(msel) : COR.c, mz = topoParede(w, zPiso(mid), zTeto(mid));
           linha(g, H(mhA, mz), H(mhB, mz), mcor, 1.2, 'VISTA');
-          texto(g, H((mhA + mhB) / 2, mz + 9 * U / vista.esc), 'meia parede h ' + (w.alt != null ? fmt2(w.alt) : '?'), { tam: 9, cor: mcor, peso: 700 });
+          texto(g, H((mhA + mhB) / 2, mz + 9 * U / vista.esc), (ceuAberto() ? 'mureta h ' : 'meia parede h ') + (w.alt != null ? fmt2(w.alt) : '?'), { tam: 9, cor: mcor, peso: 700 });
           alvo([H(mhA, mz), H(mhB, mz)], msel, 9);
         }
       }
@@ -4829,8 +4911,10 @@ button:disabled{opacity:.38}
     } else {
       var vH = seco ? sala.pe : amb.prof;
       var sH = seco ? { t: 'alt', campo: 'pe' } : { t: 'alt', campo: 'prof' };
-      cotaLinha(g, H(hd, zf), H(hd, zt), vH != null ? fmt2(zt - zf) : '?', corS(sH), true);
-      alvo([H(hd - 0.1, zf), H(hd + 0.1, zt)], sH, 8);
+      if (!ceuAberto()) {      // a céu aberto não há pé-direito para cotar
+        cotaLinha(g, H(hd, zf), H(hd, zt), vH != null ? fmt2(zt - zf) : '?', corS(sH), true);
+        alvo([H(hd - 0.1, zf), H(hd + 0.1, zt)], sH, 8);
+      }
     }
     // níveis do piso: no meio do trecho, mas fora de cima de uma cota vertical (a "total" da cisterna)
     nivPiso.forEach(function (n) {
@@ -5541,12 +5625,47 @@ button:disabled{opacity:.38}
     s.campo = (campoAtivo(s) || {}).id;
     if (ELEM[tipo].movel && !s.campo) s.campo = 'dist';
     sel = s; fecharFolha(); salvar(); render();
+    if (tipo === 'cx_agua') { folhaCaixaAgua(o); return; }      // caixa d'água: escolhe logo a marca e o volume
     if (ELEM[tipo].movel) {
       var dm = ELEM[tipo];
       toast('Adicionado: ' + dm.nome.toLowerCase() + ', medida padrão ' + fmt2(dm.larg) + ' × ' + fmt2(dm.fundo) + ' m. ' + (dm.pede.indexOf('dist') >= 0 ? 'Meça a distância do canto.' : 'Ajuste canto, afastamento e giro se precisar.'), 4500);
       return;
     }
     toast(tipo === 'banco' ? 'Banco adicionado como ' + (o.aberto ? 'ABERTO (não desconta do volume)' : 'FECHADO (desconta do volume)') + '. O botão “' + (o.aberto ? 'Aberto' : 'Fechado') + '” troca.' : 'Adicionado: ' + ELEM[tipo].nome.toLowerCase() + (ELEM[tipo].equip ? (mEq ? ' ' + nomeModelo(mEq) + ', já com as medidas do catálogo. Meça a distância do canto.' : '. Escolha o modelo no botão “Modelo ?”.') : ELEM[tipo].tubo ? '. Informe a bitola do tubo no botão “Bitola ?”.' : '.'), 4500);
+  }
+  // Caixa d'água: marca, linha e volume de catálogo dão o diâmetro e a altura. Outra caixa: volume digitado e medidas da obra.
+  function folhaCaixaAgua(o) {
+    folha('Caixa d’água', function (c) {
+      CAIXAS_AGUA.forEach(function (cat) {
+        var g = grupo(c, cat.marca + ' · ' + cat.linha), gr = add2(g, 'div', null, 'grade3');
+        cat.itens.forEach(function (it) {
+          var b = botao(gr, fmtLitros(it[0]), function () {
+            guardarHistorico();
+            o.vol = it[0]; o.marca = cat.marca; o.linha = cat.linha; o.larg = it[1]; o.fundo = it[1]; o.h = it[2]; o.dbase = it[3] || null;
+            fecharFolha(); salvar(); render();
+            toast(cat.marca + ' ' + fmtLitros(it[0]) + ': diâmetro ' + fmt2(it[1]) + ' m, altura ' + fmt2(it[2]) + ' m (catálogo, medidas aproximadas). Arraste a caixa para o lugar.', 5000);
+          });
+          b.style.minHeight = '46px'; b.style.justifyContent = 'center';
+          if (o.vol === it[0] && o.marca === cat.marca && o.linha === cat.linha) b.classList.add('forte');
+        });
+      });
+      var g2 = grupo(c, 'Outra caixa');
+      add2(g2, 'p', 'Outra marca ou medida: informe o volume aqui e meça o diâmetro e a altura na planta.');
+      entrada(g2, 'Volume (litros)', o.vol && !o.marca ? String(o.vol) : '', function (v) {
+        var n = lerNumero(v || '', 1, 1000000);
+        guardarHistorico(); o.vol = n == null ? null : Math.round(n); o.marca = null; o.linha = null; o.dbase = null; salvar(); render();
+      }, { dec: true });
+    });
+  }
+  function detalhesHidro(g, o) {
+    if (o.tipo === 'cx_agua') {
+      add2(g, 'p', o.vol ? 'Caixa de ' + nomeCaixaAgua(o) + (o.marca ? ' (medidas de catálogo, aproximadas).' : '.') : 'Volume ainda não informado.');
+      botao(g, 'Escolher marca e volume', function () { folhaCaixaAgua(o); });
+      return;
+    }
+    entrada(g, 'Modelo / observação', o.mod || '', function (v) { o.mod = v || null; salvar(); render(); });
+    if (o.tipo === 'bomba_twin') add2(g, 'p', 'Duas Scala2 com coletores (manifold) de recalque e de sucção, registros e filtros: 40 × 75 × 35,4 cm. Os coletores ficam na frente da peça.');
+    if (o.tipo === 'bomba_scala2') add2(g, 'p', 'Grundfos Scala2: 19,3 × 40,3 × 30,2 cm, bocais de 1" na frente.');
   }
   // Bitola do tubo (polegadas) dos pontos hidráulicos e de vapor.
   function gradeBitola(g, o, aoEscolher) {
@@ -5807,7 +5926,8 @@ button:disabled{opacity:.38}
       }
       if (!TIPOS[amb.tipo].fundo) {
         var gh = grupo(c, 'Altura da parede');
-        seg(gh, [[0, 'Até o forro'], [1, 'Meia parede']], ehMeia(w) ? 1 : 0, function (v) {
+        if (ceuAberto()) add2(gh, 'p', 'Cobertura a céu aberto: toda parede é mureta (platibanda). Meça a altura dela; a primeira medida vale para as outras que ainda não têm.');
+        else seg(gh, [[0, 'Até o forro'], [1, 'Meia parede']], ehMeia(w) ? 1 : 0, function (v) {
           if (!!v === ehMeia(w)) return;
           guardarHistorico(); marcarMeia(s.f, s.i, v); salvar();
           if (v && w.alt == null) { fecharFolha(); sel = { t: 'parede', f: s.f, i: s.i, campo: 'altp' }; digitando = null; render(); toast('Meia parede: meça a altura, do piso até o topo (ou toque em “Digitar”).', 4200); }
@@ -5880,7 +6000,8 @@ button:disabled{opacity:.38}
         ea.placeholder = '°';
         if (o.ang) botao(g, '↻ Girar para o outro lado', mexeu(function () { o.ang = -o.ang; }));
         add2(g, 'p', 'Afastamento: da parede de trás até o ponto mais próximo da peça. Com ângulo, a distância do canto vale para a peça antes de girar.');
-        if (ELEM[o.tipo].movel) add2(g, 'p', 'Medidas padrão desta peça: ' + fmt2(ELEM[o.tipo].larg) + ' × ' + fmt2(ELEM[o.tipo].fundo) + ' m, altura ' + fmt2(ELEM[o.tipo].h) + ' m. Meça só o que for diferente; o desenho acompanha.');
+        if (ELEM[o.tipo].hidro) detalhesHidro(g, o);
+        if (ELEM[o.tipo].movel && o.tipo !== 'cx_agua') add2(g, 'p', 'Medidas padrão desta peça: ' + fmt2(ELEM[o.tipo].larg) + ' × ' + fmt2(ELEM[o.tipo].fundo) + ' m, altura ' + fmt2(ELEM[o.tipo].h) + ' m. Meça só o que for diferente; o desenho acompanha.');
       }
       campos(g, s);
       add2(g, 'p', 'Distância medida a partir do canto ' + letra(o.ref === 'a' ? s.i : (s.i + 1) % F.pts.length) + (TIPOS[amb.tipo].fundo ? '; profundidade a partir da ' + TIPOS[amb.tipo].ref + '.' : '.'));
@@ -6871,7 +6992,7 @@ button:disabled{opacity:.38}
       ORDEM_TIPOS.forEach(function (k) {
         botao(gr, TIPOS[k].nome, function () {
           var n = lev.ambientes.filter(function (a) { return a.tipo === k; }).length + 1;
-          var nomes = { generico: 'Sala', sauna_seca: 'Sauna seca', sauna_umida: 'Sauna úmida', piscina: 'Piscina', cisterna: 'Cisterna', deposito: 'Casa de máquinas' };
+          var nomes = { generico: 'Sala', sauna_seca: 'Sauna seca', sauna_umida: 'Sauna úmida', piscina: 'Piscina', cisterna: 'Cisterna', deposito: 'Casa de máquinas', cobertura: 'Cobertura' };
           lev.ambientes.push(novoAmb(k, nomes[k] + (n > 1 ? ' ' + n : '')));
           abrirAmb(lev.ambientes.length - 1); fecharFolha(); render();
           toast('Ambiente criado. Desenhe o contorno com o dedo.');
@@ -6911,6 +7032,8 @@ button:disabled{opacity:.38}
     if (e.tipo === 'gerador') partes.push(POS_EV[e.pos || 'parede']);
     var extra = e.tipo === 'banco' && e.niveis === 2 ? ['prof2', 'alt2'] : e.tipo === 'gerador' && e.pos === 'nicho' ? ['nlarg', 'nalt', 'nprof'] : e.tipo === 'gerador' && e.pos === 'banco' ? ['afast'] : [];
     if (d.caixa && e.ang) partes.push('girado ' + Math.abs(e.ang) + '° em relação à parede');
+    if (e.tipo === 'cx_agua') partes.push(nomeCaixaAgua(e) || 'volume ?');
+    if (d.hidro && e.mod) partes.push(e.mod);
     if (d.movel && e.larg == null && e.fundo == null) partes.push('medida padrão ' + fmt2(d.larg) + ' × ' + fmt2(d.fundo));
     d.campos.concat(extra).forEach(function (c) {
       if (CAMPO_OPC[c] && e[c] == null) return;
@@ -6918,7 +7041,8 @@ button:disabled{opacity:.38}
       if (c === 'am0' || c === 'am1') { var a = e.am[+c.charAt(2)]; partes.push('até parede ' + (a.i + 1) + ' ' + mv(a.d)); return; }
       if (c === 'comp' && e.tipo === 'banco' && e.comp == null) { partes.push(e.compEst ? 'compr. ?' : 'parede inteira'); return; }
       if (e.tipo === 'tampa' && e.forma === 'circ' && (c === 'larg' || c === 'comp')) return;
-      partes.push(CAMPO[c].toLowerCase() + ' ' + mv(e[c]));
+      if (d.redondo && c === 'fundo') return;
+      partes.push((d.redondo && c === 'larg' ? 'diâm.' : d.hidro && c === 'alt' ? 'base a' : CAMPO[c].toLowerCase()) + ' ' + mv(e[c]));
     });
     if (e.tipo === 'tampa' && e.forma === 'circ') partes.push('diâm. ' + mv(e.diam));
     if (e.bitola) partes.push('tubo ' + e.bitola); else if (e.tipo === 'gerador') partes.push('bitola do tubo ?');
@@ -6953,7 +7077,8 @@ button:disabled{opacity:.38}
         L.push('Volume de ar: ' + fmtM3(r.vol) + (r.volBancos ? ' (descontados ' + fmtM3(r.volBancos) + ' de bancos fechados)' : '') + (r.volVigas ? ' (vigas ' + fmtM3(r.volVigas) + ')' : ''));
         if (r.areaNI != null) L.push('Área de vidro: ' + fmt2(r.areaNI) + ' m² (portas, janelas, visores e paredes de vidro)');
         if (r.volCorr != null) L.push('Volume teórico: ' + fmtM3(r.volCorr) + ' = ' + fmtM3(r.vol) + ' + ' + fmt2(amb.fat).replace(/,00$/, '') + ' × ' + fmt2(r.areaNI) + ' m² de vidro (regra do fabricante)');
-      } else L.push('Volume: falta o pé-direito.');
+      } else L.push(ceuAberto() ? 'A céu aberto (sem pé-direito).' : 'Volume: falta o pé-direito.');
+      linhasHidro().forEach(function (x) { L.push(x); });
       linhasEquip(r).forEach(function (x) { L.push(x); });
       r.avisos.forEach(function (a) { L.push('Atenção: ' + a); });
     }
@@ -6973,7 +7098,7 @@ button:disabled{opacity:.38}
         if (w.fl) tx += ', curva, flecha ' + (w.flm ? fmt3(Math.abs(w.fl)) : '?');
         if (w.esp) tx += ', esp. ' + fmtCm(w.esp);
         if (w.mat) tx += ', ' + nomeOpcao(MAT_PAREDE, w.mat).toLowerCase();
-        if (f === 0 && ehMeia(w)) tx += ', meia parede h ' + (w.alt != null ? fmt2(w.alt) + ' m' : '?');
+        if (f === 0 && ehMeia(w)) tx += (ceuAberto() ? ', mureta h ' : ', meia parede h ') + (w.alt != null ? fmt2(w.alt) + ' m' : '?');
         L.push(tx);
       });
       (F.diags || []).forEach(function (d) { if (d.med != null) L.push('  Diagonal ' + letra(Math.min(d.a, d.b)) + '–' + letra(Math.max(d.a, d.b)) + ': ' + fmt3(d.med) + ' m'); });

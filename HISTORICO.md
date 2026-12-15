@@ -266,6 +266,27 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.3 (15/12/2026): cobertura a céu aberto, caixas d’água de catálogo e bombas
+
+Feita no chat do Claude (nuvem), em cima da v3.2 (commit afb160d). Mudaram o `index.html` e o `sw.js` (só o nome do cache). Primeira etapa do levantamento hidráulico de cobertura pedido em 15/12; a tubulação (com altura, saídas, registros e prumadas) vem na etapa seguinte e a cisterna com várias células depois.
+
+- **Tipo de ambiente "Cobertura / barrilete"** (`TIPOS.cobertura`). Nasce a céu aberto (`ceuAberto()`: tipo cobertura sem pé-direito): as paredes do contorno são muretas (`ehMeia` passa a valer para todas), a altura é pedida uma vez só e a primeira medida vale para as muretas ainda sem altura; o pé-direito não entra em "Faltam". Corte sem teto e sem cota de pé-direito; texto "mureta h …"; 3D com a legenda "a céu aberto". Se o barrilete for coberto, informar o pé-direito faz o ambiente voltar ao comportamento normal (paredes inteiras, teto no corte).
+- **Biblioteca, grupo "Hidráulica"** (`GRUPOS_MOVEIS[3]`, disponível em Genérico, Depósito / casa de máquinas e Cobertura): `cx_agua` (Caixa d’água, redonda), `bomba_scala2` (0,193 × 0,403 × 0,302 m), `bomba_twin` (Twin Scala2 com manifold e filtro, 0,40 × 0,75 × 0,354 m, do desenho TWIN_SCALA_2_COM_MANIFOLD_E_FILTRO-H01 que o usuário mandou) e `bomba` (genérica, 0,30 × 0,50 × 0,35 m, medidas editáveis). Cada peça tem símbolo de planta, vista no corte e forma no 3D; as bombas aceitam "Modelo / observação" (`o.mod`).
+- **Catálogo de caixas** (`CAIXAS_AGUA`, `folhaCaixaAgua`): ao adicionar a caixa abre a lista por marca e volume; a escolha grava `vol`, `marca`, `linha`, diâmetro (`larg` = `fundo`), altura (`h`) e diâmetro da base (`dbase`). "Outra caixa" aceita volume digitado com as medidas tiradas na obra. No painel a caixa tem "Diâm." (um campo só) e "Base" (altura da base em relação ao piso). No desenho: `CX1 1.000 L`, `ø 1,52`, `h 0,97`.
+- **Resumo e texto:** "Reserva: N caixas d’água, X L no total" e "Bombas: …" (`linhasHidro`, dentro de `linhasResumo`, que também alimenta o ERP).
+
+Medidas do catálogo (em metros, com tampa; os fabricantes informam como aproximadas, conferir na obra quando a folga for pequena):
+
+- Fortlev caixa d’água (manual técnico 06/2020): 100, 150, 250, 310, 500, 1.000, 1.500, 2.000, 3.000, 5.000, 7.500, 10.000 e 15.000 L. A de 750 L ficou de fora: as fontes divergem (0,77 × ø 1,52 e 0,86 × ø 1,37).
+- Fortlev tanque (manual técnico do tanque): 310 a 30.000 L.
+- Acqualimp Água Limpa / Água Protegida: 310, 500, 1.000, 1.500, 1.750 e 2.500 L. Acqualimp +Green / Básica: 1.000 e 2.000 L.
+- Grundfos SCALA2: 403 × 193 × 302 mm, conexões de 1".
+- As linhas de 1.500 L e de 5.000 a 15.000 L da caixa Fortlev vieram de uma fonte só.
+
+O bloco do modo ERP e os ganchos dele não foram tocados (conferido por comparação do trecho).
+
+Testes da v3.3 (Chrome sem tela, 390 × 780, pelos ganchos `window.__app`; roteiro `t33.py`, 21 conferências): cobertura 6 × 4 m com muretas de 1,20 (altura pedida uma vez), Fortlev 1.000 L e Acqualimp 500 L com base a 0,15, Twin Scala2, Scala2 e bomba genérica; resumo com reserva de 1.500 L e a lista de bombas; 3D, corte sem teto, PDF e DXF sem erro; com pé-direito de 2,60 o corte volta a ter teto; trocar o tipo para Genérico devolve o pedido de pé-direito. Um levantamento antigo sai igual na v3.2 e na v3.3 (texto, cálculos, pendências, DXF, PDF, desenho e painel); os roteiros antigos `t26.py` (100 conferências) e `t25.py` (21) dão o mesmo resultado nas duas. Não testado no iPhone.
+
 ### v3.2 (15/12/2026): símbolo de nível nos cortes
 
 Feita no Claude Code (PC do Marcelo), em cima da v3.1 (commit 38c9910). Mudaram o `index.html` e o `sw.js` (só o nome do cache).
