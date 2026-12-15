@@ -33,7 +33,7 @@ Na v1.0 (12/12/2026) todos estão implementados, inclusive o corte. Ver a seçã
 - Página de teste da conexão: `https://projetosequiper.github.io/Trena-/trena.html` (v0.3). Fica lá de propósito: serve para descobrir se um problema é da trena ou do app.
 - Código bruto, para o Claude ler: `https://raw.githubusercontent.com/projetosequiper/Trena-/main/index.html`
 
-**Versão publicada:** a mais recente das seções de versão mais abaixo (v2.9 em 14/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
+**Versão publicada:** a mais recente das seções de versão mais abaixo (v3.0 em 14/12/2026). Para conferir: o botão redondo no alto, ao lado do `⋯`, mostra o número da versão. Tocar nele busca uma versão nova no site e oferece "Atualizar agora" (os dados ficam no aparelho). Também aparece no rodapé do menu `⋯`.
 
 ### Como se publica (importante)
 
@@ -209,7 +209,7 @@ Feita a partir de uma conversa no Claude Code (Windows, pasta `C:\Equiper\Sync_C
 - **Piso elevado / rebaixo / níveis e rampas** (regiões de nível desenhadas com o dedo).
 - **Sauna:** banco aberto ou fechado (fechado desconta do volume; 1 ou 2 níveis), aquecedor, saída de vapor, entradas/saídas de ar. Volume corrigido = volume + fator × m² de vidro/pedra/alvenaria. **Fator padrão 1,2 m³/m², a confirmar no catálogo do fabricante** (pergunta ao usuário ainda sem resposta).
 - **Portas e janelas:** altura, peitoril, tipo de abertura, folha (maciça, veneziana, vidro, mista), material, 1 ou 2 folhas, códigos P1/J1, quadro de esquadrias. Porta de depósito nasce veneziana; de sauna, vidro.
-- **Cisterna:** tampa (retangular ou redonda, amarrada às paredes), profundidade da boca ao fundo, pescoço, laje, nível da água, entrada, extravasor, saída, dreno. Volume total, útil e atual em litros.
+- **Cisterna:** tampa (retangular ou redonda) com o vão e a distância até cada parede, que dão o tamanho da cisterna (desde a v3.0); medidas a partir da boca da tampa: profundidade total, profundidade útil, pescoço (da boca ao teto) e ressalto para o piso externo; laje e nível da água opcionais; entrada, extravasor, saída, dreno. Volume total, útil e atual em litros.
 - **Piscina:** ralos de fundo, retorno, hidro, aspiração, ladrão, coadeira, refletor, nivelador, cascata, escada. Profundidade, nível d'água (ou o ladrão mais alto), níveis/rampas, volume em litros. Conferência com a NBR 10339 (ralo único, 1,5 m entre ralos, coadeiras e retornos por área/volume, profundidade de retornos e aspiração), escrita com palavras próprias.
 - **Outros:** pilares/muretas amarrados por medida às paredes, vigas, parede curva (corda + flecha), círculo (diâmetro), fotos presas a um ponto da planta (guardadas no IndexedDB), notas.
 - **Levantamento (≡):** cliente, obra, endereço, data, técnico, observações; vários ambientes; vários levantamentos guardados no aparelho.
@@ -265,6 +265,42 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 - **Correção:** depois de digitar num campo de uma folha (ex.: espessura) o primeiro toque num botão da mesma folha se perdia ("Usar esta espessura em todas as paredes" só funcionava na segunda vez). A folha agora não é remontada ao sair da caixa de texto (`semRemontar`/`adiarFolha`).
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
+
+### v3.0 (14/12/2026): cisterna medida pela tampa
+
+Feita no Claude Code (PC do Marcelo), em cima da v2.9 (commit 6f0a6e0). Mudaram o `index.html` e o `sw.js` (só o nome do cache).
+
+Pedido do usuário: desenhar a cisterna (retângulo ou o formato que for), colocar a tampa onde quiser e medir o vão por dentro da tampa, depois da lateral da tampa até cada parede, mais profundidade total, profundidade útil, altura do pescoço e ressalto para o piso externo.
+
+Definições adotadas (a confirmar com o usuário):
+- **Referência ±0,00 = boca da tampa** (antes era a face de cima da laje). Todas as profundidades contam da boca.
+- **Prof. total:** da boca até o fundo (já era assim).
+- **Pescoço:** da boca até o teto da cisterna, embaixo da laje (antes era só a altura da boca acima da laje).
+- **Prof. útil:** altura da água útil, do fundo até o extravasor (nível máximo útil).
+- **Ressalto:** quanto a boca fica acima (ou abaixo) do piso externo; 0 = rente.
+- Laje (só para o desenho) e "Até a água" (água no momento) ficaram opcionais.
+
+O que mudou:
+- **Tampa amarrada a todas as paredes:** na cisterna a tampa tem uma distância para cada parede do contorno (`amarrasTampa`), medida da borda da tampa até a parede, na perpendicular. Cada parede fica a "meio vão + distância" do centro da tampa e os cantos são os cruzamentos (`compPelaTampa`). As paredes que não foram medidas direto recebem o comprimento calculado (`pt`; na planta aparece "= 3,200", no painel "= 3,200 m pela tampa"), e a primeira dá a escala ao desenho. Parede medida direto vale a medida; se diferir mais de 2 cm do que a tampa dá, aparece um aviso (`avisosTampa`).
+- **Girar a tampa** (`o.eixo`): diz ao longo de qual parede fica a largura do vão. Tampa redonda usa o diâmetro.
+- **Ordem do "Faltam":** vão da tampa → distâncias até as paredes → prof. total → prof. útil → pescoço → ressalto → esquadro de um canto. Parede que a tampa calcula não é pedida. Se todas as paredes forem medidas direto, só as 2 distâncias de referência ficam obrigatórias.
+- Depois de desenhar o contorno da cisterna, o aviso traz o botão **Marcar tampa**.
+- **Alturas:** prof. total, prof. útil, pescoço e ressalto obrigatórios, com a escolha "acima/abaixo do piso" para o ressalto. Tubos da cisterna: profundidade a partir da boca da tampa.
+- **Volumes:** volume interno total = área × (prof. total − pescoço); volume útil = área × prof. útil (sem a útil, continua o cálculo pelo extravasor e pela sucção, se tiverem profundidade). Avisos: pescoço maior que a profundidade total; útil maior que a altura interna.
+- **Corte:** laje com a abertura da tampa, pescoço hachurado, tampa, piso externo com a cota, linha azul tracejada "nível máx. útil", "boca ±0,00", cotas "total" e "pesc." junto do pescoço quando o corte pega a tampa (senão na margem esquerda) e "útil" à direita.
+- **Planta:** o vão escrito ao lado da tampa; as distâncias da tampa sempre desenhadas; os números das paredes e a marca de nível do fundo saem de cima das linhas da tampa.
+- **Texto e PDF:** "Medidas a partir da boca da tampa: …", ressalto, volume interno total (com a altura interna), volume útil e quais paredes foram calculadas pela tampa; na lista de paredes, "(pela tampa)". Na cisterna a lista genérica de alturas saiu porque repetia as mesmas medidas. Em todos os tipos, campo opcional sem valor não aparece mais como "?" no texto.
+- **Conversão das cisternas já salvas** (uma vez só, marcador `cv = 2` em `normalizarAmb`): pescoço novo = pescoço antigo + laje; cotas de registros e níveis passam a contar da boca (cota − pescoço antigo). A prof. total não muda, e o volume fica igual. Cisterna antiga sem pescoço e sem laje fica sem volume até medir o pescoço.
+- Ajuda: parágrafo "Cisterna".
+
+Testes da v3.0 (navegador do Claude Code, 375×812 e tela grande, dados sintéticos):
+- Cisterna nova: retângulo, "Marcar tampa", vão 0,60 × 0,70 e distâncias 0,80 / 1,90 / 1,10 / 0,70 → paredes 3,20 × 2,60 calculadas, com a tampa no lugar certo (distâncias conferidas no desenho); fila na ordem pedida. Prof. total 2,10, útil 1,40, pescoço 0,45, ressalto 0,05 → altura interna 1,65 m, total 13.728 L, útil 11.648 L; sobra só o esquadro do canto A.
+- Corte pela tampa na tela e no PDF (prancha com planta, corte e texto em 1:50).
+- Conversão: pescoço 0,30 + laje 0,12 → 0,42; volume 13.978 L, igual ao da fórmula antiga; tampa com 2 amarrações passou a ter 4, com o sentido mantido.
+- Parede medida direto com 5 cm de diferença → aviso nas duas paredes; corrigindo a distância, o aviso some.
+- Girar a tampa (3,20 × 2,60 → 3,30 × 2,50); tampa redonda sem diâmetro (paredes esperam o diâmetro) e com 0,60; voltar para retangular; excluir a tampa (as paredes calculadas são apagadas) e desfazer.
+- Ralo de fundo da piscina continua com 2 amarrações. Sem erros no console. Bloco do modo ERP intacto.
+- Não testado no iPhone.
 
 ### v2.9 (14/12/2026): deslizar o dedo no desenho troca de cômodo
 
