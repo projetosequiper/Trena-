@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.18</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.19</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -321,7 +321,7 @@ button:disabled{opacity:.38}
       <p><b>Laje para a caixa:</b> em “+ Adicionar” → Hidráulica → “Laje para a caixa (sobre muretas)”, contorne a laje de mureta a mureta e meça do piso até em cima dela (o app sugere a altura da mureta mais 10 cm). Ela fica no ar, com o vão embaixo, no corte e no 3D; arraste a caixa para cima dela. Em “Detalhes” dá para mudar a espessura ou trocar por piso elevado maciço.</p>
       <p><b>Peça e tubo juntos:</b> o tubo que começa num flange da caixa ou num bocal de bomba fica ligado na peça. Arrastando a caixa, o barrilete e as saídas ligados nela vão junto; se a rede também estiver presa em outra peça (outra caixa, uma bomba), os tubos esticam em vez de andar. Girar o flange ou mudar a medida da caixa também leva a ponta do tubo.</p>
       <p><b>Tubo no corte:</b> os tubos aparecem nos cortes, na altura. Na aba do corte, “+ Tubo” deixa desenhar de lado: trecho deitado fica na altura do traço, trecho em pé sobe ou desce, e o que chega ao piso vira descida. Começando em cima de um tubo ou flange que aparece no corte, o tubo novo sai ligado nele.</p>
-      <p><b>Registro na descida:</b> toque no tubo e depois na ponta que desce (ou sobe): o painel ganha “+ Reg.”, que põe o registro na vertical. No corte é mais direto: toque no tubo em pé, na altura em que o registro fica, e “+ Reg.”. A altura (do piso até o registro) se mede, se digita ou se acerta arrastando o registro no corte. Pondo o registro no trecho deitado de um tubo que desce, o aviso oferece “Pôr na descida”.</p>
+      <p><b>Registro na descida:</b> toque no tubo e depois na ponta que desce (ou sobe): o painel ganha “+ Reg.”, que põe o registro na vertical. No corte é mais direto: toque no tubo em pé, na altura em que o registro fica, e “+ Reg.”. A altura (do piso até o registro) se mede, se digita ou se acerta arrastando o registro no corte: perto da altura de outro registro ele alinha com ele e aparece a linha-guia. Pondo o registro no trecho deitado de um tubo que desce, o aviso oferece “Pôr na descida”.</p>
       <p><b>Acertar o registro:</b> ponha o dedo no registro e arraste: ele corre ao longo do tubo (passa de um trecho para o outro) e, perto da linha de outro registro, alinha com ele e mostra a linha-guia.</p>
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
@@ -368,7 +368,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.18';
+  var VERSAO = '3.19';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2803,6 +2803,7 @@ button:disabled{opacity:.38}
         if (zr == null) zr = 0.05;
         var P = PH(q, zc + zr + de / 2);
         alvo([P], { t: 'tubo', k: k, r: jr }, 12);
+        if (rg.tipo !== 'vent') regsC.push({ k: k, r: jr, P: P, zc: zc, deitado: true });
         if (rg.tipo === 'vent') { linha(g, P, PH(q, zc + zr + de / 2 + (rg.alt != null ? rg.alt : 1)), cor, esp, S.cam); return; }
         var PA2 = PH(t.pts[rg.s], 0), PB2 = PH(t.pts[rg.s + 1], 0), sx = PB2.x - PA2.x;
         if (Math.abs(sx) < 3) { circ(g, P, 5, { fill: '#fff', stroke: cor, w: 1.5 }, 'REGISTRO'); return; }
@@ -7964,7 +7965,18 @@ button:disabled{opacity:.38}
     a.lupa = null; a.guias = [];
     if (a.tipo === 'tuboregv') {      // no corte: o registro corre pela vertical
       var tv = amb.tubos[a.k], rgv = tv && tv.regs[a.r], vvv = rgv ? vertNo(tv, a.k, noDoReg(rgv)) : null;
-      if (vvv) rgv.vh = Math.round(Math.min(Math.max((vista.oy - p.y) / vista.esc - a.zc, vvv.z0 + 0.03), vvv.z1 - 0.03) * 100) / 100;
+      if (vvv) {
+        var hN = Math.round(Math.min(Math.max((vista.oy - p.y) / vista.esc - a.zc, vvv.z0 + 0.03), vvv.z1 - 0.03) * 100) / 100, yN = vista.oy - (a.zc + hN) * vista.esc, gy = null, bdg = 8;
+        projRegsCorte.forEach(function (e) {      // perto da altura de outro registro: fica exatamente na altura dele
+          if (e.k === a.k && e.r === a.r) return;
+          var hE = (vista.oy - e.P.y) / vista.esc - a.zc;
+          if (hE < vvv.z0 + 0.03 || hE > vvv.z1 - 0.03) return;
+          if (Math.abs(e.P.y - yN) < bdg) { bdg = Math.abs(e.P.y - yN); gy = { y: e.P.y, h: hE }; }
+        });
+        if (gy) { hN = Math.round(gy.h * 1000) / 1000; a.guias.push({ y: gy.y }); }
+        rgv.vh = hN;
+        a.lupa = p;
+      }
     } else if (a.tipo === 'no') {
       var im = ima(p, F, a.v), pn = im.p;
       a.guias = im.guias; a.lupa = p;
@@ -8234,7 +8246,7 @@ button:disabled{opacity:.38}
     if (pinca) return;
     if (sala && aba === 0 && modo === 'tubo' && sel && sel.t === 'tubo') { var an = alcaEm(p); if (an && an.tipo === 'tubono') { an.p0 = p; an.ativo = false; arrasto = an; return; } }
     if (sala && aba === 0 && modo === 'tubo') { var ar = alcaEm(p); if (ar && ar.tipo === 'tuboreg') { ar.p0 = p; ar.ativo = false; arrasto = ar; return; } }
-    if (sala && aba > 0) { var av = null, bdv = 20; projRegsCorte.forEach(function (e) { var dv = dist(e.P, p); if (dv < bdv) { bdv = dv; av = { tipo: 'tuboregv', k: e.k, r: e.r, zc: e.zc }; } }); if (av) { av.p0 = p; av.ativo = false; arrasto = av; return; } }
+    if (sala && aba > 0) { var av = null, bdv = 20; projRegsCorte.forEach(function (e) { if (e.deitado) return; var dv = dist(e.P, p); if (dv < bdv) { bdv = dv; av = { tipo: 'tuboregv', k: e.k, r: e.r, zc: e.zc }; } }); if (av) { av.p0 = p; av.ativo = false; arrasto = av; return; } }
     if (!sala || (aba === 0 && MODOS_TRACO[modo]) || (aba > 0 && modo === 'tubo')) { traco = [p]; traco.t0 = Date.now(); render(); return; }
     if (aba === 0 && !modoToque() && !escolhaDiag) {
       var a = alcaEm(p);

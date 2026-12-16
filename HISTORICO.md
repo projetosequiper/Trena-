@@ -266,6 +266,15 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.19 (16/12/2026): linha de alinhar ao arrastar o registro no corte
+
+Feita no chat do Claude (nuvem), em cima da v3.18 (commits 9080165 e 8185c1b; o segundo é um commit vazio para republicar, porque a etapa de deploy do GitHub Pages falhou na primeira vez). O usuário gostou do registro na descida, mas faltava a linha de alinhar ao arrastá-lo no corte. Mudaram o `index.html` e o `sw.js`.
+
+- No arrasto `tuboregv` (registro da vertical, no corte): a menos de 8 px da altura de outro registro que aparece no corte (da vertical ou deitado), o registro fica exatamente na altura dele (sem arredondar para o centímetro), aparece a linha-guia tracejada na horizontal e a lupa. Só alinha com alturas que cabem na vertical dele.
+- `projRegsCorte` passa a listar também os registros deitados (`deitado: true`), só como alvo de alinhamento; eles não arrastam no corte.
+
+Testes: `t48.py` ampliado, 25 conferências (registro arrastado de 1,00 até 5 px da altura do outro: linha-guia na altura do outro, lupa, fica em 0,60 exato; desfazer). `t47`–`t33`, `t26`, `t25` passam; levantamento antigo igual na v3.18 e na v3.19. Não testado no iPhone.
+
 ### v3.18 (16/12/2026): registro na descida (e na subida) do tubo
 
 Feita no chat do Claude (nuvem), em cima da v3.17 (commit 7e885de). O usuário quis pôr registro nos tubos que descem do barrilete e não havia como: o registro só entrava em trecho deitado e, no corte, as verticais não aceitavam toque. Mudaram o `index.html` e o `sw.js`.
