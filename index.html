@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.17</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.18</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -321,6 +321,7 @@ button:disabled{opacity:.38}
       <p><b>Laje para a caixa:</b> em “+ Adicionar” → Hidráulica → “Laje para a caixa (sobre muretas)”, contorne a laje de mureta a mureta e meça do piso até em cima dela (o app sugere a altura da mureta mais 10 cm). Ela fica no ar, com o vão embaixo, no corte e no 3D; arraste a caixa para cima dela. Em “Detalhes” dá para mudar a espessura ou trocar por piso elevado maciço.</p>
       <p><b>Peça e tubo juntos:</b> o tubo que começa num flange da caixa ou num bocal de bomba fica ligado na peça. Arrastando a caixa, o barrilete e as saídas ligados nela vão junto; se a rede também estiver presa em outra peça (outra caixa, uma bomba), os tubos esticam em vez de andar. Girar o flange ou mudar a medida da caixa também leva a ponta do tubo.</p>
       <p><b>Tubo no corte:</b> os tubos aparecem nos cortes, na altura. Na aba do corte, “+ Tubo” deixa desenhar de lado: trecho deitado fica na altura do traço, trecho em pé sobe ou desce, e o que chega ao piso vira descida. Começando em cima de um tubo ou flange que aparece no corte, o tubo novo sai ligado nele.</p>
+      <p><b>Registro na descida:</b> toque no tubo e depois na ponta que desce (ou sobe): o painel ganha “+ Reg.”, que põe o registro na vertical. No corte é mais direto: toque no tubo em pé, na altura em que o registro fica, e “+ Reg.”. A altura (do piso até o registro) se mede, se digita ou se acerta arrastando o registro no corte. Pondo o registro no trecho deitado de um tubo que desce, o aviso oferece “Pôr na descida”.</p>
       <p><b>Acertar o registro:</b> ponha o dedo no registro e arraste: ele corre ao longo do tubo (passa de um trecho para o outro) e, perto da linha de outro registro, alinha com ele e mostra a linha-guia.</p>
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
@@ -367,7 +368,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.17';
+  var VERSAO = '3.18';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2245,6 +2246,7 @@ button:disabled{opacity:.38}
     var o = amb.tubos[s.k], L = [], nt = nTrechos(o), OA = { min: 0, max: 60 };
     if (s.r != null) {
       var rg = o.regs[s.r], Ls = dist(o.pts[rg.s], o.pts[rg.s + 1]);
+      if (rg.v) return [campo('vh', 'Altura', rg.vh, function (m) { rg.vh = m; }, { min: 0, max: 60, obrig: false, longo: 'Do piso até o registro (' + nomeVert(o, noDoReg(rg)) + ')' })];
       return [campo('pos', 'Do nó', rg.m ? rg.u * Ls : null, function (m) { if (m == null) { rg.m = false; return; } rg.u = clamp(m / (Ls || 1), 0, 1); rg.m = true; }, { min: 0, max: Math.max(Ls, 0.01), obrig: false, longo: 'Do nó anterior até o registro' })];
     }
     if (s.n != null) {
@@ -2260,7 +2262,7 @@ button:disabled{opacity:.38}
   }
   function rotuloTubo(s) {
     var o = amb.tubos[s.k], base = nomeTubo(s.k);
-    if (s.r != null) return REG_TUBO[o.regs[s.r].tipo].nome + ' · T' + (s.k + 1);
+    if (s.r != null) return REG_TUBO[o.regs[s.r].tipo].nome + ' · T' + (s.k + 1) + (o.regs[s.r].v ? ' · na ' + nomeVert(o, noDoReg(o.regs[s.r])) : '');
     if (s.n != null) return base + ' · ' + (s.n === 0 || s.n === o.pts.length - 1 ? 'ponta' : 'nó ' + (s.n + 1));
     return base + (nTrechos(o) > 1 ? ' · trecho ' + ((s.s || 0) + 1) : '');
   }
@@ -2268,7 +2270,7 @@ button:disabled{opacity:.38}
   // O que está debaixo do dedo: registro, nó (do tubo já selecionado) ou trecho. p em pixels do desenho.
   function tuboEm(p) {
     var s = null, dm = 13;
-    amb.tubos.forEach(function (t, k) { t.regs.forEach(function (r, j) { var d = dist(T(pontoTubo(t, r.s, r.u)), p); if (d < dm) { dm = d; s = { t: 'tubo', k: k, r: j }; } }); });
+    amb.tubos.forEach(function (t, k) { t.regs.forEach(function (r, j) { var d = dist(posRegTela(t, r), p); if (d < dm) { dm = d; s = { t: 'tubo', k: k, r: j }; } }); });
     if (s) return s;
     if (sel && sel.t === 'tubo' && amb.tubos[sel.k]) {
       dm = 13;
@@ -2371,13 +2373,36 @@ button:disabled{opacity:.38}
     });
   }
   function adicionarRegTubo() {
-    if (!sel || sel.t !== 'tubo' || sel.r != null || sel.n != null) return;
-    var t = amb.tubos[sel.k], tipo = tbp().reg || 'gaveta';
+    if (!sel || sel.t !== 'tubo' || sel.r != null) return;
+    var t = amb.tubos[sel.k], tipo = tbp().reg || 'gaveta', kk = sel.k;
+    if (sel.n != null) {      // nó em que o tubo sobe ou desce: o registro entra na vertical
+      var vv = vertNo(t, kk, sel.n), nn = sel.n;
+      if (!vv) { toast('Esta ponta não sobe nem desce. Toque em “↓ Desce” primeiro, ou toque no trecho para pôr o registro deitado.', 4800); return; }
+      guardarHistorico();
+      var zt = sel.zt != null ? Math.round((sel.zt - zChao(t.pts[0])) * 100) / 100 : null;
+      if (zt != null) zt = Math.min(Math.max(zt, vv.z0 + 0.03), vv.z1 - 0.03);
+      t.regs.push({ id: uid('rt'), tipo: tipo === 'vent' ? 'gaveta' : tipo, s: 0, u: 0, lado: 1 });
+      var rv = t.regs.length - 1;
+      regParaVertical(kk, rv, nn); t.regs[rv].vh = zt;
+      sel = { t: 'tubo', k: kk, r: rv, campo: 'vh' };
+      salvar(); render();
+      toast(REG_TUBO[t.regs[rv].tipo].nome + ' na ' + nomeVert(t, nn) + ', a ' + fmt2(altRegVert(t, kk, t.regs[rv])) + ' m do piso' + (zt == null ? ' (no meio)' : '') + '. Meça ou digite a altura do piso até o registro; no corte dá para arrastar.', 6000);
+      return;
+    }
     guardarHistorico();
     t.regs.push({ id: uid('rt'), tipo: tipo, s: sel.s || 0, u: sel.u != null ? clamp(sel.u, 0.06, 0.94) : 0.5, lado: 1 });
     sel = { t: 'tubo', k: sel.k, r: t.regs.length - 1 };
     salvar(); render();
-    toast(REG_TUBO[tipo].nome + ' no tubo. Arraste para acertar o lugar: ele corre pelo tubo e alinha com os outros registros. “Virar” troca o lado.', 4500);
+    var nvs = nosVerticais(t, kk), rr = t.regs.length - 1;
+    if (nvs.length && tipo !== 'vent') {
+      var p0 = pontoTubo(t, t.regs[rr].s, t.regs[rr].u), nb = nvs[0];
+      nvs.forEach(function (n) { if (dist(t.pts[n], p0) < dist(t.pts[nb], p0)) nb = n; });
+      toast(REG_TUBO[tipo].nome + ' no trecho deitado. Arraste para acertar. Se ele fica no tubo que ' + (nomeVert(t, nb) === 'subida' ? 'sobe' : 'desce') + ', toque no botão.', 8000, { rot: 'Pôr na ' + nomeVert(t, nb), fn: function () {
+        if (!amb.tubos[kk] || !amb.tubos[kk].regs[rr]) return;
+        regParaVertical(kk, rr, nb); sel = { t: 'tubo', k: kk, r: rr, campo: 'vh' }; salvar(); render();
+        toast('Registro na ' + nomeVert(t, nb) + ', a ' + fmt2(altRegVert(t, kk, t.regs[rr])) + ' m do piso (no meio). Meça ou digite a altura; no corte dá para arrastar.', 5500);
+      } });
+    } else toast(REG_TUBO[tipo].nome + ' no tubo. Arraste para acertar o lugar: ele corre pelo tubo e alinha com os outros registros. “Virar” troca o lado.', 4500);
   }
   function virarRegTubo() {
     if (!sel || sel.t !== 'tubo' || sel.r == null) return;
@@ -2420,6 +2445,9 @@ button:disabled{opacity:.38}
         var gt = grupo(c, 'Tipo'), gr = add2(gt, 'div', null, 'grade2');
         ORDEM_REG.forEach(function (tp) { botao(gr, REG_TUBO[tp].sig + ' · ' + REG_TUBO[tp].nome, mexeu(function () { r.tipo = tp; tbp().reg = tp; }), r.tipo === tp ? 'sim' : ''); });
         var gp = grupo(c, 'Posição'); campos(gp, s);
+        var nvd = nosVerticais(t, s.k);
+        if (r.v) botao(gp, 'Voltar para o trecho deitado', mexeu(function () { delete r.v; delete r.vh; r.u = r.u < 0.5 ? 0.2 : 0.8; }));
+        else if (nvd.length) botao(gp, 'Passar para a descida / subida', mexeu(function () { var p0 = pontoTubo(t, r.s, r.u), nb = nvd[0]; nvd.forEach(function (n) { if (dist(t.pts[n], p0) < dist(t.pts[nb], p0)) nb = n; }); regParaVertical(s.k, s.r, nb); }));
         seg(gp, [[1, 'Manopla de um lado'], [-1, 'Manopla do outro']], r.lado || 1, mexeu(function (v) { r.lado = v; }));
         add2(gp, 'p', 'O registro fica alinhado com o tubo. O lado da manopla só muda o desenho.');
         if (r.tipo === 'vent') entrada(gp, 'Quanto a ventilação sobe (m)', r.alt == null ? '' : fmt2(r.alt), mexeu(function (v) { var m = v.trim() ? lerNumero(v, 0, 60) : null; if (v.trim() && m === null) { toast('Altura inválida.'); return; } r.alt = m; }), { dec: true });
@@ -2537,6 +2565,13 @@ button:disabled{opacity:.38}
       // registros
       t.regs.forEach(function (rg, j) {
         if (rg.s >= nt) return;
+        if (rg.v) {      // na vertical: símbolo ao lado do nó, com a altura
+          var pv = posRegTela(t, rg), cv = selec && sel.r === j ? COR.v : cor, ldv = rg.lado || 1;
+          linha(g, pv.q, pv, cv, 1, 'REGISTRO', '2 2');
+          simboloRegTubo(g, pv, pv.ux, pv.uy, ldv, rg.tipo, cv);
+          texto(g, { x: pv.x + pv.uy * ldv * 13 * U, y: pv.y - pv.ux * ldv * 13 * U + 3 * U }, REG_TUBO[rg.tipo].sig + ' ↕ ' + fmt2(altRegVert(t, k, rg, J)), { tam: 8, cor: cv, peso: 700 }, 'TUBO_TXT');
+          return;
+        }
         var pa2 = T(t.pts[rg.s]), pb2 = T(t.pts[rg.s + 1]), l2 = dist(pa2, pb2) || 1, ux = (pb2.x - pa2.x) / l2, uy = (pb2.y - pa2.y) / l2, P = lerp(pa2, pb2, rg.u), lado = rg.lado || 1;
         var rsel = selec && sel.r === j, c2 = rsel ? COR.v : cor;
         simboloRegTubo(g, P, ux, uy, lado, rg.tipo, c2);
@@ -2577,7 +2612,7 @@ button:disabled{opacity:.38}
       if (am.length) tx += '; ' + am.join(', ');
       J.forEach(function (j) { if (j.k === k) tx += '; ' + (j.ponta ? 'emenda no' : 'ligado ao') + ' T' + (j.k2 + 1) + (j.z1 != null && j.z2 != null && Math.abs(j.z1 - j.z2) > 0.005 ? ', ' + fmt2(Math.abs(j.z1 - j.z2)) + ' m ' + (j.z1 > j.z2 ? 'acima' : 'abaixo') + ' dele' : ''); });
       ['pr0', 'pr1'].forEach(function (ch) { if (t[ch]) tx += '; prumada ' + t[ch].nome + ' (' + txtSentido(t[ch].dir) + ')'; });
-      if (t.regs.length) tx += '; ' + t.regs.map(function (rg) { return REG_TUBO[rg.tipo].sig + (rg.tipo === 'vent' && rg.alt != null ? ' sobe ' + fmt2(rg.alt) + ' m' : '') + (rg.m ? ' a ' + fmt2(rg.u * dist(t.pts[rg.s], t.pts[rg.s + 1])) + ' m do nó ' + (rg.s + 1) : '') + (rg.obs ? ' (' + rg.obs + ')' : ''); }).join(', ');
+      if (t.regs.length) tx += '; ' + t.regs.map(function (rg) { return REG_TUBO[rg.tipo].sig + (rg.tipo === 'vent' && rg.alt != null ? ' sobe ' + fmt2(rg.alt) + ' m' : '') + (rg.v ? ' na ' + nomeVert(t, noDoReg(rg)) + ', a ' + fmt2(altRegVert(t, k, rg, J)) + ' m do piso' + (rg.vh == null ? ' (altura estimada)' : '') : rg.m ? ' a ' + fmt2(rg.u * dist(t.pts[rg.s], t.pts[rg.s + 1])) + ' m do nó ' + (rg.s + 1) : '') + (rg.obs ? ' (' + rg.obs + ')' : ''); }).join(', ');
       if (t.obs) tx += '. ' + t.obs;
       L.push(tx);
       var ch2 = S.sig + ' ' + (t.bit || 'bitola ?');
@@ -2710,7 +2745,7 @@ button:disabled{opacity:.38}
      projTubosCorte guarda o que foi desenhado (em pixels e em planta) para o traço feito no corte poder grudar. */
   var projTubosCorte = [];
   function desenharTubosCorte(g, c, D, H, alvo) {
-    var prj = [], FR = -0.03;
+    var prj = [], regsC = [], Jc = juncoesTubos(), FR = -0.03;
     var tt = function (q) { return (q.x - c.p1.x) * D.u.x + (q.y - c.p1.y) * D.u.y; };
     var dd = function (q) { return (q.x - c.p1.x) * D.nv.x + (q.y - c.p1.y) * D.nv.y; };
     var PH = function (q, z) { return H(D.hs * tt(q), z); };
@@ -2739,6 +2774,7 @@ button:disabled{opacity:.38}
         var z0 = zFim(t, i - 1), z1 = zIni(t, i);
         if (z0 == null || z1 == null || Math.abs(z0 - z1) < 0.005 || dd(t.pts[i]) < FR) continue;
         linha(g, PH(t.pts[i], zc + z0 + de / 2), PH(t.pts[i], zc + z1 + de / 2), cor, esp, S.cam);
+        alvo([PH(t.pts[i], zc + z0 + de / 2), PH(t.pts[i], zc + z1 + de / 2)], { t: 'tubo', k: k, n: i }, 9);
       }
       [['pr0', 0, 0], ['pr1', t.pts.length - 1, nt - 1]].forEach(function (pr) {      // prumadas
         var d = t[pr[0]], q = t.pts[pr[1]];
@@ -2747,14 +2783,26 @@ button:disabled{opacity:.38}
         if (zp == null) zp = 0.05;
         if (d.dir > 0) linha(g, PH(q, zc + zp + de / 2), PH(q, zc + zp + de / 2 + 1), cor, esp, S.cam);
         if (d.dir !== 1) linha(g, PH(q, zc + zp + de / 2), PH(q, zc - 0.12), cor, esp, S.cam);
+        alvo([PH(q, zc + (d.dir !== 1 ? 0 : zp)), PH(q, zc + zp + de / 2 + (d.dir > 0 ? 1 : 0))], { t: 'tubo', k: k, n: pr[1] }, 9);
         texto(g, { x: PH(q, 0).x + 6 * U, y: PH(q, zc + zp + de / 2).y + 12 * U }, d.nome, { tam: 8, cor: cor, peso: 700, anc: 'start' }, 'TUBO_TXT');
       });
-      t.regs.forEach(function (rg) {      // registros e ventilação
+      t.regs.forEach(function (rg, jr) {      // registros e ventilação
         if (rg.s >= nt) return;
+        if (rg.v) {      // na vertical: símbolo em pé, na altura; dá para tocar e arrastar
+          var nq = t.pts[noDoReg(rg)];
+          if (dd(nq) < FR) return;
+          var hv = altRegVert(t, k, rg, Jc), Pv = PH(nq, zc + hv), cv = selec && sel.r === jr ? COR.v : cor, ldv = rg.lado || 1;
+          simboloRegTubo(g, Pv, 0, 1, ldv, rg.tipo, cv);
+          texto(g, { x: Pv.x + ldv * 11 * U, y: Pv.y + 3 * U }, REG_TUBO[rg.tipo].sig + ' ' + fmt2(hv), { tam: 8, cor: cv, peso: 700, anc: ldv > 0 ? 'start' : 'end' }, 'TUBO_TXT');
+          alvo([Pv], { t: 'tubo', k: k, r: jr }, 13);
+          regsC.push({ k: k, r: jr, P: Pv, zc: zc });
+          return;
+        }
         var q = pontoTubo(t, rg.s, rg.u), zr = zTubo(t, rg.s, rg.u);
         if (dd(q) < FR) return;
         if (zr == null) zr = 0.05;
         var P = PH(q, zc + zr + de / 2);
+        alvo([P], { t: 'tubo', k: k, r: jr }, 12);
         if (rg.tipo === 'vent') { linha(g, P, PH(q, zc + zr + de / 2 + (rg.alt != null ? rg.alt : 1)), cor, esp, S.cam); return; }
         var PA2 = PH(t.pts[rg.s], 0), PB2 = PH(t.pts[rg.s + 1], 0), sx = PB2.x - PA2.x;
         if (Math.abs(sx) < 3) { circ(g, P, 5, { fill: '#fff', stroke: cor, w: 1.5 }, 'REGISTRO'); return; }
@@ -2765,6 +2813,7 @@ button:disabled{opacity:.38}
       if (j.z1 == null || j.z2 == null || Math.abs(j.z1 - j.z2) < 0.005 || dd(j.p) < FR) return;
       var t = amb.tubos[j.k], zc = zChao(t.pts[0]), de = deTubo(t);
       linha(g, PH(j.p, zc + j.z1 + de / 2), PH(j.p, zc + j.z2 + de / 2), sisTubo(t).cor, 2.6, sisTubo(t).cam);
+      alvo([PH(j.p, zc + j.z1 + de / 2), PH(j.p, zc + j.z2 + de / 2)], { t: 'tubo', k: j.k, n: j.n }, 9);
     });
     caixasAgua().forEach(function (x) {      // flanges
       (x.o.fl || []).forEach(function (fl) {
@@ -2777,7 +2826,7 @@ button:disabled{opacity:.38}
         prj.push({ flange: fl, A: P, B: P, pa: q, pb: q, za: z, zb: z });
       });
     });
-    if (!IMP) projTubosCorte = prj;
+    if (!IMP) { projTubosCorte = prj; projRegsCorte = regsC; }
   }
   // Traço feito no corte -> tubo. O tubo fica no plano do corte; se o traço começa ou termina num tubo ou flange que aparece no corte,
   // fica no plano desse tubo (mesma posição em planta) e ligado nele. Trecho deitado = tubo na altura; trecho em pé = sobe ou desce.
@@ -3281,6 +3330,52 @@ button:disabled{opacity:.38}
     sel = { t: 'el', f: sel.f, i: i, k: F.paredes[i].el.length - 1 };
     fecharFolha(); salvar(); render();
     toast(ELEM[o.tipo].nome + ' duplicada' + (n.fl && n.fl.length ? ', com os ' + n.fl.length + ' flanges' : '') + '. Arraste para o lugar.', 4500, { rot: '↶ Desfazer', fn: desfazer });
+  }
+
+  /* ---------- registro na vertical: descida, subida, sobe/desce num nó (desde a v3.18) ----------
+     rg.v = 1: o registro fica na vertical do nó noDoReg(rg) (rg.s / rg.u apontam para esse nó); rg.vh = altura do piso até o
+     registro (vazio = no meio da vertical). Se a vertical deixa de existir, o registro volta para o trecho deitado. */
+  var projRegsCorte = [];
+  function noDoReg(rg) { return rg.u < 0.5 ? rg.s : rg.s + 1; }
+  // Vertical do tubo k no nó n: { z0, z1 } em alturas a partir do piso; null se o tubo não sobe nem desce ali.
+  function vertNo(t, k, n, J) {
+    var nt = nTrechos(t), z0 = Infinity, z1 = -Infinity, add = function (a, b) { z0 = Math.min(z0, a, b); z1 = Math.max(z1, a, b); };
+    if (n > 0 && n < nt) { var a = zFim(t, n - 1), b = zIni(t, n); if (a != null && b != null && Math.abs(a - b) > 0.005) add(a, b); }
+    var pr = prumadaDe(t, n);
+    if (pr) { var zp = n === 0 ? zIni(t, 0) : zFim(t, nt - 1); if (zp == null) zp = 0.05; if (pr.dir !== 1) add(0, zp); if (pr.dir > 0) add(zp, zp + 1); }
+    (J || juncoesTubos()).forEach(function (j) { if (j.k === k && j.n === n && j.z1 != null && j.z2 != null && Math.abs(j.z1 - j.z2) > 0.005) add(j.z1, j.z2); });
+    return z1 - z0 > 0.02 ? { z0: z0, z1: z1 } : null;
+  }
+  function nosVerticais(t, k) { var J = juncoesTubos(), L = []; for (var n = 0; n <= nTrechos(t); n++) if (vertNo(t, k, n, J)) L.push(n); return L; }
+  function altRegVert(t, k, rg, J) {
+    var v = vertNo(t, k, noDoReg(rg), J);
+    if (!v) return rg.vh != null ? rg.vh : 0.3;
+    return rg.vh != null ? Math.min(Math.max(rg.vh, v.z0), v.z1) : Math.round((v.z0 + v.z1) / 2 * 100) / 100;
+  }
+  function nomeVert(t, n) { var pr = prumadaDe(t, n); return pr && pr.dir === 1 ? 'subida' : pr && pr.dir === -1 ? 'descida' : 'vertical'; }
+  function regParaVertical(k, r, n) {
+    var t = amb.tubos[k], rg = t.regs[r], nt = nTrechos(t);
+    rg.v = 1; rg.vh = null; rg.m = false;
+    if (n >= nt) { rg.s = nt - 1; rg.u = 1; } else { rg.s = n; rg.u = 0; }
+    if (rg.tipo === 'vent') rg.tipo = 'gaveta';
+  }
+  // Onde o registro aparece na planta (pixels). Na vertical: ao lado do nó, ligado a ele por um tracinho.
+  function posRegTela(t, rg) {
+    if (!rg.v) return T(pontoTubo(t, rg.s, rg.u));
+    var n = noDoReg(rg), nt = nTrechos(t), q = T(t.pts[n]), o = T(t.pts[n === rg.s ? rg.s + 1 : rg.s]), l = dist(q, o) || 1, ux = (q.x - o.x) / l, uy = (q.y - o.y) / l, ix = 0;
+    if (n > 0 && n < nt) { var tx = ux; ux = -uy; uy = tx; }      // nó do meio: de lado, para não cair em cima do tubo
+    for (var j = 0; j < t.regs.length && t.regs[j] !== rg; j++) if (t.regs[j].v && noDoReg(t.regs[j]) === n) ix++;
+    var d = (18 + 16 * ix) * U;
+    return { x: q.x + ux * d, y: q.y + uy * d, ux: ux, uy: uy, q: q };
+  }
+  function acertarRegsVert() {
+    if (!sala || !amb || !amb.tubos) return;
+    var J = null;
+    amb.tubos.forEach(function (t, k) { t.regs.forEach(function (rg) {
+      if (!rg.v) return;
+      J = J || juncoesTubos();
+      if (rg.s >= nTrechos(t) || !vertNo(t, k, noDoReg(rg), J)) { delete rg.v; delete rg.vh; rg.u = Math.min(Math.max(rg.u, 0.12), 0.88); }
+    }); });
   }
 
   /* ---------- vigas ---------- */
@@ -5672,7 +5767,7 @@ button:disabled{opacity:.38}
     });
 
     // tubulação: trechos (em pedaços curtos, para a pintura sair na ordem certa), subidas e descidas, registros e prumadas
-    (amb.tubos || []).forEach(function (t) {
+    (amb.tubos || []).forEach(function (t, kt) {
       var de = deTubo(t), cor = sisTubo(t).cor, zc = zChao(t.pts[0]), nt = nTrechos(t), i;
       var barra = function (a, b, za, zb, larg, c2) {
         var L = dist(a, b);
@@ -5701,6 +5796,17 @@ button:disabled{opacity:.38}
       }
       t.regs.forEach(function (rg) {
         if (rg.s >= nt) return;
+        if (rg.v) {      // registro na vertical: corpo em volta do tubo em pé, haste para o lado
+          var n3 = noDoReg(rg), Pn = t.pts[n3], Po = t.pts[n3 === rg.s ? rg.s + 1 : rg.s], L3 = dist(Pn, Po) || 1, ld3 = rg.lado || 1;
+          var px3 = -(Po.y - Pn.y) / L3 * ld3, py3 = (Po.x - Pn.x) / L3 * ld3, zv = zc + altRegVert(t, kt, rg), hl = de * 0.85;
+          prisma(obj(3, Pn, zv), [{ x: Pn.x - hl, y: Pn.y - hl }, { x: Pn.x + hl, y: Pn.y - hl }, { x: Pn.x + hl, y: Pn.y + hl }, { x: Pn.x - hl, y: Pn.y + hl }], zv - 0.06, zv + 0.06, '#c9a13c');
+          if (rg.tipo !== 'retencao') {
+            var E3 = { x: Pn.x + px3 * (hl + 0.07), y: Pn.y + py3 * (hl + 0.07) }, hh = rg.tipo === 'esfera' ? 0.08 : 0.04, e3 = 0.013;
+            barra({ x: Pn.x + px3 * hl, y: Pn.y + py3 * hl }, E3, zv - 0.011, zv - 0.011, 0.022, '#8a8d92');
+            prisma(obj(3, E3, zv), [{ x: E3.x - e3, y: E3.y - e3 }, { x: E3.x + e3, y: E3.y - e3 }, { x: E3.x + e3, y: E3.y + e3 }, { x: E3.x - e3, y: E3.y + e3 }], zv - hh, zv + hh, rg.tipo === 'esfera' ? '#d0342c' : '#c8102e');
+          }
+          return;
+        }
         var a = t.pts[rg.s], b = t.pts[rg.s + 1], L = dist(a, b) || 1, zr = zTubo(t, rg.s, rg.u), P = lerp(a, b, rg.u), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, m = Math.min(0.06, L / 2), lado = rg.lado || 1;
         if (zr == null) zr = 0.05;
         if (rg.tipo === 'vent') { prumo(P, zc + zr, zc + zr + (rg.alt != null ? rg.alt : 1)); return; }      // ventilação: sobe 1 m (ou a altura informada)
@@ -6523,6 +6629,7 @@ button:disabled{opacity:.38}
 
   function render() {
     religarPecas();
+    acertarRegsVert();
     if (sala) { calcularAnalise(); cacheConf = sala.formas.map(conflitos); cachePres = sala.formas.map(desvioPres); }
     else { cacheAnalise = []; cacheConf = []; cachePres = []; cacheCod = {}; }
     sel = selValida(sel);
@@ -6775,6 +6882,7 @@ button:disabled{opacity:.38}
             a1 = [bMedir, bDigitar, bLimpar, bDet];
             a2 = linhaCampos(cs, at);
             if (sel.n === 0 || sel.n === tbs.pts.length - 1) a2 = a2.concat([{ t: rotDesce(prumadaDe(tbs, sel.n)), c: prumadaDe(tbs, sel.n) ? 'sim' : '', f: descerTubo }]);
+            if (vertNo(tbs, sel.k, sel.n)) a2 = a2.concat([{ t: '+ Reg.', w: 1.1, f: adicionarRegTubo }]);
           } else {
             a1 = [bMedir, bDigitar, { t: rotDesce(tbs.pr0 || tbs.pr1), c: tbs.pr0 || tbs.pr1 ? 'sim' : '', f: descerTubo }, bDet];
             a2 = linhaCampos(cs, at, true).concat([{ t: tbs.bit || 'Bitola ?', c: tbs.bit ? '' : 'sim', w: 1.1, f: escolherBitTubo }, { t: '+ Reg.', w: 1.1, f: adicionarRegTubo }]);
@@ -7674,6 +7782,7 @@ button:disabled{opacity:.38}
     if (amb.tubos && amb.tubos.length && aba === 0) {      // registro de tubo: arrasta ao longo do tubo (o selecionado tem área maior)
       var br = null, bdr = 16;
       amb.tubos.forEach(function (tq, kq) { tq.regs.forEach(function (rq, jq) {
+        if (rq.v) return;      // registro na vertical: a altura se acerta no corte
         var dq = dist(T(pontoTubo(tq, rq.s, rq.u)), p), lim = sel && sel.t === 'tubo' && sel.k === kq && sel.r === jq ? 26 : 16;
         if (dq < lim && dq < bdr + (lim - 16)) { bdr = dq; br = { tipo: 'tuboreg', k: kq, r: jq }; }
       }); });
@@ -7727,7 +7836,7 @@ button:disabled{opacity:.38}
     guardarHistorico();
     vistaFixa = true; a.ativo = true;
     if (a.tipo === 'tubo' || a.tipo === 'tubono') a.tb0 = JSON.stringify(amb.tubos.map(function (t) { return t.pts; }));
-    if (a.tipo === 'tuboreg') { sel = { t: 'tubo', k: a.k, r: a.r }; digitando = null; }
+    if (a.tipo === 'tuboreg' || a.tipo === 'tuboregv') { sel = { t: 'tubo', k: a.k, r: a.r }; digitando = null; }
     if (a.tipo === 'caixa' && ELEM[a.o.tipo].hidro && amb.tubos.length) {
       var PPc = pontosPecas();
       amb.tubos.forEach(function (tq) { ['lg0', 'lg1'].forEach(function (ch, e) { if (!tq[ch]) { var n = e ? tq.pts.length - 1 : 0, g = PPc.filter(function (q) { return dist(q.p, tq.pts[n]) < 0.02; })[0]; if (g) tq[ch] = { o: g.o, key: g.key }; } }); });      // desenhos antigos: liga pelo lugar
@@ -7853,7 +7962,10 @@ button:disabled{opacity:.38}
   function moverArrasto(p) {
     var a = arrasto, d = Tinv(p), dx = d.x - a.m0.x, dy = d.y - a.m0.y, F = a.f != null ? sala.formas[a.f] : null, al = {};
     a.lupa = null; a.guias = [];
-    if (a.tipo === 'no') {
+    if (a.tipo === 'tuboregv') {      // no corte: o registro corre pela vertical
+      var tv = amb.tubos[a.k], rgv = tv && tv.regs[a.r], vvv = rgv ? vertNo(tv, a.k, noDoReg(rgv)) : null;
+      if (vvv) rgv.vh = Math.round(Math.min(Math.max((vista.oy - p.y) / vista.esc - a.zc, vvv.z0 + 0.03), vvv.z1 - 0.03) * 100) / 100;
+    } else if (a.tipo === 'no') {
       var im = ima(p, F, a.v), pn = im.p;
       a.guias = im.guias; a.lupa = p;
       if (a.dobra) {      // a menos de 10 px da linha entre os vizinhos o nó fica nela (parede reta: só desliza); passando disso, dobra
@@ -8019,7 +8131,9 @@ button:disabled{opacity:.38}
         var area = (h.x1 - h.x0) * (h.y1 - h.y0);
         if (area < am) { am = area; s = h.s; }
       });
-      digitando = null; sel = s ? copia(s) : null; render();
+      digitando = null; sel = s ? copia(s) : null;
+      if (sel && sel.t === 'tubo' && sel.n != null) sel.zt = (vista.oy - p.y) / vista.esc;      // altura tocada: o “+ Reg.” põe o registro ali
+      render();
       return;
     }
     // diagonal: escolhendo o segundo canto
@@ -8120,6 +8234,7 @@ button:disabled{opacity:.38}
     if (pinca) return;
     if (sala && aba === 0 && modo === 'tubo' && sel && sel.t === 'tubo') { var an = alcaEm(p); if (an && an.tipo === 'tubono') { an.p0 = p; an.ativo = false; arrasto = an; return; } }
     if (sala && aba === 0 && modo === 'tubo') { var ar = alcaEm(p); if (ar && ar.tipo === 'tuboreg') { ar.p0 = p; ar.ativo = false; arrasto = ar; return; } }
+    if (sala && aba > 0) { var av = null, bdv = 20; projRegsCorte.forEach(function (e) { var dv = dist(e.P, p); if (dv < bdv) { bdv = dv; av = { tipo: 'tuboregv', k: e.k, r: e.r, zc: e.zc }; } }); if (av) { av.p0 = p; av.ativo = false; arrasto = av; return; } }
     if (!sala || (aba === 0 && MODOS_TRACO[modo]) || (aba > 0 && modo === 'tubo')) { traco = [p]; traco.t0 = Date.now(); render(); return; }
     if (aba === 0 && !modoToque() && !escolhaDiag) {
       var a = alcaEm(p);
@@ -10074,7 +10189,7 @@ button:disabled{opacity:.38}
     corteTubo: { criar: tuboNoCorte, proj: function () { return projTubosCorte; } },
     duplicar: duplicarPeca, mini: miniCaixa, direcao: direcaoFlange,
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
-    tubo: { criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
+    tubo: { vert: vertNo, altReg: altRegVert, regsCorte: function () { return projRegsCorte; }, criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },
     novoLev: function () { abrirLev(novoLev()); salvar(); render(); },

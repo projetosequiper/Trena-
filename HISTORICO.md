@@ -266,6 +266,19 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.18 (16/12/2026): registro na descida (e na subida) do tubo
+
+Feita no chat do Claude (nuvem), em cima da v3.17 (commit 7e885de). O usuário quis pôr registro nos tubos que descem do barrilete e não havia como: o registro só entrava em trecho deitado e, no corte, as verticais não aceitavam toque. Mudaram o `index.html` e o `sw.js`.
+
+- **Modelo:** registro com `rg.v = 1` fica na vertical do nó `noDoReg(rg)` (`rg.s`/`rg.u` apontam para o nó: `u` 0 ou 1); `rg.vh` = altura do piso até o registro (vazio = meio da vertical, mostrado como “altura estimada” no texto). `vertNo(t, k, n, J)` dá a vertical do tubo num nó: prumada da ponta (desce: do piso até o tubo; sobe: 1 m acima), mudança de altura entre trechos, ou ligação com outro tubo em altura diferente. Se a vertical deixa de existir (tirou o “↓ Desce”), `acertarRegsVert()` (no começo de `render`) devolve o registro ao trecho deitado.
+- **Como pôr:** (1) planta: tocar no tubo e na ponta que desce → o painel do nó ganha “+ Reg.”; (2) “+ Reg.” no trecho deitado de um tubo que tem vertical → o aviso traz o botão “Pôr na descida” (ou subida); (3) corte: tocar no tubo em pé — as verticais agora são alvos de toque e selecionam o nó, guardando a altura tocada (`sel.zt`) — e “+ Reg.”: o registro entra na altura do toque. Em “Detalhes” do registro: “Passar para a descida / subida” e “Voltar para o trecho deitado”.
+- **Altura:** campo “Altura” (do piso até o registro) por Medir ou Digitar; no corte, arrastar o registro pela vertical (`projRegsCorte`, arrasto `tuboregv`, passo de 1 cm, entre 3 cm das pontas da vertical).
+- **Desenho:** planta: símbolo pequeno ao lado do nó, ligado por um tracinho, com “RG ↕ 0,60” (`posRegTela`; no nó do meio fica de lado); corte: símbolo em pé na altura, com a sigla e a altura; os registros (deitados também) passam a ser selecionáveis no corte; 3D: corpo em volta do tubo em pé, haste e manopla para o lado (“Virar” troca o lado). Texto: “RG na descida, a 0,60 m do piso”. Contam no total de registros.
+
+Limites: na planta o registro da vertical não arrasta (a altura se acerta no corte ou medindo); ventilação não entra na vertical (vira gaveta); o comprimento do tubo continua sem contar a prumada (ela segue para outro pavimento).
+
+Testes: `t48.py`, 22 conferências (barrilete a 1,18 com três saídas que descem; registro pela ponta na planta, no meio (0,59) e medido (0,60); botão “Pôr na descida”; no corte: toque a 0,80, “+ Reg.”, arrasto de 0,40 para baixo, toque no registro; texto; 3D; PDF; DXF; tirar a descida devolve o registro ao trecho; reabrir). `t47`–`t33`, `t26`, `t25` passam; levantamento antigo igual na v3.17 e na v3.18. Não testado no iPhone.
+
 ### v3.17 (16/12/2026): 3D — o que está em cima da laje é pintado depois dela
 
 Feita no chat do Claude (nuvem), em cima da v3.16 (commit 97cc593). O usuário duplicou a caixa em cima da laje e mandou o 3D: a cópia parecia estar no chão, atrás da laje, apesar de a altura estar certa na planta. Mudaram o `index.html` e o `sw.js`.
