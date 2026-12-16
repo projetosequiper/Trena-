@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.13</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.14</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
+      <p><b>Esticar a laje:</b> toque na laje para selecioná-la e arraste qualquer lado: ele anda para fora ou para dentro e encosta na face ou no eixo das muretas. Pelos cantos, o canto vai para onde o dedo for. Mureta e pilar debaixo da laje aparecem tracejados na planta.</p>
       <p><b>Mover mureta:</b> selecione a mureta (ou parede interna solta) e arraste: ela anda inteira, para qualquer lado. As pontas alinham com os cantos e as pontas das outras paredes (linha-guia) e, ao soltar perto de uma parede, encostam nela.</p>
       <p><b>Laje para a caixa:</b> em “+ Adicionar” → Hidráulica → “Laje para a caixa (sobre muretas)”, contorne a laje de mureta a mureta e meça do piso até em cima dela (o app sugere a altura da mureta mais 10 cm). Ela fica no ar, com o vão embaixo, no corte e no 3D; arraste a caixa para cima dela. Em “Detalhes” dá para mudar a espessura ou trocar por piso elevado maciço.</p>
       <p><b>Peça e tubo juntos:</b> o tubo que começa num flange da caixa ou num bocal de bomba fica ligado na peça. Arrastando a caixa, o barrilete e as saídas ligados nela vão junto; se a rede também estiver presa em outra peça (outra caixa, uma bomba), os tubos esticam em vez de andar. Girar o flange ou mudar a medida da caixa também leva a ponta do tubo.</p>
@@ -364,7 +365,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.13';
+  var VERSAO = '3.14';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -3415,6 +3416,32 @@ button:disabled{opacity:.38}
   var lajePendente = false;
   function espLaje(r) { return r.esp != null ? r.esp : ESP_LAJE; }
   function zChao(p) { var z = cotaPiso(p, true); return z == null ? provisorios().fundo : z; }
+  // Laje apoiada em cima do ponto p (tol = folga em volta do contorno, para a parede que fica bem na borda da laje). null se não há.
+  function lajeSobre(p, tol) {
+    var best = null;
+    amb.regs.forEach(function (r) {
+      if (!r.laje || r.pts.length < 3) return;
+      var sob = dentro(p, r.pts);
+      for (var j = 0; j < r.pts.length && !sob; j++) if (distSegmento(p, r.pts[j], r.pts[(j + 1) % r.pts.length]).d < tol) sob = true;
+      if (sob && (!best || (r.cota != null && (best.cota == null || r.cota < best.cota)))) best = r;
+    });
+    return best;
+  }
+  function tolLaje(par) { return Math.max(0.015, (par && par.esp != null ? par.esp : 0.12) / 2 - 0.005); }
+  // Trechos de a–b (0 a 1) que ficam debaixo de alguma laje apoiada: [[u0, u1, debaixo], ...] em ordem. null se não há laje.
+  function trechosSobLaje(a, b, tol) {
+    if (!amb.regs.some(function (r) { return r.laje && r.pts.length >= 3; })) return null;
+    var N = 48, R = [], ant = null, u0 = 0;
+    for (var k = 0; k < N; k++) {
+      var sob = !!lajeSobre(lerp(a, b, (k + 0.5) / N), tol);
+      if (ant === null) ant = sob;
+      else if (sob !== ant) { R.push([u0, k / N, ant]); u0 = k / N; ant = sob; }
+    }
+    R.push([u0, 1, ant]);
+    return R.some(function (x) { return x[2]; }) ? R : null;
+  }
+  // Topo de parede/pilar em p: não passa da face de baixo da laje que está em cima dele.
+  function topoSobLaje(p, z, tol) { var r = lajeSobre(p, tol); return r && r.cota != null ? Math.min(z, r.cota - espLaje(r)) : z; }
   // Muretas (meias paredes com altura) encostadas na região: [altura, ...]
   function muretasDaRegiao(r) {
     var A = [];
@@ -4255,14 +4282,17 @@ button:disabled{opacity:.38}
             var arcI = arcoPts(pA(F, i), pB(F, i), F.paredes[i].fl, normalFora(F, i), 20).map(T);
             var arcO = arcoPts(pA(F, i), pB(F, i), F.paredes[i].fl + (F.paredes[i].fl >= 0 ? 1 : -1) * 0, normalFora(F, i), 20).map(function (p, j, arr) { var q2 = j === 0 ? arr[1] : arr[j - 1], d = j === 0 ? { x: arr[1].x - p.x, y: arr[1].y - p.y } : { x: p.x - q2.x, y: p.y - q2.y }, l = Math.hypot(d.x, d.y) || 1; var nn = { x: d.y / l, y: -d.x / l }; var wn = W[i]; if (nn.x * wn.nx + nn.y * wn.ny < 0) { nn.x = -nn.x; nn.y = -nn.y; } return T({ x: p.x + nn.x * F.paredes[i].esp, y: p.y + nn.y * F.paredes[i].esp }); });
             poli(g, arcI.concat(arcO.reverse()), true, estP(i), camP(i));
-          } else poli(g, [P[i], P[(i + 1) % n], O[(i + 1) % n], O[i]], true, estP(i), camP(i));
+          } else poli(g, [P[i], P[(i + 1) % n], O[(i + 1) % n], O[i]], true, f > 0 && lajeSobre(meio(pA(F, i), pB(F, i)), tolLaje(F.paredes[i])) ? { fill: 'none', stroke: '#8a8d92', w: 0.8, dash: '4 3' } : estP(i), camP(i));
         }
       }
     } else {
       for (i = 0; i < nw; i++) {
         if (W[i].off <= 0) continue;
-        var w0 = W[i];
-        poli(g, [desl(w0.a, w0, w0.b0), desl(w0.b, w0, w0.b0), desl(w0.b, w0, w0.b1), desl(w0.a, w0, w0.b1)], true, estP(i), camP(i));
+        var w0 = W[i], sobL = f > 0 && !F.paredes[i].fl ? trechosSobLaje(pA(F, i), pB(F, i), tolLaje(F.paredes[i])) : null;
+        (sobL || [[0, 1, false]]).forEach(function (tr) {      // debaixo da laje: só o contorno, tracejado (escondido)
+          var A0 = lerp(w0.a, w0.b, tr[0]), B0 = lerp(w0.a, w0.b, tr[1]);
+          poli(g, [desl(A0, w0, w0.b0), desl(B0, w0, w0.b0), desl(B0, w0, w0.b1), desl(A0, w0, w0.b1)], true, tr[2] ? { fill: 'none', stroke: '#8a8d92', w: 0.8, dash: '4 3' } : estP(i), camP(i));
+        });
       }
     }
 
@@ -4278,7 +4308,14 @@ button:disabled{opacity:.38}
       var meiaP = ehMeia(par);
       if (meiaP) grossa = Math.min(grossa, IMP ? 0.9 : (selec ? 3.5 : 1.8));
       if (par.fl) poli(g, arcoPts(pA(F, i), pB(F, i), par.fl, normalFora(F, i), 24).map(T), false, { stroke: cor, w: grossa }, meiaP ? 'MEIA_PAREDE' : 'PAREDE');
-      else linha(g, w.a, w.b, cor, grossa, meiaP ? 'MEIA_PAREDE' : 'PAREDE');
+      else {
+        var sobW = f > 0 ? trechosSobLaje(pA(F, i), pB(F, i), tolLaje(par)) : null;
+        (sobW || [[0, 1, false]]).forEach(function (tr) {
+          var A1 = lerp(w.a, w.b, tr[0]), B1 = lerp(w.a, w.b, tr[1]);
+          if (tr[2]) linha(g, A1, B1, selec ? COR.v : '#8a8d92', Math.min(grossa, 1.4), meiaP ? 'MEIA_PAREDE' : 'PAREDE', '5 4');
+          else linha(g, A1, B1, cor, grossa, meiaP ? 'MEIA_PAREDE' : 'PAREDE');
+        });
+      }
       var bojo = par.fl ? par.fl * vista.esc : 0;
       if (f === 0 && !F.circ && !IMP) {
         var tb = vaga(F, i, w, 12 * U, true);
@@ -5274,12 +5311,16 @@ button:disabled{opacity:.38}
     // formas desenhadas por cima: fechada = pilar ou mureta até o teto; aberta = parede interna
     sala.formas.forEach(function (F, f) {
       if (!f) return;
-      if (F.fechado) { var base = contornoModelo(F, 10), cb = centroDe(base); prisma(obj(3, cb), base, zChao(cb), topoParede(F.paredes[0], zChao(cb), zTeto(cb)), COR3.parede); return; }
+      if (F.fechado) { var base = contornoModelo(F, 10), cb = centroDe(base); prisma(obj(3, cb), base, zChao(cb), topoSobLaje(cb, topoParede(F.paredes[0], zChao(cb), zTeto(cb)), tolLaje(F.paredes[0])), COR3.parede); return; }
       for (var j = 0; j < nParedes(F); j++) {
         var a = pA(F, j), b = pB(F, j), l = dist(a, b);
         if (l < 0.02) continue;
-        var t = (F.paredes[j].esp || 0.1) / 2, nx = -(b.y - a.y) / l * t, ny = (b.x - a.x) / l * t, m = meio(a, b);
-        prisma(obj(3, m), [{ x: a.x + nx, y: a.y + ny }, { x: b.x + nx, y: b.y + ny }, { x: b.x - nx, y: b.y - ny }, { x: a.x - nx, y: a.y - ny }], zChao(m), topoParede(F.paredes[j], zChao(m), zTeto(m)), COR3.parede);
+        var t = (F.paredes[j].esp || 0.1) / 2, nx = -(b.y - a.y) / l * t, ny = (b.x - a.x) / l * t, tolJ = tolLaje(F.paredes[j]);
+        (trechosSobLaje(a, b, tolJ) || [[0, 1, false]]).forEach(function (tr) {      // trecho debaixo da laje para na face de baixo dela
+          var a2 = lerp(a, b, tr[0]), b2 = lerp(a, b, tr[1]), m = meio(a2, b2), zt3 = topoParede(F.paredes[j], zChao(m), zTeto(m));
+          if (tr[2]) zt3 = topoSobLaje(m, zt3, tolJ);
+          prisma(obj(3, m), [{ x: a2.x + nx, y: a2.y + ny }, { x: b2.x + nx, y: b2.y + ny }, { x: b2.x - nx, y: b2.y - ny }, { x: a2.x - nx, y: a2.y - ny }], zChao(m), zt3, COR3.parede);
+        });
       }
     });
 
@@ -5712,7 +5753,7 @@ button:disabled{opacity:.38}
           trechosDentro(c.p1, D.u, contornoModelo(G, 16)).forEach(function (tr) {
             if (tr[1] < ta || tr[0] > tb) return;
             var p = D.P((tr[0] + tr[1]) / 2);
-            var mG = ehMeia(G.paredes[0]), zM1 = topoParede(G.paredes[0], zChao(p), zTeto(p));
+            var mG = ehMeia(G.paredes[0]), zM1 = topoSobLaje(p, topoParede(G.paredes[0], zChao(p), zTeto(p)), tolLaje(G.paredes[0]));
             hach(Math.min(hT(tr[0]), hT(tr[1])), zChao(p), Math.max(hT(tr[0]), hT(tr[1])), zM1);
             alvo([H(hT(tr[0]), zChao(p)), H(hT(tr[1]), zM1)], mG ? { t: 'parede', f: gI, i: 0, campo: 'altp' } : { t: 'parede', f: gI, i: 0 }, 2);
             if (mG) rotMeia(G.paredes[0], gI, 0, (hT(tr[0]) + hT(tr[1])) / 2, zM1);
@@ -5722,7 +5763,7 @@ button:disabled{opacity:.38}
             var r = cortaLinha(c.p1, D.u, pA(G, wi), pB(G, wi));
             if (!r || r.t < ta || r.t > tb) continue;
             var e2 = G.paredes[wi].esp || 0.12, p2 = D.P(r.t), hx2 = hT(r.t);
-            var zM2 = topoParede(G.paredes[wi], zChao(p2), zTeto(p2));
+            var zM2 = topoSobLaje(p2, topoParede(G.paredes[wi], zChao(p2), zTeto(p2)), tolLaje(G.paredes[wi]));
             hach(hx2 - e2 / 2, zChao(p2), hx2 + e2 / 2, zM2);
             if (ehMeia(G.paredes[wi])) rotMeia(G.paredes[wi], gI, wi, hx2, zM2);
           }
@@ -7273,6 +7314,7 @@ button:disabled{opacity:.38}
       }
       if (sel.t === 'reg') {
         for (i = 0; i < o.pts.length; i++) if (dist(T(o.pts[i]), p) < 22) return { tipo: 'regno', k: sel.k, v: i };
+        for (i = 0; i < o.pts.length; i++) if (distSegmento(p, T(o.pts[i]), T(o.pts[(i + 1) % o.pts.length])).d < 20) return { tipo: 'regLado', k: sel.k, i: i };
         if (dentro(Tinv(p), o.pts)) return { tipo: 'reg', k: sel.k };
       }
       if ((sel.t === 'piso' || sel.t === 'foto' || sel.t === 'nota') && dist(T(o), p) < 28) return { tipo: 'item', o: o };
@@ -7332,7 +7374,7 @@ button:disabled{opacity:.38}
     }
     if (a.tipo === 'item') a.o0 = { x: a.o.x, y: a.o.y };
     if (a.tipo === 'linha') a.o0 = { p1: copia(a.o.p1), p2: copia(a.o.p2) };
-    if (a.tipo === 'reg') a.o0 = copia(itemSel({ t: 'reg', k: a.k }).pts);
+    if (a.tipo === 'reg' || a.tipo === 'regLado') a.o0 = copia(itemSel({ t: 'reg', k: a.k }).pts);
     return true;
   }
   // Ímã: encosta x/y nos outros nós (8 px na tela).
@@ -7473,6 +7515,27 @@ button:disabled{opacity:.38}
       var r = amb.regs[a.k], im2 = ima(p, null, -1, []);
       a.guias = im2.guias; a.lupa = p;
       r.pts[a.v] = Tinv(im2.p);
+    } else if (a.tipo === 'regLado') {      // o lado anda na perpendicular (estica ou encolhe) e encosta nas paredes e pontas próximas
+      var Rl = amb.regs[a.k], nP = a.o0.length, iA = a.i, iB = (a.i + 1) % nP, A3 = a.o0[iA], B3 = a.o0[iB];
+      var lx = B3.x - A3.x, ly = B3.y - A3.y, ll = Math.hypot(lx, ly) || 1, nxl = -ly / ll, nyl = lx / ll, sl = dx * nxl + dy * nyl;
+      var alvosL = [], tg3 = 9 / vista.esc, bd3 = tg3, sg = null;
+      sala.formas.forEach(function (G) {
+        G.pts.forEach(function (q) { alvosL.push(q); });
+        if (G === sala.formas[0]) return;
+        for (var jw = 0; jw < nParedes(G); jw++) {      // as duas faces de cada mureta / parede interna
+          var e3 = (G.paredes[jw].esp != null ? G.paredes[jw].esp : 0.12) / 2, qa3 = pA(G, jw), qb3 = pB(G, jw), lw3 = dist(qa3, qb3) || 1, nwx = -(qb3.y - qa3.y) / lw3 * e3, nwy = (qb3.x - qa3.x) / lw3 * e3;
+          [1, -1].forEach(function (sn) { alvosL.push({ x: qa3.x + nwx * sn, y: qa3.y + nwy * sn }); alvosL.push({ x: qb3.x + nwx * sn, y: qb3.y + nwy * sn }); });
+        }
+      });
+      amb.regs.forEach(function (r2, k2) { if (k2 !== a.k) r2.pts.forEach(function (q) { alvosL.push(q); }); });
+      alvosL.forEach(function (q) { var v3 = (q.x - A3.x) * nxl + (q.y - A3.y) * nyl; if (Math.abs(v3 - sl) < bd3) { bd3 = Math.abs(v3 - sl); sg = v3; } });
+      if (sg != null) sl = sg;
+      Rl.pts = a.o0.map(function (q, j) { return j === iA || j === iB ? { x: q.x + nxl * sl, y: q.y + nyl * sl } : { x: q.x, y: q.y }; });
+      if (sg != null) {      // linha-guia (quando o lado está em pé ou deitado na tela)
+        var gA = T(Rl.pts[iA]), gB = T(Rl.pts[iB]);
+        if (Math.abs(gA.x - gB.x) < 1) a.guias.push({ x: gA.x }); else if (Math.abs(gA.y - gB.y) < 1) a.guias.push({ y: gA.y });
+      }
+      a.lupa = p;
     } else if (a.tipo === 'reg') {
       amb.regs[a.k].pts = a.o0.map(function (q) { return { x: q.x + dx, y: q.y + dy }; });
     } else if (a.tipo === 'item') { a.o.x = a.o0.x + dx; a.o.y = a.o0.y + dy; }
@@ -9615,7 +9678,7 @@ button:disabled{opacity:.38}
     inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
-    laje: { muretas: muretasDaRegiao, chao: zChao },
+    laje: { muretas: muretasDaRegiao, chao: zChao, sob: trechosSobLaje, sobre: lajeSobre },
     rede: redeDaPeca, religar: religarPecas,
     corteTubo: { criar: tuboNoCorte, proj: function () { return projTubosCorte; } },
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },

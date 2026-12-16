@@ -266,6 +266,17 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.14 (16/12/2026): esticar a laje pelos lados; mureta e pilar debaixo da laje tracejados
+
+Feita no chat do Claude (nuvem), em cima da v3.13 (commit 31f83fa). O usuário pediu para aumentar a laje da caixa arrastando qualquer lateral quando ela estiver selecionada, e que a laje, por cima de parede ou pilar, cubra a parte de cima (escolheu: na planta, o que fica debaixo aparece tracejado). Mudaram o `index.html` e o `sw.js`.
+
+- **Arrastar o lado:** região selecionada (laje ou nível): pegar perto de um lado (20 px), fora dos cantos, devolve `{ tipo: 'regLado', k, i }`. O lado anda só na perpendicular (estica ou encolhe; a laje retangular continua retangular) e encosta (9 px) no eixo ou numa face das muretas e paredes internas, nos cantos das formas e nos cantos das outras regiões, com linha-guia. Pelos cantos continua o arrasto de canto (`regno`); pelo meio, o arrasto da região inteira.
+- **Debaixo da laje:** `lajeSobre(p, tol)`, `trechosSobLaje(a, b, tol)` (amostra 48 pontos) e `topoSobLaje(p, z, tol)`; `tol` = metade da espessura da parede menos 5 mm (mínimo 1,5 cm), para a parede que fica bem na borda da laje contar como debaixo. Na planta, o trecho de mureta, parede interna ou pilar (formas 1 em diante) debaixo de uma laje apoiada é desenhado só com o contorno tracejado cinza. O contorno do ambiente (forma 0) não muda. No 3D e no corte, o trecho debaixo da laje para na face de baixo dela (a mureta mais alta que a laje não atravessa a laje).
+
+Limites: o texto da altura da mureta continua mostrando a medida dela mesmo quando o 3D a corta na laje; a laje não fica presa às muretas (arrastar a mureta não leva a laje).
+
+Testes: `t44.py`, 7 conferências (duas muretas, uma de 0,80 e outra de 1,20; laje de 0,90; muretas tracejadas; lado esquerdo arrastado 0,40 para fora; lado direito encostando na face da mureta; desfazer; 3D e corte). `t43`–`t38`, `t35` (27), `t34` (51), `t34b` (20), `t33` (21), `t26` (100), `t25` (21) passam; levantamento antigo igual na v3.13 e na v3.14. Não testado no iPhone.
+
 ### v3.13 (16/12/2026): mureta no chão debaixo da laje; mureta arrasta em qualquer direção
 
 Feita no chat do Claude (nuvem), em cima da v3.12 (commit e3dd767). O usuário mandou o 3D de uma cobertura com uma mureta subindo para o nível da laje (a outra estava no chão) e disse que a parede selecionada só se mexia na horizontal da tela, o que impedia alinhar. Mudaram o `index.html` e o `sw.js`.
