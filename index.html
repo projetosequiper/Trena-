@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.19</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.20</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -311,6 +311,7 @@ button:disabled{opacity:.38}
       <p><b>Equipamento da sauna:</b> o botão “✓” ao lado das alturas mostra o gerador de vapor ou o aquecedor Incisor / Namarra indicado para o volume medido (escolha antes o clima da obra). Ao escolher o modelo, as medidas dele vão para o desenho (planta e cortes) e a bitola da saída de vapor vai para a entrada de vapor. O gerador de vapor pode ser desenhado em qualquer ambiente: parede → “+ Item” → Gerador de vapor.</p>
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
       <p><b>Fotos:</b> selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
+      <p><b>Foto em escala:</b> em “Riscar”, a ferramenta “Escala” põe um retângulo azul na foto. Arraste os 4 cantos para os cantos de algo retangular que você mediu (porta, janela, a parede) e meça os dois lados. Daí em diante, cada cota riscada sobre esse mesmo plano mostra a medida tirada da foto (≈), mesmo com a foto de lado. É precisão de foto, só no plano do retângulo: perto de 1 a 2% com um retângulo grande (a parede inteira, um vão largo) e 3 a 7%, às vezes mais, com um retângulo pequeno e a cota longe dele. Arrastando devagar, o canto anda menos que o dedo, para o ajuste fino. A medida da trena numa cota sempre vale mais.</p>
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
@@ -368,7 +369,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.19';
+  var VERSAO = '3.20';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -8483,8 +8484,9 @@ button:disabled{opacity:.38}
     ctx.closePath();
   }
   // Desenha os riscos num canvas de W × H. Devolve as caixas dos textos (para o toque achar).
-  function desenharRiscos(ctx, riscos, W, H, selK) {
-    var u = Math.max(W, H) / 100, cor = COR.v, caixas = [];
+  function desenharRiscos(ctx, riscos, W, H, selK, ret, edEsc) {
+    var u = Math.max(W, H) / 100, cor = COR.v, caixas = [], Hf = homografiaFoto(ret);
+    if (ret && ret.q && (edEsc || Hf)) desenharEscala(ctx, ret, W, H, u, edEsc);
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     (riscos || []).forEach(function (r, k) {
       var a = r.a && riscoPx(r.a, W, H), b = r.b && riscoPx(r.b, W, H);
@@ -8498,7 +8500,7 @@ button:disabled{opacity:.38}
           ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.6 * u; pontaSeta(ctx, q[0], q[1], u); ctx.stroke();
           ctx.fillStyle = cor; pontaSeta(ctx, q[0], q[1], u); ctx.fill();
         });
-        if (r.t === 'cota') caixas[k] = caixaTexto(ctx, r.txt || '?', (a.x + b.x) / 2, (a.y + b.y) / 2, u, r.txt ? '#111' : cor, W, H);
+        if (r.t === 'cota') { var dF = r.txt ? null : distFoto(Hf, r.a, r.b); caixas[k] = caixaTexto(ctx, r.txt || (dF != null ? '≈ ' + fmt2(dF) + ' m' : '?'), (a.x + b.x) / 2, (a.y + b.y) / 2, u, r.txt ? '#111' : dF != null ? COR_ESC : cor, W, H); }
         else if (r.txt) {
           var l = dist(a, b) || 1, dx = (a.x - b.x) / l, dy = (a.y - b.y) / l;      // o texto fica atrás do rabo da seta
           ctx.font = '700 ' + (3.4 * u).toFixed(1) + 'px Helvetica, Arial, sans-serif';
@@ -8523,22 +8525,108 @@ button:disabled{opacity:.38}
   }
   // Foto com os riscos por cima, como JPEG (para ver, compartilhar e para o PDF).
   function fotoRiscada(f, blob, max) {
-    if (!f || !f.riscos || !f.riscos.length) return Promise.resolve(blob);
+    if (!f || ((!f.riscos || !f.riscos.length) && !homografiaFoto(f.ret))) return Promise.resolve(blob);
     return carregarImagem(blob).then(function (r) {
       var w = r.im.naturalWidth, h = r.im.naturalHeight, k = Math.min(1, (max || 1600) / Math.max(w, h));
       var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
       var ctx = cv.getContext('2d'); ctx.drawImage(r.im, 0, 0, cv.width, cv.height);
       URL.revokeObjectURL(r.u);
-      desenharRiscos(ctx, f.riscos, cv.width, cv.height, -1);
+      desenharRiscos(ctx, f.riscos, cv.width, cv.height, -1, f.ret);
       return new Promise(function (res, rej) { cv.toBlob(function (b) { if (b) res(b); else rej(new Error('jpeg')); }, 'image/jpeg', 0.86); });
     });
   }
-  var FERR = [['cota', 'Cota'], ['seta', 'Seta'], ['traco', 'Traço'], ['texto', 'Texto']];
+  /* ---------- foto em escala (desde a v3.20) ----------
+     foto.ret = { q: [[x, y] × 4], w, h }: os 4 cantos (fração da imagem, dados em volta) de um retângulo medido num plano da foto.
+     w = medida real dos lados 1–2 e 3–4; h = dos lados 2–3 e 4–1. Com as duas medidas a perspectiva é corrigida (homografia) e a
+     distância entre dois pontos desse plano sai da foto: a cota sem medida mostra “≈ 1,23 m”. Só vale no plano do retângulo. */
+  var COR_ESC = '#1565c0';
+  var LADOS_ESC = [[0, 1, 'w'], [1, 2, 'h'], [2, 3, 'w'], [3, 0, 'h']];
+  function homografiaFoto(ret) {
+    if (!ret || !(ret.w > 0) || !(ret.h > 0) || !ret.q || ret.q.length !== 4) return null;
+    var q = ret.q, i, s = 0;
+    for (i = 0; i < 4; i++) {      // tem que ser um quadrilátero convexo
+      var a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4], cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+      if (Math.abs(cr) < 1e-7 || (s && (cr > 0) !== (s > 0))) return null;
+      s = cr;
+    }
+    var D = [[0, 0], [ret.w, 0], [ret.w, ret.h], [0, ret.h]], M = [];
+    for (i = 0; i < 4; i++) {
+      var x = q[i][0], y = q[i][1], X = D[i][0], Y = D[i][1];
+      M.push([x, y, 1, 0, 0, 0, -X * x, -X * y, X]);
+      M.push([0, 0, 0, x, y, 1, -Y * x, -Y * y, Y]);
+    }
+    for (var col = 0; col < 8; col++) {      // eliminação de Gauss com pivô
+      var p = col;
+      for (i = col + 1; i < 8; i++) if (Math.abs(M[i][col]) > Math.abs(M[p][col])) p = i;
+      if (Math.abs(M[p][col]) < 1e-12) return null;
+      var t = M[col]; M[col] = M[p]; M[p] = t;
+      for (i = 0; i < 8; i++) if (i !== col) { var f = M[i][col] / M[col][col]; if (f) for (var j = col; j < 9; j++) M[i][j] -= f * M[col][j]; }
+    }
+    var h = M.map(function (r, k) { return r[8] / r[k]; }), den0 = h[6] * q[0][0] + h[7] * q[0][1] + 1;
+    return function (pt) {
+      var den = h[6] * pt[0] + h[7] * pt[1] + 1;
+      if (den * den0 <= 0 || Math.abs(den) < 1e-9) return null;      // do outro lado do horizonte desse plano
+      return { x: (h[0] * pt[0] + h[1] * pt[1] + h[2]) / den, y: (h[3] * pt[0] + h[4] * pt[1] + h[5]) / den };
+    };
+  }
+  function distFoto(Hf, a, b) { if (!Hf) return null; var A = Hf(a), B = Hf(b); return A && B ? dist(A, B) : null; }
+  // Retângulo de referência por cima da foto. edEsc = { rsel } quando a ferramenta Escala está aberta (mostra os cantos).
+  function desenharEscala(ctx, ret, W, H, u, edEsc) {
+    var Q = ret.q.map(function (p) { return riscoPx(p, W, H); });
+    ctx.save(); ctx.lineCap = 'round';
+    LADOS_ESC.forEach(function (e) {
+      var on = edEsc && edEsc.rsel === e[2], a = Q[e[0]], b = Q[e[1]];
+      ctx.setLineDash([]); ctx.strokeStyle = '#fff'; ctx.lineWidth = (on ? 1.5 : 1.0) * u; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash(on ? [] : [1.8 * u, 1.3 * u]); ctx.strokeStyle = COR_ESC; ctx.lineWidth = (on ? 0.85 : 0.5) * u; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    [[0, 1, ret.w], [1, 2, ret.h]].forEach(function (e) {
+      if (e[2] == null && !edEsc) return;
+      var m = meio(Q[e[0]], Q[e[1]]);
+      caixaTexto(ctx, e[2] != null ? (edEsc ? '' : 'ref. ') + fmt2(e[2]) + ' m' : '?', m.x, m.y, u * 0.85, COR_ESC, W, H);
+    });
+    if (edEsc) Q.forEach(function (p, i) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.3 * u, 0, 6.2832); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); ctx.lineWidth = 0.55 * u; ctx.strokeStyle = COR_ESC; ctx.stroke();
+      ctx.fillStyle = COR_ESC; ctx.font = '700 ' + (2.6 * u).toFixed(1) + 'px Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), p.x, p.y + 0.15 * u);
+    });
+    ctx.restore();
+  }
+  // Lupa: mostra, ampliado, o ponto que o dedo está tapando.
+  function edLupa(ctx, p) {
+    var R = 48, z = 2.6, cx = clamp(p.x, R + 3, Math.max(R + 3, ed.W - R - 3)), cy = p.y - 96;
+    if (cy - R < 3) cy = p.y + 96;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.clip();
+    ctx.fillStyle = '#222'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    ctx.translate(cx - z * p.x, cy - z * p.y); ctx.scale(z, z);
+    ctx.drawImage(ed.im, 0, 0, ed.W, ed.H);
+    ctx.restore();
+    ctx.save();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = COR_ESC; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = COR.v; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy); ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12); ctx.stroke();
+    ctx.restore();
+  }
+  function edEscMedida(m) {      // medida real do lado selecionado
+    edGuardar();
+    ed.ret[ed.rsel] = m;
+    var falta = ed.ret.w == null ? 'w' : ed.ret.h == null ? 'h' : null;
+    if (falta) { ed.rsel = falta; ed.aviso = '✓ ' + fmt2(m) + ' m. Agora a medida do outro lado (o que ficou marcado).'; }
+    else if (homografiaFoto(ed.ret)) {
+      var qa = ed.ret.q, ar = 0;
+      for (var i = 0; i < 4; i++) ar += qa[i][0] * qa[(i + 1) % 4][1] - qa[(i + 1) % 4][0] * qa[i][1];
+      ed.rsel = null; ed.ferr = 'cota';
+      ed.aviso = Math.abs(ar) / 2 < 0.12 ? '✓ Foto em escala (≈). O retângulo é pequeno na foto: longe dele a medida perde precisão. Se puder, use um maior.' : '✓ Foto em escala. Risque as cotas: a medida sai da foto (≈). Vale só no plano do retângulo azul.';
+    }
+    else { ed.rsel = null; ed.aviso = 'Os 4 cantos têm que formar um retângulo visto em perspectiva, em volta (1, 2, 3, 4). Arrume os cantos.'; }
+  }
+
+  var FERR = [['cota', 'Cota'], ['seta', 'Seta'], ['traco', 'Traço'], ['texto', 'Texto'], ['escala', 'Escala']];
   function abrirEditorFoto(k) {
     var f = amb.fotos[k];
     if (!f) return;
     fotoGet(f.id).then(function (b) { if (!b) throw new Error('sem foto'); return carregarImagem(b); }).then(function (r) {
-      ed = { k: k, foto: f, im: r.im, u: r.u, riscos: copia(f.riscos || []), ferr: 'cota', sel: -1, hist: [], mudou: false, gesto: null, pend: null, caixas: [], W: 1, H: 1, digitando: false };
+      ed = { k: k, foto: f, im: r.im, u: r.u, riscos: copia(f.riscos || []), ret: f.ret ? copia(f.ret) : null, rsel: null, ferr: 'cota', sel: -1, hist: [], mudou: false, gesto: null, pend: null, caixas: [], W: 1, H: 1, digitando: false };
       $('edTit').textContent = 'Foto F' + (k + 1) + (f.legenda ? ' · ' + f.legenda : '');
       $('edFoto').hidden = false;
       edRender();      // monta as barras antes de medir o espaço que sobra para a foto
@@ -8560,9 +8648,10 @@ button:disabled{opacity:.38}
     ctx.setTransform(ed.dpr, 0, 0, ed.dpr, 0, 0);
     ctx.clearRect(0, 0, ed.W, ed.H);
     ctx.drawImage(ed.im, 0, 0, ed.W, ed.H);
-    ed.caixas = desenharRiscos(ctx, ed.riscos, ed.W, ed.H, ed.sel);
+    ed.caixas = desenharRiscos(ctx, ed.riscos, ed.W, ed.H, ed.sel, ed.ret, ed.ferr === 'escala' ? { rsel: ed.rsel } : null);
+    if (ed.gesto && ed.gesto.lupa) edLupa(ctx, ed.gesto.lupa);
   }
-  function edGuardar() { ed.hist.push(JSON.stringify(ed.riscos)); if (ed.hist.length > 60) ed.hist.shift(); ed.mudou = true; }
+  function edGuardar() { ed.hist.push(JSON.stringify({ r: ed.riscos, q: ed.ret })); if (ed.hist.length > 60) ed.hist.shift(); ed.mudou = true; }
   function edRender() {
     if (!ed) return;
     edDesenhar();
@@ -8581,14 +8670,29 @@ button:disabled{opacity:.38}
         : ed.ferr === 'seta' ? 'Arraste do texto até o ponto que quer mostrar.'
         : ed.ferr === 'traco' ? 'Risque livre com o dedo.' : 'Toque onde o texto deve ficar.';
     }
+    var HfE = homografiaFoto(ed.ret);
+    if (r && r.t === 'cota' && !r.txt && HfE) { var dE = distFoto(HfE, r.a, r.b); if (dE != null) info = 'Tirada da foto: ≈ ' + fmt2(dE) + ' m (vale no plano do retângulo azul). A trena troca pela medida real.'; }
+    if (!r && ed.ferr === 'escala' && ed.ret) {
+      var tirar = { t: 'Tirar a escala', f: function () { edGuardar(); ed.ret = null; ed.rsel = null; ed.ferr = 'cota'; ed.aviso = 'Escala tirada.'; edRender(); } };
+      if (ed.rsel) { info = (ed.ret[ed.rsel] != null ? 'Lado de ' + fmt2(ed.ret[ed.rsel]) + ' m. ' : '') + 'Aperte o botão da trena ou toque em Digitar: é a medida real do lado marcado.'; ac = [{ t: 'Medir', c: 'acao', f: disparar }, { t: 'Digitar', f: edDigitar }, tirar]; }
+      else { info = HfE ? 'Foto em escala. Use “Cota” para tirar medidas desse plano. Arraste os cantos para ajustar.' : 'Arraste os 4 cantos azuis para os cantos de um retângulo que você mediu (porta, janela, parede). Depois toque num lado e meça.'; ac = [tirar]; }
+    }
     $('edInfo').textContent = ed.aviso || info;
     $('edLinha').hidden = !ed.digitando;
     $('edDesfazer').disabled = !ed.hist.length;
     botoes('edAcoes', ac);
     $('edAcoes').hidden = false;      // a linha fica sempre lá, para a foto não pular de lugar
-    botoes('edFerr', FERR.map(function (o) { return { t: o[1], c: !r && ed.ferr === o[0] ? 'sim' : '', f: function () { ed.ferr = o[0]; ed.sel = -1; ed.digitando = false; ed.aviso = null; edRender(); } }; }));
+    botoes('edFerr', FERR.map(function (o) { return { t: o[1], c: !r && ed.ferr === o[0] ? 'sim' : '', f: function () { ed.ferr = o[0]; ed.sel = -1; ed.digitando = false; ed.aviso = null; if (o[0] === 'escala') { if (!ed.ret) { edGuardar(); ed.ret = { q: [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]], w: null, h: null }; } ed.rsel = ed.ret.w == null ? 'w' : ed.ret.h == null ? 'h' : null; } edRender(); } }; }));
   }
   function edDigitar() {
+    if (ed && ed.sel < 0 && ed.ferr === 'escala' && ed.ret && ed.rsel) {      // medida real do lado marcado
+      var te = $('edTxt');
+      ed.digitando = true; edRender();
+      te.value = ed.ret[ed.rsel] != null ? fmt2(ed.ret[ed.rsel]) : '';
+      te.inputMode = 'decimal'; te.placeholder = 'Medida real do lado marcado, em metros (ex.: 0,80)';
+      setTimeout(function () { try { te.focus(); } catch (e) {} }, 30);
+      return;
+    }
     if (!ed || ed.sel < 0) return;
     var r = ed.riscos[ed.sel], t = $('edTxt');
     ed.digitando = true; edRender();
@@ -8598,6 +8702,15 @@ button:disabled{opacity:.38}
     setTimeout(function () { try { t.focus(); } catch (e) {} }, 30);
   }
   function edConfirmarTexto() {
+    if (ed && ed.sel < 0 && ed.ferr === 'escala' && ed.ret && ed.rsel && ed.digitando) {
+      var ve = String($('edTxt').value || '').trim(), xe = ve ? lerNumero(ve, 0.01, 999) : null;
+      ed.digitando = false;
+      try { $('edTxt').blur(); } catch (e) {}
+      if (ve && (xe == null || isNaN(xe))) ed.aviso = 'Medida inválida.';
+      else if (xe != null) edEscMedida(xe);
+      edRender();
+      return;
+    }
     if (!ed || ed.sel < 0) { if (ed) { ed.digitando = false; edRender(); } return; }
     var r = ed.riscos[ed.sel], v = String($('edTxt').value || '').trim();
     if (r.t === 'cota' && /^[\d\s.,]+$/.test(v)) { var x = lerNumero(v, 0, 999); if (x != null && !isNaN(x)) v = medidaFalada(x) + ' m'; }
@@ -8609,6 +8722,10 @@ button:disabled{opacity:.38}
   }
   // Medida da trena com o editor aberto. Devolve o que falar/mostrar, ou '' se ficou guardada.
   function edRecebe(m) {
+    if (ed.ferr === 'escala' && ed.ret && ed.sel < 0) {      // ferramenta Escala: a medida vai para o lado marcado (ou o que falta)
+      var alvoE = ed.rsel || (ed.ret.w == null ? 'w' : ed.ret.h == null ? 'h' : null);
+      if (alvoE) { ed.rsel = alvoE; ed.digitando = false; edEscMedida(m); edRender(); return 'Escala da foto'; }
+    }
     var k = ed.sel >= 0 && ed.riscos[ed.sel].t === 'cota' ? ed.sel : -1;
     if (k < 0) for (var j = ed.riscos.length - 1; j >= 0 && k < 0; j--) if (ed.riscos[j].t === 'cota' && !ed.riscos[j].txt) k = j;
     if (k < 0) { ed.pend = m; ed.sel = -1; ed.aviso = null; edRender(); return ''; }
@@ -8626,6 +8743,7 @@ button:disabled{opacity:.38}
     try { URL.revokeObjectURL(e.u); } catch (x) {}
     if (!e.mudou) return;
     guardarHistorico();
+    if (e.ret && e.ret.q && (e.ret.w != null || e.ret.h != null)) e.foto.ret = { q: e.ret.q.map(function (p) { return p.map(a4); }), w: e.ret.w, h: e.ret.h }; else delete e.foto.ret;
     e.foto.riscos = e.riscos.filter(function (r) { return r.t !== 'texto' || r.txt; }).map(function (r) {
       var o = { t: r.t };
       if (r.a) o.a = r.a.map(a4);
@@ -8660,6 +8778,10 @@ button:disabled{opacity:.38}
     var p = edPos(ev), g = { id: ev.pointerId, p0: p, moveu: false, alca: null, novo: null }, r = ed.sel >= 0 ? ed.riscos[ed.sel] : null;
     if (r && (r.t === 'cota' || r.t === 'seta')) ['a', 'b'].forEach(function (q) { if (!g.alca && dist(riscoPx(r[q], ed.W, ed.H), p) < 28) g.alca = q; });
     else if (r && r.t === 'texto' && edDentro(ed.caixas[ed.sel], p, 14)) g.alca = 'a';
+    if (!r && ed.ferr === 'escala' && ed.ret) {      // pega o canto mais perto do dedo
+      var bdc = 36;
+      ed.ret.q.forEach(function (q, i) { var d = dist(riscoPx(q, ed.W, ed.H), p); if (d < bdc) { bdc = d; g.canto = i; g.q0 = riscoPx(q, ed.W, ed.H); } });
+    }
     ed.gesto = g;
   }
   function edMover(ev) {
@@ -8668,7 +8790,8 @@ button:disabled{opacity:.38}
     var p = edPos(ev);
     if (!g.moveu && dist(p, g.p0) > 8) {
       g.moveu = true;
-      if (g.alca) edGuardar();
+      if (g.alca || g.canto != null) edGuardar();
+      else if (ed.ferr === 'escala') { }
       else if (ed.ferr !== 'texto') {
         edGuardar();
         g.novo = ed.ferr === 'traco' ? { t: 'traco', pts: [edNorm(g.p0)] } : { t: ed.ferr, a: edNorm(g.p0), b: edNorm(g.p0), txt: '' };
@@ -8676,10 +8799,19 @@ button:disabled{opacity:.38}
       }
     }
     if (!g.moveu) return;
-    if (g.alca) ed.riscos[ed.sel][g.alca] = edNorm(p);
+    if (g.canto != null) {      // o canto anda o que o dedo andou (não pula para baixo do dedo); a lupa mostra onde ele está
+      // devagar, o canto anda menos que o dedo (ajuste fino); depressa, anda junto
+      var agora = ev.timeStamp || Date.now();
+      if (!g.pc) { g.pc = { x: g.q0.x, y: g.q0.y }; g.ultc = p; g.tc = agora; }      // começa parado: não pula os 8 px que o dedo andou até virar arrasto
+      var dcx = p.x - g.ultc.x, dcy = p.y - g.ultc.y, vel = Math.hypot(dcx, dcy) / Math.max(1, agora - g.tc) * 1000;      // px por segundo
+      var gan = 0.35 + 0.65 * clamp((vel - 40) / 160, 0, 1);
+      g.pc = { x: clamp(g.pc.x + dcx * gan, 0, ed.W), y: clamp(g.pc.y + dcy * gan, 0, ed.H) }; g.ultc = p; g.tc = agora;
+      var pc = g.pc;
+      ed.ret.q[g.canto] = edNorm(pc); g.lupa = { x: pc.x, y: pc.y };
+    } else if (g.alca) { ed.riscos[ed.sel][g.alca] = edNorm(p); if (ed.riscos[ed.sel].t !== 'texto') g.lupa = p; }
     else if (g.novo) {
       if (g.novo.t === 'traco') { if (dist(p, g.ult) >= 3) { g.novo.pts.push(edNorm(p)); g.ult = p; } }
-      else g.novo.b = edNorm(p);
+      else { g.novo.b = edNorm(p); g.lupa = p; }
     }
     edDesenhar();
   }
@@ -8688,6 +8820,11 @@ button:disabled{opacity:.38}
     if (!g || ev.pointerId !== g.id) return;
     ed.gesto = null;
     var p = edPos(ev);
+    if (!g.moveu && ed.ferr === 'escala' && ed.ret && ed.sel < 0) {      // toque num lado do retângulo: marca o lado para medir
+      var ls = null, bdl = 28;
+      LADOS_ESC.forEach(function (e) { var d = distSegmento(p, riscoPx(ed.ret.q[e[0]], ed.W, ed.H), riscoPx(ed.ret.q[e[1]], ed.W, ed.H)).d; if (d < bdl) { bdl = d; ls = e[2]; } });
+      if (ls) { ed.rsel = ls; edRender(); return; }
+    }
     if (!g.moveu) {
       var k = riscoPerto(p);
       if (k >= 0) ed.sel = k;
@@ -8703,7 +8840,7 @@ button:disabled{opacity:.38}
     edRender();
   }
   function edCancelar() { if (ed && ed.gesto) { var g = ed.gesto; ed.gesto = null; if (g.novo) { ed.riscos.pop(); ed.hist.pop(); } edRender(); } }
-  function edDesfazer() { if (!ed || !ed.hist.length) return; ed.riscos = JSON.parse(ed.hist.pop()); ed.sel = -1; ed.digitando = false; edRender(); }
+  function edDesfazer() { if (!ed || !ed.hist.length) return; var o = JSON.parse(ed.hist.pop()); ed.riscos = o.r; ed.ret = o.q || null; ed.rsel = null; if (!ed.ret && ed.ferr === 'escala') ed.ferr = 'cota'; ed.sel = -1; ed.digitando = false; edRender(); }
 
   function carregarImagem(blob) {
     return new Promise(function (res, rej) {
@@ -8920,7 +9057,8 @@ button:disabled{opacity:.38}
     amb.notas.forEach(function (n, k) { if (n.txt) L.push('Nota N' + (k + 1) + ': ' + n.txt); });
     amb.fotos.forEach(function (o, k) {
       var an = (o.riscos || []).map(function (r) { return r.txt; }).filter(Boolean);
-      if (o.legenda || an.length) L.push('Foto F' + (k + 1) + ': ' + [o.legenda, an.length ? 'anotações: ' + an.join('; ') : ''].filter(Boolean).join(' · '));
+      var esc = homografiaFoto(o.ret) ? 'em escala (referência ' + fmt2(o.ret.w) + ' × ' + fmt2(o.ret.h) + ' m)' : '';
+      if (o.legenda || an.length || esc) L.push('Foto F' + (k + 1) + ': ' + [o.legenda, an.length ? 'anotações: ' + an.join('; ') : '', esc].filter(Boolean).join(' · '));
     });
     if (P.length) L.push('Faltam ' + P.length + ': ' + P.slice(0, 12).map(function (p) { return minusc(rotuloSel(p)) + (p.campo && camposDe(p).length > 1 ? ' (' + (campoAtivo(p) || {}).rot.toLowerCase() + ')' : ''); }).join(', ') + (P.length > 12 ? '…' : ''));
     return L.join('\n');
@@ -10176,6 +10314,7 @@ button:disabled{opacity:.38}
       soltar: function (i) { soltarGeral(lev.ambientes[i]); }, girar: function (i) { girarGeral(lev.ambientes[i]); }, arrumar: arrumarGeral,
       info: function () { return geralInfo; }, desligar: desligarPortaGeral, grupos: gruposGeral, massa: function () { return massaGeral(recalcularGeral()); } },
     v3: { abrir: abrir3D, fechar: fechar3D, estado: function () { return v3; }, render: render3D, modelo: construir3D },
+    homografia: homografiaFoto, distFoto: distFoto,
     conferencia: abrirConferencia, editorFoto: abrirEditorFoto, ed: function () { return ed; }, edFechar: edFechar, fotoPut: fotoPut, fotoRiscada: fotoRiscada, fotoGet: fotoGet,
     selecionar: function (s) { sel = s; render(); },
     modo: function (m) { modo = m; render(); },
