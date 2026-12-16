@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.14</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.15</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
+      <p><b>Cisterna com células:</b> com a cisterna desenhada e a primeira tampa marcada, “+ Adicionar” → “+ Célula (parede do meio)”: arraste o dedo de uma parede à outra por onde passa a parede do meio e toque onde fica a tampa da outra célula. De cada tampa meça o vão, as paredes da célula dela e “Até meio” (até a face da parede do meio). O app tira daí o tamanho de tudo, o volume de cada célula e o total. Espessura e passagem (furo ou tubo) ficam em “Detalhes” da parede do meio.</p>
       <p><b>Esticar a laje:</b> toque na laje para selecioná-la e arraste qualquer lado: ele anda para fora ou para dentro e encosta na face ou no eixo das muretas. Pelos cantos, o canto vai para onde o dedo for. Mureta e pilar debaixo da laje aparecem tracejados na planta.</p>
       <p><b>Mover mureta:</b> selecione a mureta (ou parede interna solta) e arraste: ela anda inteira, para qualquer lado. As pontas alinham com os cantos e as pontas das outras paredes (linha-guia) e, ao soltar perto de uma parede, encostam nela.</p>
       <p><b>Laje para a caixa:</b> em “+ Adicionar” → Hidráulica → “Laje para a caixa (sobre muretas)”, contorne a laje de mureta a mureta e meça do piso até em cima dela (o app sugere a altura da mureta mais 10 cm). Ela fica no ar, com o vão embaixo, no corte e no 3D; arraste a caixa para cima dela. Em “Detalhes” dá para mudar a espessura ou trocar por piso elevado maciço.</p>
@@ -365,7 +366,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.14';
+  var VERSAO = '3.15';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1816,6 +1817,10 @@ button:disabled{opacity:.38}
       var h = o.forma === 'circ' ? t.a / 2 : Math.abs(e.ux * nd.x + e.uy * nd.y) * t.a / 2 + Math.abs(e.nx * nd.x + e.ny * nd.y) * t.b / 2;
       S.push(am[i] && am[i].d != null ? h + am[i].d : (supor ? doDesenho(i) : null));
     }
+    if (!supor && divisorias().length) {      // cisterna com células: as paredes vêm de todas as tampas, em cadeia (v3.15)
+      var rcS = resolverCelulas(N.map(function () { return null; }), { 0: c });
+      S = N.map(function (v, j) { return rcS.K[j] == null ? null : v.x * c.x + v.y * c.y - rcS.K[j]; });
+    }
     var cantoEm = function (v, Sx) {      // encontro da linha da parede v-1 com a da parede v
       var q = (v - 1 + n) % n, A = N[q], B = N[v], det = A.x * B.y - A.y * B.x;
       if (Math.abs(det) < 0.1) return null;
@@ -1869,6 +1874,7 @@ button:disabled{opacity:.38}
         }
         resolverForma(0);
       }
+      posicionarCelulas();      // a outra tampa e a parede do meio vão para onde as medidas dão
     } finally { emTampa = false; }
   }
   // Parede medida direto que não fecha com a tampa (vão + distâncias).
@@ -2966,6 +2972,211 @@ button:disabled{opacity:.38}
     toast(t[ch] ? 'T' + (k + 1) + ' ' + txtSentido(t[ch].dir) + ' nesta ponta (' + t[ch].nome + '). Toque de novo para trocar: desce → sobe → desce e sobe → nada.' : 'Ponta sem descida nem subida.', 4500);
   }
 
+  /* ---------- cisterna com células (desde a v3.15) ----------
+     A parede do meio é uma forma interna aberta, reta, com F.div = true e F.id (espessura em F.paredes[0].esp, padrão 0,15).
+     Cada tampa mede o vão, a distância até as paredes da sua célula (o.am, como antes) e até a parede do meio (o.amd[id do meio]).
+     As medidas se resolvem em cadeia: a primeira tampa dá as paredes que vê e a parede do meio; a outra tampa se posiciona pela
+     parede do meio e pelas paredes já conhecidas e dá as paredes do fundo da célula dela. F.pass = { tipo: 'furo'|'tubo', h, tam }. */
+  var ESP_DIV = 0.15;
+  function espDiv(F) { var e = F.paredes[0] && F.paredes[0].esp; return e != null && e > 0 ? e : ESP_DIV; }
+  function divisorias() {
+    if (!sala || !amb || amb.tipo !== 'cisterna' || sala.formas[0].circ) return [];
+    var L = [];
+    sala.formas.forEach(function (F, f) { if (f > 0 && F.div && F.pts.length >= 2 && dist(F.pts[0], F.pts[F.pts.length - 1]) > 0.02) L.push({ F: F, f: f }); });
+    return L;
+  }
+  function geoDiv(F) {
+    var a = F.pts[0], b = F.pts[F.pts.length - 1], l = dist(a, b) || 1, u = { x: (b.x - a.x) / l, y: (b.y - a.y) / l }, n = { x: -u.y, y: u.x };
+    return { a: a, b: b, u: u, n: n, K: n.x * a.x + n.y * a.y, e: espDiv(F) };
+  }
+  function ladoDiv(p, G) { return (G.n.x * p.x + G.n.y * p.y - G.K) >= 0 ? 1 : -1; }
+  function tampasCis() { return amb.elems.filter(function (e) { return e.tipo === 'tampa'; }); }
+  // Meia extensão da tampa na direção v (do centro até a borda).
+  function hTampa(o, v) {
+    var t = tamTampa(o), e = eixoTampa(o);
+    return o.forma === 'circ' ? t.a / 2 : Math.abs(e.ux * v.x + e.uy * v.y) * t.a / 2 + Math.abs(e.nx * v.x + e.ny * v.y) * t.b / 2;
+  }
+  // Paredes do contorno que a tampa enxerga (têm trecho do lado dela de todas as paredes do meio): vis[i] = true/false.
+  function paredesDaTampa(o, D) {
+    var F0 = sala.formas[0], n = nParedes(F0), G = (D || divisorias()).map(function (x) { return geoDiv(x.F); }), vis = [];
+    for (var i = 0; i < n; i++) {
+      var a = pA(F0, i), b = pB(F0, i), t0 = 0, t1 = 1;
+      G.forEach(function (g) {
+        var s = ladoDiv(o, g), fa = s * (g.n.x * a.x + g.n.y * a.y - g.K), fb = s * (g.n.x * b.x + g.n.y * b.y - g.K);
+        if (fa < 0 && fb < 0) { t1 = -1; return; }
+        if (fa < 0) t0 = Math.max(t0, fa / (fa - fb));
+        else if (fb < 0) t1 = Math.min(t1, fa / (fa - fb));
+      });
+      vis.push(t1 - t0 > 0 && (t1 - t0) * dist(a, b) > 0.05);
+    }
+    return vis;
+  }
+  // Paredes do meio vizinhas da tampa (sem outra parede do meio no caminho): índices em D.
+  function divsDaTampa(o, D) {
+    D = D || divisorias();
+    var G = D.map(function (x) { return geoDiv(x.F); }), R = [];
+    G.forEach(function (g, j) {
+      var r = g.n.x * o.x + g.n.y * o.y - g.K, pe = { x: o.x - g.n.x * r, y: o.y - g.n.y * r }, livre = true;
+      G.forEach(function (h, k) { if (k !== j && ladoDiv(o, h) !== ladoDiv(pe, h)) livre = false; });
+      if (livre) R.push(j);
+    });
+    return R;
+  }
+  function amdTampa(o, F) { return o.amd && o.amd[F.id] != null ? o.amd[F.id] : null; }
+  // Resolve em cadeia. K[i] = posição da linha da parede i (N[i]·x = K[i], N para dentro), null se desconhecida; fix[t] = centro
+  // conhecido da tampa t. Devolve K, os centros C das tampas e Kd (linha do meio de cada parede do meio).
+  function resolverCelulas(K, fix) {
+    var F0 = sala.formas[0], n = nParedes(F0), N = [], i;
+    for (i = 0; i < n; i++) N.push(normalDentro(F0, i));
+    var T = tampasCis(), D = divisorias(), G = D.map(function (x) { return geoDiv(x.F); }), Kd = G.map(function () { return null; });
+    var C = T.map(function (o, t) { return fix[t] || null; }), V = T.map(function (o) { return paredesDaTampa(o, D); }), A = T.map(function (o) { return divsDaTampa(o, D); });
+    var dot = function (a, b) { return a.x * b.x + a.y * b.y; };
+    for (var it = 0; it < 12; it++) {
+      var mudou = false;
+      T.forEach(function (o, t) {
+        if (!C[t]) {
+          var eq = [];
+          (o.am || []).forEach(function (a) { if (a && a.d != null && a.i < n && V[t][a.i] && K[a.i] != null) eq.push({ n: N[a.i], r: K[a.i] + hTampa(o, N[a.i]) + a.d }); });
+          A[t].forEach(function (j) {
+            var d = amdTampa(o, D[j].F);
+            if (d == null || Kd[j] == null) return;
+            var s = ladoDiv(o, G[j]), nn = { x: G[j].n.x * s, y: G[j].n.y * s };
+            eq.push({ n: nn, r: s * Kd[j] + hTampa(o, nn) + d + G[j].e / 2 });
+          });
+          var s11 = 0, s12 = 0, s22 = 0, b1 = 0, b2 = 0;
+          eq.forEach(function (q) { s11 += q.n.x * q.n.x; s12 += q.n.x * q.n.y; s22 += q.n.y * q.n.y; b1 += q.n.x * q.r; b2 += q.n.y * q.r; });
+          var det = s11 * s22 - s12 * s12;
+          if (eq.length >= 2 && det > 0.05) { C[t] = { x: (s22 * b1 - s12 * b2) / det, y: (s11 * b2 - s12 * b1) / det }; mudou = true; }
+        }
+        if (!C[t]) return;
+        (o.am || []).forEach(function (a) { if (a && a.d != null && a.i < n && V[t][a.i] && K[a.i] == null) { K[a.i] = dot(N[a.i], C[t]) - (hTampa(o, N[a.i]) + a.d); mudou = true; } });
+        A[t].forEach(function (j) {
+          var d = amdTampa(o, D[j].F);
+          if (d == null || Kd[j] != null) return;
+          var s = ladoDiv(o, G[j]), nn = { x: G[j].n.x * s, y: G[j].n.y * s };
+          Kd[j] = dot(G[j].n, C[t]) - s * (hTampa(o, nn) + d + G[j].e / 2);
+          mudou = true;
+        });
+      });
+      if (!mudou) break;
+    }
+    return { K: K, C: C, Kd: Kd, N: N, T: T, D: D, G: G };
+  }
+  // Depois de o contorno estar resolvido: põe as outras tampas e as paredes do meio no lugar que as medidas dão.
+  function posicionarCelulas() {
+    var D = divisorias(), T = tampasCis();
+    if (!D.length || !T.length) return;
+    var F0 = sala.formas[0], n = nParedes(F0), K = [];
+    for (var i = 0; i < n; i++) { var nd = normalDentro(F0, i), a = pA(F0, i); K.push(nd.x * a.x + nd.y * a.y); }
+    var rc = resolverCelulas(K, { 0: { x: T[0].x, y: T[0].y } });
+    rc.T.forEach(function (o, t) { if (t > 0 && rc.C[t]) { o.x = rc.C[t].x; o.y = rc.C[t].y; } });
+    D.forEach(function (x, j) {
+      var G = rc.G[j], Kd = rc.Kd[j] != null ? rc.Kd[j] : G.K, F = x.F;
+      var P0 = { x: G.n.x * Kd, y: G.n.y * Kd }, tr = trechosDentro(P0, G.u, F0.pts), m = meio(G.a, G.b), tm = (m.x - P0.x) * G.u.x + (m.y - P0.y) * G.u.y, it = null, lm = -1;
+      tr.forEach(function (q) { if (tm >= q[0] - 1e-6 && tm <= q[1] + 1e-6) it = q; if (q[1] - q[0] > lm) { lm = q[1] - q[0]; if (!it) it = q; } });
+      if (!it) return;
+      F.pts = [{ x: P0.x + G.u.x * it[0], y: P0.y + G.u.y * it[0] }, { x: P0.x + G.u.x * it[1], y: P0.y + G.u.y * it[1] }];
+      var w = F.paredes[0];
+      if (w.med == null || w.pt) { w.med = Math.round(dist(F.pts[0], F.pts[1]) * 1000) / 1000; w.pt = true; }
+    });
+  }
+  function cortarMeioPlano(P, nv, c) {      // parte do polígono P com nv·x >= c
+    var R = [];
+    for (var i = 0; i < P.length; i++) {
+      var a = P[i], b = P[(i + 1) % P.length], fa = nv.x * a.x + nv.y * a.y - c, fb = nv.x * b.x + nv.y * b.y - c;
+      if (fa >= 0) R.push(a);
+      if ((fa >= 0) !== (fb >= 0)) R.push(lerp(a, b, fa / (fa - fb)));
+    }
+    return R;
+  }
+  // Células: polígono, área, tampa (pela ordem das tampas) e nome C1, C2…
+  function celulasCisterna() {
+    var D = divisorias();
+    if (!D.length || !sala.temEscala) return [];
+    var F0 = sala.formas[0], G = D.map(function (x) { return geoDiv(x.F); }), T = tampasCis(), L = [];
+    for (var mk = 0; mk < (1 << G.length); mk++) {
+      var P = F0.pts.map(function (q) { return { x: q.x, y: q.y }; });
+      G.forEach(function (g, j) { var s = (mk >> j) & 1 ? 1 : -1; if (P.length >= 3) P = cortarMeioPlano(P, { x: g.n.x * s, y: g.n.y * s }, s * g.K + g.e / 2); });
+      if (P.length < 3) continue;
+      var ar = Math.abs(areaAssinada(P));
+      if (ar < 0.02) continue;
+      var tp = -1;
+      T.forEach(function (o, t) { if (tp < 0 && dentro({ x: o.x, y: o.y }, P)) tp = t; });
+      L.push({ pts: P, area: ar, tampa: tp });
+    }
+    L.sort(function (a, b) { return (a.tampa < 0 ? 99 : a.tampa) - (b.tampa < 0 ? 99 : b.tampa); });
+    L.forEach(function (c, k) { c.nome = 'C' + (k + 1); });
+    return L;
+  }
+  function desenharCelulas(g) {
+    var cel = celulasCisterna();
+    if (!cel.length) return;
+    var r = calculos(), tot = 0;
+    cel.forEach(function (c) { tot += c.area; });
+    cel.forEach(function (c) {
+      // no canto da célula mais longe da tampa (as distâncias da tampa ficam nas linhas dela)
+      var bx = caixaDe(c.pts), tp = c.tampa >= 0 ? tampasCis()[c.tampa] : null, cc = centroideArea(c.pts), p = null, dm = -1;
+      [[0.06, 0.1, 'start'], [0.94, 0.1, 'end'], [0.06, 0.92, 'start'], [0.94, 0.92, 'end']].forEach(function (k) {
+        var q = { x: bx.minx + bx.w * k[0], y: bx.miny + bx.h * k[1] }, d = tp ? Math.min(Math.abs(q.x - tp.x), Math.abs(q.y - tp.y)) : -dist(q, cc);
+        if (d > dm) { dm = d; p = { q: q, anc: k[2] }; }
+      });
+      var v = r.vol != null && tot > 0 ? r.vol * c.area / tot : null;
+      var qT = T(p.q), embaixo = p.q.y > bx.miny + bx.h / 2, l2 = v != null ? fmtLitros(v * 1000) : (c.tampa < 0 ? 'sem tampa' : null), op = { tam: 10, cor: c.tampa < 0 ? COR.l : COR.c, peso: 700, anc: p.anc };      // duas linhas: cabe entre a parede e as linhas da tampa
+      texto(g, { x: qT.x, y: qT.y - (embaixo && l2 ? 12 * U : 0) }, 'Célula ' + c.nome.slice(1), op, 'TEXTO');
+      if (l2) texto(g, { x: qT.x, y: qT.y + (embaixo ? 0 : 12 * U) }, l2, op, 'TEXTO');
+    });
+    divisorias().forEach(function (x) {
+      var ps = x.F.pass;
+      if (!ps || !ps.tipo) return;
+      var a0 = T(x.F.pts[0]), b0 = T(x.F.pts[x.F.pts.length - 1]), m = lerp(a0, b0, 0.8), lx = b0.x - a0.x, ly = b0.y - a0.y, ll = Math.hypot(lx, ly) || 1;      // longe do meio, onde fica a medida da parede
+      circ(g, m, 4.5, { fill: '#fff', stroke: COR.agua, w: 1.6 }, 'ELEMENTO');
+      texto(g, { x: m.x - ly / ll * 12 * U, y: m.y + lx / ll * 12 * U }, (ps.tipo === 'tubo' ? 'tubo' : 'passagem') + (ps.h != null ? ' h ' + fmt2(ps.h) : ''), { tam: 8.5, cor: COR.agua, peso: 700, rot: angTexto(lx, ly) }, 'TEXTO');
+    });
+  }
+  function linhasCelulas(r) {
+    var cel = celulasCisterna(), L = [];
+    if (!cel.length) return L;
+    var tot = 0;
+    cel.forEach(function (c) { tot += c.area; });
+    L.push('Células (' + cel.length + '): ' + cel.map(function (c) {
+      var k = tot > 0 ? c.area / tot : 0;
+      return 'célula ' + c.nome.slice(1) + ' ' + fmt2(c.area) + ' m²' + (r.vol != null ? ', ' + fmtLitros(r.vol * k * 1000) : '') + (r.volUtil != null ? ' (útil ' + fmtLitros(r.volUtil * k * 1000) + ')' : '') + (c.tampa < 0 ? ', sem tampa marcada' : '');
+    }).join('; ') + '.');
+    divisorias().forEach(function (x, j) {
+      var ps = x.F.pass || {};
+      L.push('Parede do meio' + (divisorias().length > 1 ? ' ' + (j + 1) : '') + ': espessura ' + fmt2(espDiv(x.F)) + ' m' + (ps.tipo ? '; ' + (ps.tipo === 'tubo' ? 'tubo de interligação' : 'passagem (furo)') + (ps.tam ? ' ' + ps.tam : '') + (ps.h != null ? ' a ' + fmt2(ps.h) + ' m do fundo' : '') : '; sem passagem marcada') + '.');
+    });
+    return L;
+  }
+  // Ferramenta: traço de parede a parede vira a parede do meio (reta, alinhada às paredes do contorno quando está perto disso).
+  function criarDivisoria(t) {
+    var F0 = sala.formas[0], A = Tinv(t[0]), B = Tinv(t[t.length - 1]), L = dist(A, B);
+    if (L < 0.25 || F0.circ || !F0.fechado) { render(); toast('Arraste o dedo de uma parede à outra, por onde passa a parede do meio.', 4000); return null; }
+    var u = { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, melhor = null, bd = 12 * Math.PI / 180;
+    for (var i = 0; i < nParedes(F0); i++) {
+      var a = pA(F0, i), b = pB(F0, i), lw = dist(a, b) || 1, w = { x: (b.x - a.x) / lw, y: (b.y - a.y) / lw };
+      [w, { x: -w.y, y: w.x }].forEach(function (v) {
+        var cs = u.x * v.x + u.y * v.y, ang = Math.acos(Math.min(1, Math.abs(cs)));
+        if (ang < bd) { bd = ang; melhor = cs >= 0 ? v : { x: -v.x, y: -v.y }; }
+      });
+    }
+    if (melhor) u = melhor;
+    var M = meio(A, B), tr = trechosDentro(M, u, F0.pts), it = null;
+    tr.forEach(function (x) { if (x[0] <= 1e-6 && x[1] >= -1e-6) it = x; });
+    if (!it && tr.length) it = tr[0];
+    if (!it) { render(); toast('A parede do meio tem que atravessar a cisterna.', 3500); return null; }
+    guardarHistorico();
+    var w0 = novaParede(); w0.esp = ESP_DIV;
+    var Fd = { id: uid('dv'), pts: [{ x: M.x + u.x * it[0], y: M.y + u.y * it[0] }, { x: M.x + u.x * it[1], y: M.y + u.y * it[1] }], paredes: [w0], fechado: false, cantos: [], diags: [], div: true };
+    Fd.cantos = cantosIniciais(Fd, false);
+    w0.med = Math.round(dist(Fd.pts[0], Fd.pts[1]) * 1000) / 1000; w0.pt = true;
+    sala.formas.push(Fd);
+    modo = { t: 'piso', tipo: 'tampa', dupla: false }; sel = null;
+    salvar(); render();
+    toast('Parede do meio criada (espessura 0,15; troque em “Detalhes”). Agora toque onde fica a tampa da outra célula.', 6500);
+    return Fd;
+  }
+
   /* ---------- vigas ---------- */
   // A viga é uma linha no plano (p1–p2) que encosta nas paredes; v.ref = parede paralela usada para a distância medida.
   function posicionarViga(v) {
@@ -3074,9 +3285,25 @@ button:disabled{opacity:.38}
     }
     var am = cis ? amarrasTampa(o) : o.am, par = cis ? parTampa(o) : [], princ = cis && o === tampaPrincipal();
     var direta = function (i) { var w = F0.paredes[(i + n) % n]; return !!w && w.med != null && !w.pt; };
+    var DV = cis ? divisorias() : [], vis = DV.length ? paredesDaTampa(o, DV) : null, adj = DV.length ? divsDaTampa(o, DV) : [];
+    if (DV.length && !princ) {      // outra célula: obrigatórias as paredes só dela e uma parede que corre ao longo da parede do meio
+      var outras = tampasCis().filter(function (x) { return x !== o; }).map(function (x) { return paredesDaTampa(x, DV); });
+      par = [];
+      am.forEach(function (a) { if (vis[a.i] && !outras.some(function (v) { return v[a.i]; })) par.push(a.i); });
+      if (adj.length) {
+        var gA = geoDiv(DV[adj[0]].F), bdA = Infinity, iA = -1;
+        am.forEach(function (a) { if (!vis[a.i]) return; var nd = normalDentro(F0, a.i); if (Math.abs(nd.x * gA.n.y - nd.y * gA.n.x) < 0.5) return; var dd = distSegmento(o, pA(F0, a.i), pB(F0, a.i)).d; if (dd < bdA) { bdA = dd; iA = a.i; } });
+        if (iA >= 0) par.push(iA);
+      }
+    }
     am.forEach(function (a, j) {
+      if (vis && !vis[a.i]) return;
       var ob = !cis || par.indexOf(a.i) >= 0 || (princ && !(direta(a.i - 1) && direta(a.i) && direta(a.i + 1)));
       L.push(campo('am' + j, 'Até par. ' + (a.i + 1), a.d, function (m) { a.d = m; }, { min: 0, obrig: ob, longo: 'Da tampa até a parede ' + (a.i + 1) }));
+    });
+    adj.forEach(function (j) {
+      var Fd = DV[j].F;
+      L.push(campo('ad' + j, 'Até meio' + (DV.length > 1 ? ' ' + (j + 1) : ''), amdTampa(o, Fd), function (m) { if (!o.amd) o.amd = {}; if (m == null) delete o.amd[Fd.id]; else o.amd[Fd.id] = m; }, { min: 0, obrig: true, longo: 'Da tampa até a parede do meio' + (DV.length > 1 ? ' ' + (j + 1) : '') + ' (até a face dela)' }));
     });
     return L;
   }
@@ -3503,7 +3730,7 @@ button:disabled{opacity:.38}
     if (!sala || !sala.temEscala) return r;
     var F0 = sala.formas[0];
     r.area = areaForma(F0); r.perim = perimetro(F0);
-    var aPil = 0; sala.formas.forEach(function (G, g) { if (g > 0 && G.fechado) aPil += areaForma(G); });
+    var aPil = 0; sala.formas.forEach(function (G, g) { if (g > 0 && G.fechado) aPil += areaForma(G); if (g > 0 && G.div && G.pts.length >= 2) aPil += dist(G.pts[0], G.pts[G.pts.length - 1]) * espDiv(G); });
     r.areaUtil = r.area - aPil;
     var regs = amb.regs.filter(function (x) { return x.cota != null && x.pts.length >= 3; }).map(function (x) { return { A: Math.abs(areaAssinada(x.pts)), c: cotaReg(x, centroideArea(x.pts)) }; });
     var Ar = 0, Ic = 0; regs.forEach(function (x) { Ar += x.A; Ic += x.A * x.c; });
@@ -4153,9 +4380,22 @@ button:disabled{opacity:.38}
   }
   // Linhas de cota das amarrações (da parede até o item).
   function desenharAmarracao(g, o, pts, selec) {
-    var F0 = sala.formas[0];
+    var F0 = sala.formas[0], DVa = o.tipo === 'tampa' ? divisorias() : [], visA = DVa.length ? paredesDaTampa(o, DVa) : null;
+    if (DVa.length) divsDaTampa(o, DVa).forEach(function (j) {      // cisterna com células: da tampa até a face da parede do meio
+      var Ga = geoDiv(DVa[j].F), sA = ladoDiv(o, Ga), nn = { x: Ga.n.x * sA, y: Ga.n.y * sA }, best = null, sm = Infinity;
+      pts.forEach(function (q) { var v = sA * (Ga.n.x * q.x + Ga.n.y * q.y - Ga.K); if (v < sm - 1e-9) { sm = v; best = q; } });
+      if (!best) return;
+      var junto = pts.filter(function (q) { return sA * (Ga.n.x * q.x + Ga.n.y * q.y - Ga.K) < sm + 1e-6; });
+      if (junto.length > 1) best = centroDe(junto);
+      var dF = sm - Ga.e / 2, pe = { x: best.x - nn.x * dF, y: best.y - nn.y * dF }, d = amdTampa(o, DVa[j].F), ativo = selec && sel.campo === 'ad' + j;
+      if (IMP && d == null) return;
+      var cor = ativo ? COR.v : (d != null ? COR.p : COR.c);
+      linha(g, T(pe), T(best), cor, ativo ? 1.6 : 1, 'COTA', '4 3');
+      texto(g, T(meio(pe, best)), d != null ? fmt2(d) : '?', { tam: 9.5, cor: cor, peso: 700, rot: angTexto(nn.x, nn.y) + 90 });
+    });
     (o.am || []).forEach(function (a, j) {
       if (!a || a.i >= nParedes(F0)) return;
+      if (visA && !visA[a.i]) return;      // parede de outra célula: esta tampa não enxerga
       if (IMP && a.d == null) return;
       var n = normalDentro(F0, a.i), best = null, sm = Infinity;
       pts.forEach(function (p) { var s = distLinha(F0, a.i, p); if (s < sm) { sm = s; best = p; } });
@@ -4445,6 +4685,7 @@ button:disabled{opacity:.38}
     }
     desenharCaixas(g);
     sala.formas.forEach(function (F, f) { desenharForma(g, F, f, selF); });
+    desenharCelulas(g);
     amb.elems.forEach(function (o, k) { desenharElemPiso(g, o, k); });
     desenharSetaForro(g);
     sala.formas.forEach(function (F, f) { if (f > 0 && F.fechado && F.am && (ehSel('parede', f) || IMP)) desenharAmarracao(g, F, F.pts, ehSel('parede', f)); });
@@ -6141,6 +6382,7 @@ button:disabled{opacity:.38}
     regiao: 'Contorne a parte do piso mais alta ou mais baixa (degrau, rebaixo, nível da piscina).',
     corte: 'Arraste o dedo atravessando a planta por onde o corte passa.',
     viga: 'Arraste o dedo por onde a viga passa, de parede a parede.',
+    divisoria: 'Arraste o dedo de uma parede à outra, por onde passa a parede do meio.',
     tubo: 'Desenhe o caminho do tubo. Toque num tubo para medir, pôr registro ou mudar a altura.',
     foto: 'Toque no ponto da planta de onde a foto foi tirada.',
     nota: 'Toque no ponto da planta onde vai a nota.'
@@ -6151,7 +6393,7 @@ button:disabled{opacity:.38}
     if (typeof modo === 'object') return 'Toque na planta onde fica: ' + (modo.tipo === 'tampa' ? 'tampa ' + (modo.dupla ? 'dupla' : 'simples') : ELEM[modo.tipo].nome.toLowerCase()) + '.';
     return TXT_MODO[modo] || '';
   }
-  var MODOS_TRACO = { forma: 1, meia: 1, regiao: 1, corte: 1, viga: 1, tubo: 1 };
+  var MODOS_TRACO = { forma: 1, meia: 1, regiao: 1, corte: 1, viga: 1, tubo: 1, divisoria: 1 };
 
   function render() {
     religarPecas();
@@ -7023,8 +7265,20 @@ button:disabled{opacity:.38}
     if (s.t === 'parede') return folha(rotuloSel(s), function (c) {
       var w = F.paredes[s.i], g = grupo(c, 'Medidas');
       campos(g, s);
+      if (F.div) {
+        var gd = grupo(c, 'Parede do meio (cisterna com células)');
+        entrada(gd, 'Espessura (m)', fmt2(espDiv(F)), mexeu(function (v) { var m = lerNumero(v || '', 0.02, 1); if (m === null) { toast('Espessura inválida.'); return; } F.paredes[0].esp = m; pelaTampaDepois(); }), { dec: true });
+        var ps = F.pass || (F.pass = { tipo: '' });
+        rotulo(gd, 'Passagem entre as células');
+        seg(gd, [['', 'Nenhuma'], ['furo', 'Furo / janela'], ['tubo', 'Tubo']], ps.tipo || '', mexeu(function (v) { ps.tipo = v; }));
+        if (ps.tipo) {
+          entrada(gd, 'Altura do fundo até a passagem (m)', ps.h == null ? '' : fmt2(ps.h), mexeu(function (v) { var m = v.trim() ? lerNumero(v, 0, 20) : null; if (v.trim() && m === null) { toast('Altura inválida.'); return; } ps.h = m; }), { dec: true });
+          entrada(gd, ps.tipo === 'tubo' ? 'Bitola do tubo' : 'Tamanho (larg. × alt.)', ps.tam || '', mexeu(function (v) { ps.tam = v.trim(); }));
+        }
+        add2(gd, 'p', 'O lugar desta parede sai das tampas: de cada tampa, meça a distância até ela (“Até meio”).');
+      }
       if (F.circ) add2(g, 'p', 'Forma redonda: meça o diâmetro de borda a borda.');
-      if (!F.circ) {
+      if (!F.circ && !F.div) {
         var gc = grupo(c, 'Forma da parede');
         seg(gc, [['reta', 'Reta'], ['fora', 'Curva para fora'], ['dentro', 'Curva para dentro']], !w.fl ? 'reta' : (w.fl > 0 ? 'fora' : 'dentro'), mexeu(function (v) {
           if (v === 'reta') { w.fl = 0; w.flm = false; }
@@ -7247,6 +7501,11 @@ button:disabled{opacity:.38}
         ['cx_agua', 'bomba_twin', 'bomba_scala2', 'bomba'].forEach(function (k) { botao(grh, ELEM[k].nome, function () { adicionarPecaHidro(k); }); });
         botao(grh, 'Laje para a caixa (sobre muretas)', function () { modo = 'regiao'; lajePendente = true; sel = null; fecharFolha(); render(); toast('Contorne com o dedo a laje (de mureta a mureta) e depois meça do piso até em cima dela. Embaixo fica o vão. A caixa, os flanges e os tubos em cima dela sobem junto.', 6500); });
         add2(gh, 'p', 'A caixa e as bombas entram no meio do ambiente: arraste para o lugar. Caixa em laje mais alta: desenhe a laje elevada e arraste a caixa para cima dela.');
+      }
+      if (sala && amb.tipo === 'cisterna' && !sala.formas[0].circ && sala.formas[0].fechado) {
+        var gcs = grupo(c, 'Cisterna');
+        botao(gcs, '+ Célula (parede do meio)', function () { modo = 'divisoria'; sel = null; fecharFolha(); render(); toast('Arraste o dedo de uma parede à outra, por onde passa a parede do meio.', 4500); }, 'forte');
+        add2(gcs, 'p', 'Cisterna dupla (ou com mais células): cada célula tem a sua tampa. De cada tampa, meça o vão, as paredes da célula dela e a distância até a parede do meio.');
       }
       var g = grupo(c, 'Desenhar na planta'), gr = add2(g, 'div', null, 'grade2');
       var m = function (txt, md) { botao(gr, txt, function () { modo = md; sel = null; fecharFolha(); render(); }); };
@@ -7878,6 +8137,7 @@ button:disabled{opacity:.38}
       toast(TIPOS[amb.tipo].fundo ? 'Região criada. Meça a profundidade dela (ou mude para rampa em “Detalhes”).' : 'Região criada. Meça a altura do degrau (negativa para rebaixo).', 4200);
       return;
     }
+    if (md === 'divisoria') { criarDivisoria(t); return; }
     if (md === 'forma' || md === 'meia') {
       var forma = processar(t, { inv: Tinv });
       if (!forma) { render(); toast('Não entendi o traço. Faça maior: fechado para pilar ou mureta, aberto para parede interna.', 4500); return; }
@@ -8344,6 +8604,7 @@ button:disabled{opacity:.38}
         else L.push('Volume interno: falta a altura total.');
         if (r.volUtil != null) L.push('Volume útil: ' + fmtLitros(r.volUtil * 1000) + ' (' + fmtM3(r.volUtil) + (r.utilMed ? '' : '; da saída até o extravasor') + ')');
         else L.push('Volume útil: falta a profundidade útil.');
+        linhasCelulas(r).forEach(function (x) { L.push(x); });
         if (r.volAtual != null) L.push('Água no momento: ' + fmtLitros(r.volAtual * 1000) + (amb.agua != null ? ' (água a ' + fmt2(amb.agua) + ' m da boca)' : ''));
         var pTp = sala.formas[0].paredes.map(function (w, i) { return w.pt ? i + 1 : 0; }).filter(Boolean);
         if (pTp.length) L.push((pTp.length > 1 ? 'Paredes ' : 'Parede ') + pTp.join(', ') + ': comprimento calculado pela tampa (vão + distâncias até as paredes).');
@@ -9678,6 +9939,7 @@ button:disabled{opacity:.38}
     inserirNo: function () { adicionarNo(); }, apagarNo: apagarNo, diagonal: iniciarDiagonal, todos90: travarTodos, ajustarBase: ajustarBase, estadoAjuste: estadoAjuste, cantosDoFim: cantosDoFim,
     abertura: adicionarAbertura, item: adicionarElemParede, excluir: excluirItem, desfazer: desfazer,
     pendencias: pendencias, calculos: calculos, texto: textoMedidas, resumo: textoResumo,
+    cel: { divs: divisorias, celulas: celulasCisterna, criar: criarDivisoria, posicionar: posicionarCelulas, vis: paredesDaTampa, adj: divsDaTampa, linhas: linhasCelulas },
     laje: { muretas: muretasDaRegiao, chao: zChao, sob: trechosSobLaje, sobre: lajeSobre },
     rede: redeDaPeca, religar: religarPecas,
     corteTubo: { criar: tuboNoCorte, proj: function () { return projTubosCorte; } },
