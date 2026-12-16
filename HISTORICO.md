@@ -266,6 +266,18 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.13 (16/12/2026): mureta no chão debaixo da laje; mureta arrasta em qualquer direção
+
+Feita no chat do Claude (nuvem), em cima da v3.12 (commit e3dd767). O usuário mandou o 3D de uma cobertura com uma mureta subindo para o nível da laje (a outra estava no chão) e disse que a parede selecionada só se mexia na horizontal da tela, o que impedia alinhar. Mudaram o `index.html` e o `sw.js`.
+
+- **Causa da mureta subindo:** a base das paredes no 3D e no corte vinha de `zPiso` no ponto da parede; a mureta da esquerda ficava em cima da borda da laje apoiada e pegava a cota da laje. Paredes (contorno e internas), muretas, o limite inferior do corte, a vista das paredes e as portas passam a usar `zChao` (ignora só as lajes apoiadas). Sem laje apoiada, `zChao` = `zPiso`: nada muda nos levantamentos antigos.
+- **Arrasto:** em forma interna aberta (`f > 0`, não fechada: mureta, parede interna solta), pegar na parede selecionada devolve `{ tipo: 'forma', livre: true }` e a forma inteira anda em qualquer direção, sem mudar de tamanho. As pontas alinham (linha-guia, 9 px) com os cantos e pontas das outras formas e com os cantos das regiões; a correção é feita na tela e levada ao modelo com `Tinv` (vale com a vista girada). Ao soltar, `grudarPontas` encosta a ponta numa parede próxima (já existia). Antes, a parede andava só na perpendicular a ela (`tipo: 'parede'`), o que continua valendo no contorno e nas formas fechadas.
+- Forma com posição medida (amarração) não arrasta (aviso já existente).
+
+Limites: a laje não acompanha quando a mureta é arrastada (os cantos dela ficam onde estavam; arrastar os nós da laje); para deslocar uma mureta só na perpendicular, basta arrastar nessa direção.
+
+Testes: `t43.py`, 6 conferências (mureta arrastada 0,30 para o lado e para cima da tela, soltando 5 px fora do alinhamento: alinha a ponta com a da outra mureta sem mudar o comprimento; desfazer; 3D e corte com as duas muretas no chão). `t42`–`t38`, `t35` (27), `t34` (51), `t34b` (20), `t33` (21), `t26` (100), `t25` (21) passam; `t18_25` e `t13_17_26` dão o mesmo resultado na v3.12 e na v3.13 (falhas antigas conhecidas do próprio roteiro); levantamento antigo igual na v3.12 e na v3.13. Não testado no iPhone.
+
 ### v3.12 (16/12/2026): laje apoiada sobre muretas, para as caixas d’água
 
 Feita no chat do Claude (nuvem), em cima da v3.11 (commit bf638d0). O usuário faz duas muretas e precisa de uma laje sobre elas para pôr as caixas em cima; não havia essa opção (a “laje elevada” da v3.6 era um piso maciço). Mudaram o `index.html` e o `sw.js`.

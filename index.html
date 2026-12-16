@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.12</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.13</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
+      <p><b>Mover mureta:</b> selecione a mureta (ou parede interna solta) e arraste: ela anda inteira, para qualquer lado. As pontas alinham com os cantos e as pontas das outras paredes (linha-guia) e, ao soltar perto de uma parede, encostam nela.</p>
       <p><b>Laje para a caixa:</b> em “+ Adicionar” → Hidráulica → “Laje para a caixa (sobre muretas)”, contorne a laje de mureta a mureta e meça do piso até em cima dela (o app sugere a altura da mureta mais 10 cm). Ela fica no ar, com o vão embaixo, no corte e no 3D; arraste a caixa para cima dela. Em “Detalhes” dá para mudar a espessura ou trocar por piso elevado maciço.</p>
       <p><b>Peça e tubo juntos:</b> o tubo que começa num flange da caixa ou num bocal de bomba fica ligado na peça. Arrastando a caixa, o barrilete e as saídas ligados nela vão junto; se a rede também estiver presa em outra peça (outra caixa, uma bomba), os tubos esticam em vez de andar. Girar o flange ou mudar a medida da caixa também leva a ponta do tubo.</p>
       <p><b>Tubo no corte:</b> os tubos aparecem nos cortes, na altura. Na aba do corte, “+ Tubo” deixa desenhar de lado: trecho deitado fica na altura do traço, trecho em pé sobe ou desce, e o que chega ao piso vira descida. Começando em cima de um tubo ou flange que aparece no corte, o tubo novo sai ligado nele.</p>
@@ -363,7 +364,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.12';
+  var VERSAO = '3.13';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -5183,7 +5184,7 @@ button:disabled{opacity:.38}
         for (var q = 0; q + 1 < arc.length; q++) {
           var a = arc[q], b = arc[q + 1], l = dist(a, b) || 1, nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l, m = meio(a, b);
           if (nx * nd.x + ny * nd.y < 0) { nx = -nx; ny = -ny; }
-          var mi = { x: m.x + nx * 0.03, y: m.y + ny * 0.03 }, z0 = zPiso(mi), z1 = topoParede(par, z0, zTeto(mi)), w = obj(2, m, (z0 + z1) / 2);
+          var mi = { x: m.x + nx * 0.03, y: m.y + ny * 0.03 }, z0 = zChao(mi), z1 = topoParede(par, z0, zTeto(mi)), w = obj(2, m, (z0 + z1) / 2);
           var ao = { x: a.x - nx * esp, y: a.y - ny * esp }, bo = { x: b.x - nx * esp, y: b.y - ny * esp };
           w.parede = 1; w.nd = { x: nx, y: ny }; w.baixa = [];
           face(w.f, [P3(a, z0), P3(b, z0), P3(b, z1), P3(a, z1)], COR3.parede);
@@ -5194,7 +5195,7 @@ button:disabled{opacity:.38}
         return;
       }
       var Lw = dist(A, B) || 1, pt = function (s) { return { x: A.x + nd.ux * s, y: A.y + nd.uy * s }; };
-      var zp = function (s) { return zPiso(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03)); }, zt = function (s) { return topoParede(par, zp(s), zTeto(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03))); };
+      var zp = function (s) { return zChao(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03)); }, zt = function (s) { return topoParede(par, zp(s), zTeto(dn(pt(clamp(s, 0.02, Lw - 0.02)), 0.03))); };
       var W = obj(2, meio(A, B), (zp(Lw / 2) + zt(Lw / 2)) / 2);
       W.parede = 1; W.nd = { x: nd.x, y: nd.y }; W.baixa = [];
       var vaos = [];
@@ -5273,12 +5274,12 @@ button:disabled{opacity:.38}
     // formas desenhadas por cima: fechada = pilar ou mureta até o teto; aberta = parede interna
     sala.formas.forEach(function (F, f) {
       if (!f) return;
-      if (F.fechado) { var base = contornoModelo(F, 10), cb = centroDe(base); prisma(obj(3, cb), base, zPiso(cb), topoParede(F.paredes[0], zPiso(cb), zTeto(cb)), COR3.parede); return; }
+      if (F.fechado) { var base = contornoModelo(F, 10), cb = centroDe(base); prisma(obj(3, cb), base, zChao(cb), topoParede(F.paredes[0], zChao(cb), zTeto(cb)), COR3.parede); return; }
       for (var j = 0; j < nParedes(F); j++) {
         var a = pA(F, j), b = pB(F, j), l = dist(a, b);
         if (l < 0.02) continue;
         var t = (F.paredes[j].esp || 0.1) / 2, nx = -(b.y - a.y) / l * t, ny = (b.x - a.x) / l * t, m = meio(a, b);
-        prisma(obj(3, m), [{ x: a.x + nx, y: a.y + ny }, { x: b.x + nx, y: b.y + ny }, { x: b.x - nx, y: b.y - ny }, { x: a.x - nx, y: a.y - ny }], zPiso(m), topoParede(F.paredes[j], zPiso(m), zTeto(m)), COR3.parede);
+        prisma(obj(3, m), [{ x: a.x + nx, y: a.y + ny }, { x: b.x + nx, y: b.y + ny }, { x: b.x - nx, y: b.y - ny }, { x: a.x - nx, y: a.y - ny }], zChao(m), topoParede(F.paredes[j], zChao(m), zTeto(m)), COR3.parede);
       }
     });
 
@@ -5570,7 +5571,7 @@ button:disabled{opacity:.38}
     D.F0.paredes.forEach(function (w) { emax = Math.max(emax, w.esp || 0); });
     D.ints.forEach(function (it) {
       [it.a.t, it.b.t].forEach(function (t) { var h = D.hs * t; hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); });
-      for (var q = 0; q <= 8; q++) { var p = D.P(it.a.t + (it.b.t - it.a.t) * q / 8); zmin = Math.min(zmin, zPiso(p)); zmax = Math.max(zmax, zTeto(p)); }
+      for (var q = 0; q <= 8; q++) { var p = D.P(it.a.t + (it.b.t - it.a.t) * q / 8); zmin = Math.min(zmin, zChao(p)); zmax = Math.max(zmax, zTeto(p)); }
     });
     amb.regs.forEach(function (r) { if (r.cota != null) { zmin = Math.min(zmin, r.cota, r.cota2 != null ? r.cota2 : r.cota); zmax = Math.max(zmax, r.cota); } });
     if (amb.tipo === 'cisterna') zmax = Math.max(zmax, 0.12, zPisoExt() + 0.05);
@@ -5670,14 +5671,14 @@ button:disabled{opacity:.38}
       [it.a, it.b].forEach(function (x) {
         var w = F0.paredes[x.i], e = w.esp || 0.15, eh = Math.min(e / Math.max(x.cos, 0.25), e * 4);
         var hx = hT(x.t), dir = (hx === hL) ? -1 : 1, h0 = hx, h1 = hx + dir * eh;
-        var zb = (amb.tipo === 'piscina' || amb.tipo === 'cisterna') ? zPiso(D.P(x.t)) - esPiso : zPiso(D.P(x.t)) - esPiso;
+        var zb = (amb.tipo === 'piscina' || amb.tipo === 'cisterna') ? zPiso(D.P(x.t)) - esPiso : zChao(D.P(x.t)) - esPiso;
         var zt2 = amb.tipo === 'piscina' ? 0 : (amb.tipo === 'cisterna' ? zLajeTopo() : zTeto(D.P(x.t)) + 0.12);
-        var meiaC = ehMeia(w); if (meiaC) zt2 = Math.min(zPiso(D.P(x.t)) + altMeia(w), zTeto(D.P(x.t)));
+        var meiaC = ehMeia(w); if (meiaC) zt2 = Math.min(zChao(D.P(x.t)) + altMeia(w), zTeto(D.P(x.t)));
         var vaos = [];
         w.ab.forEach(function (ab, kk) {
           var gp = posParede(F0, x.i, ab);
           if (x.s < gp.s - 0.005 || x.s > gp.s + gp.w + 0.005) return;
-          var z0 = ab.tipo === 'porta' ? zPiso(D.P(x.t)) : (ab.peit != null ? ab.peit : PADRAO.peit);
+          var z0 = ab.tipo === 'porta' ? zChao(D.P(x.t)) : (ab.peit != null ? ab.peit : PADRAO.peit);
           var hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
           vaos.push({ z0: z0, z1: z0 + hh, ab: ab, k: kk });
         });
@@ -5711,9 +5712,9 @@ button:disabled{opacity:.38}
           trechosDentro(c.p1, D.u, contornoModelo(G, 16)).forEach(function (tr) {
             if (tr[1] < ta || tr[0] > tb) return;
             var p = D.P((tr[0] + tr[1]) / 2);
-            var mG = ehMeia(G.paredes[0]), zM1 = topoParede(G.paredes[0], zPiso(p), zTeto(p));
-            hach(Math.min(hT(tr[0]), hT(tr[1])), zPiso(p), Math.max(hT(tr[0]), hT(tr[1])), zM1);
-            alvo([H(hT(tr[0]), zPiso(p)), H(hT(tr[1]), zM1)], mG ? { t: 'parede', f: gI, i: 0, campo: 'altp' } : { t: 'parede', f: gI, i: 0 }, 2);
+            var mG = ehMeia(G.paredes[0]), zM1 = topoParede(G.paredes[0], zChao(p), zTeto(p));
+            hach(Math.min(hT(tr[0]), hT(tr[1])), zChao(p), Math.max(hT(tr[0]), hT(tr[1])), zM1);
+            alvo([H(hT(tr[0]), zChao(p)), H(hT(tr[1]), zM1)], mG ? { t: 'parede', f: gI, i: 0, campo: 'altp' } : { t: 'parede', f: gI, i: 0 }, 2);
             if (mG) rotMeia(G.paredes[0], gI, 0, (hT(tr[0]) + hT(tr[1])) / 2, zM1);
           });
         } else {
@@ -5721,8 +5722,8 @@ button:disabled{opacity:.38}
             var r = cortaLinha(c.p1, D.u, pA(G, wi), pB(G, wi));
             if (!r || r.t < ta || r.t > tb) continue;
             var e2 = G.paredes[wi].esp || 0.12, p2 = D.P(r.t), hx2 = hT(r.t);
-            var zM2 = topoParede(G.paredes[wi], zPiso(p2), zTeto(p2));
-            hach(hx2 - e2 / 2, zPiso(p2), hx2 + e2 / 2, zM2);
+            var zM2 = topoParede(G.paredes[wi], zChao(p2), zTeto(p2));
+            hach(hx2 - e2 / 2, zChao(p2), hx2 + e2 / 2, zM2);
             if (ehMeia(G.paredes[wi])) rotMeia(G.paredes[wi], gI, wi, hx2, zM2);
           }
         }
@@ -5811,13 +5812,13 @@ button:disabled{opacity:.38}
       [a, b].forEach(function (p) {
         var h = proj(p);
         if (h <= hmn + 0.02 || h >= hmx - 0.02) return;
-        linha(g, H(h, zPiso(p)), H(h, zTeto(p)), '#777', 0.8, 'VISTA');
+        linha(g, H(h, zChao(p)), H(h, zTeto(p)), '#777', 0.8, 'VISTA');
       });
       var w = F0.paredes[wi];
       if (ehMeia(w)) {      // meia parede vista de frente: linha do topo, com a altura
         var mhA = Math.max(Math.min(proj(a), proj(b)), hmn), mhB = Math.min(Math.max(proj(a), proj(b)), hmx);
         if (mhB - mhA > 0.02) {
-          var msel = { t: 'parede', f: 0, i: wi, campo: 'altp' }, mcor = w.alt != null ? corS(msel) : COR.c, mz = topoParede(w, zPiso(mid), zTeto(mid));
+          var msel = { t: 'parede', f: 0, i: wi, campo: 'altp' }, mcor = w.alt != null ? corS(msel) : COR.c, mz = topoParede(w, zChao(mid), zTeto(mid));
           linha(g, H(mhA, mz), H(mhB, mz), mcor, 1.2, 'VISTA');
           texto(g, H((mhA + mhB) / 2, mz + 9 * U / vista.esc), (ceuAberto() ? 'mureta h ' : 'meia parede h ') + (w.alt != null ? fmt2(w.alt) : '?'), { tam: 9, cor: mcor, peso: 700 });
           alvo([H(mhA, mz), H(mhB, mz)], msel, 9);
@@ -5827,7 +5828,7 @@ button:disabled{opacity:.38}
         var gp = posParede(F0, wi, ab), pa = { x: a.x + nd.ux * gp.s, y: a.y + nd.uy * gp.s }, pb = { x: a.x + nd.ux * (gp.s + gp.w), y: a.y + nd.uy * (gp.s + gp.w) };
         var h0 = Math.max(Math.min(proj(pa), proj(pb)), hmn), h1 = Math.min(Math.max(proj(pa), proj(pb)), hmx);
         if (h1 - h0 < 0.02) return;
-        var zf = zPiso(meio(pa, pb)), z0 = ab.tipo === 'porta' ? zf : zf + (ab.peit != null ? ab.peit : PADRAO.peit), hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
+        var zf = zChao(meio(pa, pb)), z0 = ab.tipo === 'porta' ? zf : zf + (ab.peit != null ? ab.peit : PADRAO.peit), hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
         if (ehMeia(w)) { var zl = topoParede(w, zf, zTeto(meio(pa, pb))); if (z0 >= zl - 0.01) return; hh = Math.min(hh, zl - z0); }
         var sA = { t: 'ab', f: 0, i: wi, k: kk, campo: ab.tipo === 'janela' && ab.peit == null ? 'peit' : 'alt' }, cA = corS(sA);
         var P = [H(h0, z0), H(h1, z0), H(h1, z0 + hh), H(h0, z0 + hh)];
@@ -7267,7 +7268,7 @@ button:disabled{opacity:.38}
       var o = itemSel(sel);
       if (sel.t === 'parede') {
         var F = sala.formas[sel.f];
-        if (distSegmento(p, T(pA(F, sel.i)), T(pB(F, sel.i))).d < 22 && !F.circ) return { tipo: 'parede', f: sel.f, i: sel.i };
+        if (distSegmento(p, T(pA(F, sel.i)), T(pB(F, sel.i))).d < 22 && !F.circ) return sel.f > 0 && !F.fechado ? { tipo: 'forma', f: sel.f, livre: true } : { tipo: 'parede', f: sel.f, i: sel.i };
         if (sel.f > 0 && F.fechado && dentro(Tinv(p), F.pts)) return { tipo: 'forma', f: sel.f };
       }
       if (sel.t === 'reg') {
@@ -7448,6 +7449,25 @@ button:disabled{opacity:.38}
       al[j] = temProx ? desliza(A2, B2, (j + 1) % n, B) : B2;
       F.pts = ajustar(F, { alvos: al, base: a.base });
     } else if (a.tipo === 'forma') {
+      if (a.livre) {      // mureta ou parede interna solta: as pontas alinham (linha-guia) com os cantos e as pontas das outras paredes
+        var gxF = null, gyF = null, bxF = 9, byF = 9, alvF = [];
+        sala.formas.forEach(function (G, gf) { if (gf !== a.f) G.pts.forEach(function (q) { alvF.push(T(q)); }); });
+        amb.regs.forEach(function (r) { r.pts.forEach(function (q) { alvF.push(T(q)); }); });
+        a.base.forEach(function (q0) {
+          var sq = T({ x: q0.x + dx, y: q0.y + dy });
+          alvF.forEach(function (t2) {
+            if (Math.abs(t2.x - sq.x) < bxF) { bxF = Math.abs(t2.x - sq.x); gxF = { d: t2.x - sq.x, v: t2.x }; }
+            if (Math.abs(t2.y - sq.y) < byF) { byF = Math.abs(t2.y - sq.y); gyF = { d: t2.y - sq.y, v: t2.y }; }
+          });
+        });
+        if (gxF || gyF) {      // correção feita na tela (as guias são linhas da tela) e levada para o modelo
+          var q0F = { x: a.base[0].x + dx, y: a.base[0].y + dy }, sF = T(q0F), mF = Tinv({ x: sF.x + (gxF ? gxF.d : 0), y: sF.y + (gyF ? gyF.d : 0) });
+          dx += mF.x - q0F.x; dy += mF.y - q0F.y;
+          if (gxF) a.guias.push({ x: gxF.v });
+          if (gyF) a.guias.push({ y: gyF.v });
+        }
+        a.lupa = p;
+      }
       F.pts = a.base.map(function (q) { return { x: q.x + dx, y: q.y + dy }; });
     } else if (a.tipo === 'regno') {
       var r = amb.regs[a.k], im2 = ima(p, null, -1, []);
