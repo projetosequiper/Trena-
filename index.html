@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.10</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.11</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -316,6 +316,7 @@ button:disabled{opacity:.38}
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
       <p><b>Peça e tubo juntos:</b> o tubo que começa num flange da caixa ou num bocal de bomba fica ligado na peça. Arrastando a caixa, o barrilete e as saídas ligados nela vão junto; se a rede também estiver presa em outra peça (outra caixa, uma bomba), os tubos esticam em vez de andar. Girar o flange ou mudar a medida da caixa também leva a ponta do tubo.</p>
       <p><b>Tubo no corte:</b> os tubos aparecem nos cortes, na altura. Na aba do corte, “+ Tubo” deixa desenhar de lado: trecho deitado fica na altura do traço, trecho em pé sobe ou desce, e o que chega ao piso vira descida. Começando em cima de um tubo ou flange que aparece no corte, o tubo novo sai ligado nele.</p>
+      <p><b>Acertar o registro:</b> ponha o dedo no registro e arraste: ele corre ao longo do tubo (passa de um trecho para o outro) e, perto da linha de outro registro, alinha com ele e mostra a linha-guia.</p>
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
       <p><b>Tubulação:</b> “+ Adicionar” → Tubulação. Escolha o sistema e a bitola, meça a altura (do piso até embaixo do tubo) e desenhe o caminho com o dedo: a altura vale para os próximos tubos até você medir outra. Começando o traço em cima de um tubo, sai uma saída dele, na mesma altura (é assim que se faz o barrilete: o tubo principal e um traço para cada saída). Toque num tubo para medir a distância até a parede, o comprimento da ponta ou trocar a bitola; “+ Reg.” põe o registro onde você tocou, já alinhado, e “Virar” troca o lado da manopla. Para o tubo subir ou descer, toque no tubo, depois no nó, e meça “Segue a”. Na ponta, “Prumada” marca a coluna que desce ou sobe. O 3D mostra os tubos nas alturas, para conferir.</p>
@@ -361,7 +362,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.10';
+  var VERSAO = '3.11';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2366,7 +2367,7 @@ button:disabled{opacity:.38}
     t.regs.push({ id: uid('rt'), tipo: tipo, s: sel.s || 0, u: sel.u != null ? clamp(sel.u, 0.06, 0.94) : 0.5, lado: 1 });
     sel = { t: 'tubo', k: sel.k, r: t.regs.length - 1 };
     salvar(); render();
-    toast(REG_TUBO[tipo].nome + ' no tubo. “Virar” troca o lado; o botão do tipo troca entre registros, retenção e ventilação.', 4200);
+    toast(REG_TUBO[tipo].nome + ' no tubo. Arraste para acertar o lugar: ele corre pelo tubo e alinha com os outros registros. “Virar” troca o lado.', 4500);
   }
   function virarRegTubo() {
     if (!sel || sel.t !== 'tubo' || sel.r == null) return;
@@ -7206,6 +7207,14 @@ button:disabled{opacity:.38}
       var oc = itemSel(sel);
       if (oc && ELEM[oc.tipo].caixa && dentro(Tinv(p), quadCaixa(sala.formas[sel.f], sel.i, oc))) return { tipo: 'caixa', f: sel.f, i: sel.i, o: oc };
     }
+    if (amb.tubos && amb.tubos.length && aba === 0) {      // registro de tubo: arrasta ao longo do tubo (o selecionado tem área maior)
+      var br = null, bdr = 16;
+      amb.tubos.forEach(function (tq, kq) { tq.regs.forEach(function (rq, jq) {
+        var dq = dist(T(pontoTubo(tq, rq.s, rq.u)), p), lim = sel && sel.t === 'tubo' && sel.k === kq && sel.r === jq ? 26 : 16;
+        if (dq < lim && dq < bdr + (lim - 16)) { bdr = dq; br = { tipo: 'tuboreg', k: kq, r: jq }; }
+      }); });
+      if (br) return br;
+    }
     if (sel && sel.t === 'tubo' && sel.r == null && amb.tubos[sel.k]) {      // tubo selecionado: pega num nó (move o nó) ou num trecho (anda de lado)
       var tbA = amb.tubos[sel.k], bn = -1, bdn = 22;
       tbA.pts.forEach(function (q, n) { var d = dist(T(q), p); if (d < bdn) { bdn = d; bn = n; } });
@@ -7253,6 +7262,7 @@ button:disabled{opacity:.38}
     guardarHistorico();
     vistaFixa = true; a.ativo = true;
     if (a.tipo === 'tubo' || a.tipo === 'tubono') a.tb0 = JSON.stringify(amb.tubos.map(function (t) { return t.pts; }));
+    if (a.tipo === 'tuboreg') { sel = { t: 'tubo', k: a.k, r: a.r }; digitando = null; }
     if (a.tipo === 'caixa' && ELEM[a.o.tipo].hidro && amb.tubos.length) {
       var PPc = pontosPecas();
       amb.tubos.forEach(function (tq) { ['lg0', 'lg1'].forEach(function (ch, e) { if (!tq[ch]) { var n = e ? tq.pts.length - 1 : 0, g = PPc.filter(function (q) { return dist(q.p, tq.pts[n]) < 0.02; })[0]; if (g) tq[ch] = { o: g.o, key: g.key }; } }); });      // desenhos antigos: liga pelo lugar
@@ -7413,6 +7423,21 @@ button:disabled{opacity:.38}
       amb.regs[a.k].pts = a.o0.map(function (q) { return { x: q.x + dx, y: q.y + dy }; });
     } else if (a.tipo === 'item') { a.o.x = a.o0.x + dx; a.o.y = a.o0.y + dy; }
     else if (a.tipo === 'linha') { a.o.p1 = { x: a.o0.p1.x + dx, y: a.o0.p1.y + dy }; a.o.p2 = { x: a.o0.p2.x + dx, y: a.o0.p2.y + dy }; }
+    else if (a.tipo === 'tuboreg') {
+      var tr = amb.tubos[a.k], rg = tr.regs[a.r], pm = Tinv(p), bs = 0, bu = 0.5, bdm = Infinity, tgr = 9 / vista.esc;
+      for (var sj = 0; sj < nTrechos(tr); sj++) { var rj = distSegmento(pm, tr.pts[sj], tr.pts[sj + 1]); if (rj.d < bdm) { bdm = rj.d; bs = sj; bu = rj.t; } }
+      var qa2 = tr.pts[bs], qb2 = tr.pts[bs + 1], lsx = qb2.x - qa2.x, lsy = qb2.y - qa2.y, ls = Math.hypot(lsx, lsy) || 1, mg = Math.min(0.45, 0.06 / ls);
+      // alinha com os outros registros: mesma linha (tubo em pé) ou mesma coluna (tubo deitado)
+      var GR = [];
+      amb.tubos.forEach(function (tq, kq) { tq.regs.forEach(function (rq, jq) { if (kq !== a.k || jq !== a.r) GR.push({ p: pontoTubo(tq, rq.s, rq.u) }); }); });
+      var pr0 = lerp(qa2, qb2, bu), eixo = Math.abs(lsy) >= Math.abs(lsx) ? 'y' : 'x', gv = guiaHidro(pr0[eixo], eixo, GR, tgr);
+      if (gv != null) {
+        var dl = eixo === 'y' ? lsy : lsx;
+        if (Math.abs(dl) > 1e-9) { var un = (gv - qa2[eixo]) / dl; if (un > mg && un < 1 - mg) { bu = un; if (eixo === 'y') a.guias.push({ y: T({ x: 0, y: gv }).y }); else a.guias.push({ x: T({ x: gv, y: 0 }).x }); } }
+      }
+      rg.s = bs; rg.u = clamp(bu, mg, 1 - mg); rg.m = false;
+      a.lupa = p;
+    }
     else if (a.tipo === 'tubo' || a.tipo === 'tubono') {
       JSON.parse(a.tb0).forEach(function (pp, k) { if (amb.tubos[k]) amb.tubos[k].pts = pp; });      // volta ao começo do arrasto e aplica o deslocamento inteiro
       var tb = amb.tubos[a.k], lgs = ligadosAoTubo(tb).map(function (l) { return l.q; }), tg = 9 / vista.esc;
@@ -7589,6 +7614,7 @@ button:disabled{opacity:.38}
     }
     if (pinca) return;
     if (sala && aba === 0 && modo === 'tubo' && sel && sel.t === 'tubo') { var an = alcaEm(p); if (an && an.tipo === 'tubono') { an.p0 = p; an.ativo = false; arrasto = an; return; } }
+    if (sala && aba === 0 && modo === 'tubo') { var ar = alcaEm(p); if (ar && ar.tipo === 'tuboreg') { ar.p0 = p; ar.ativo = false; arrasto = ar; return; } }
     if (!sala || (aba === 0 && MODOS_TRACO[modo]) || (aba > 0 && modo === 'tubo')) { traco = [p]; traco.t0 = Date.now(); render(); return; }
     if (aba === 0 && !modoToque() && !escolhaDiag) {
       var a = alcaEm(p);

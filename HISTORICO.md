@@ -266,6 +266,16 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.11 (15/12/2026): arrastar o registro ao longo do tubo, alinhando com os outros
+
+Feita no chat do Claude (nuvem), em cima da v3.10 (commit adab201). O usuário não conseguia alinhar os registros e pediu para clicar no registro e arrastar ao longo do tubo. Mudaram o `index.html` e o `sw.js`.
+
+- **Arrastar:** pôr o dedo no registro (até 16 px; 26 px se ele já estiver selecionado) e arrastar (`alcaEm` devolve `{ tipo: 'tuboreg', k, r }`). O registro fica preso ao tubo: vai para o ponto do tubo mais perto do dedo, passa de um trecho para o outro nas curvas e não chega a menos de 6 cm dos nós. Não precisa selecionar antes; funciona também com a ferramenta de tubo aberta (pegar no registro não desenha tubo). Aparecem a lupa e, quando alinha, a linha-guia.
+- **Alinhar:** a menos de 9 px da linha de outro registro (mesma altura no desenho para tubo em pé; mesma coluna para tubo deitado), o registro encaixa exatamente nela.
+- O arrasto apaga a posição medida do registro (“Do nó”). O ↶ desfaz.
+
+Testes: `t41.py`, 8 conferências (arrasto com o dedo 12 px fora do tubo, alinhamento soltando 6 px fora da linha do outro registro, passagem pela curva, desfazer, ferramenta aberta). `t40.py` (12), `t39.py` (11), `t38.py` (16), `t35.py` (27), `t34.py` (51), `t34b.py` (20), `t33.py` (21), `t26.py` (100), `t25.py` (21) passam; levantamento antigo igual na v3.10 e na v3.11. Não testado no iPhone. Observação do teste: com o ambiente inteiro na tela, arrasto de menos de uns 8 px é lido como toque; para ajuste fino, aproximar.
+
 ### v3.10 (15/12/2026): o tubo acompanha a caixa e a bomba (como no Revit)
 
 Feita no chat do Claude (nuvem), em cima da v3.9 (commit d7a26c4), a pedido do usuário (“se arrastarmos a caixa d’água o barrilete tinha que ir junto, como no Revit”). Mudaram o `index.html` e o `sw.js`.
