@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.20</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.21</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -310,7 +310,7 @@ button:disabled{opacity:.38}
       <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Para mover uma peça, toque nela e arraste: ela vai para qualquer lugar do cômodo, como posição de croqui, e passa a pertencer à parede mais próxima. Se o “Canto” ou o “Afast.” já foram medidos, a peça só anda no sentido que não foi medido. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
       <p><b>Equipamento da sauna:</b> o botão “✓” ao lado das alturas mostra o gerador de vapor ou o aquecedor Incisor / Namarra indicado para o volume medido (escolha antes o clima da obra). Ao escolher o modelo, as medidas dele vão para o desenho (planta e cortes) e a bitola da saída de vapor vai para a entrada de vapor. O gerador de vapor pode ser desenhado em qualquer ambiente: parede → “+ Item” → Gerador de vapor.</p>
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
-      <p><b>Fotos:</b> selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
+      <p><b>Fotos:</b> “+ Adicionar” → Foto. Depois de tirar, toque na planta de onde ela foi tirada e arraste o dedo para onde a câmera apontava: a foto fica com o cone de visão e o texto diz para qual parede ela olha. Para corrigir, selecione a foto e puxe a bolinha da seta. Selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
       <p><b>Foto em escala:</b> em “Riscar”, a ferramenta “Escala” põe um retângulo azul na foto. Arraste os 4 cantos para os cantos de algo retangular que você mediu (porta, janela, a parede) e meça os dois lados. Daí em diante, cada cota riscada sobre esse mesmo plano mostra a medida tirada da foto (≈), mesmo com a foto de lado. É precisão de foto, só no plano do retângulo: perto de 1 a 2% com um retângulo grande (a parede inteira, um vão largo) e 3 a 7%, às vezes mais, com um retângulo pequeno e a cota longe dele. Arrastando devagar, o canto anda menos que o dedo, para o ajuste fino. A medida da trena numa cota sempre vale mais.</p>
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
@@ -369,7 +369,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.20';
+  var VERSAO = '3.21';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -4843,11 +4843,17 @@ button:disabled{opacity:.38}
       texto(g, { x: c.x, y: c.y - 14 * U }, 'N' + (k + 1), { tam: 8.5, cor: '#fff', halo: false, peso: 700 }, 'NOTA');
     });
     amb.fotos.forEach(function (o, k) {
-      var c = T(o), selec = ehSel('foto', null, null, k), cor = selec ? COR.v : COR.p;
-      add(g, 'rect', { x: (c.x - 9 * U).toFixed(2), y: (c.y - 7 * U).toFixed(2), width: (18 * U).toFixed(2), height: (14 * U).toFixed(2), rx: (3 * U).toFixed(2), fill: cor }, null, 'FOTO');
-      circ(g, c, 3.6, { fill: '#fff' }, 'FOTO');
-      texto(g, { x: c.x, y: c.y + 15 * U }, 'F' + (k + 1), { tam: 8.5, cor: cor, peso: 700 }, 'FOTO');
+      var c = T(o), selec = ehSel('foto', null, null, k), cor = selec ? COR.v : COR.p, ud = o.dir != null ? dirFotoTela(o) : null;
+      if (selec) {      // alça: puxar para onde a câmera apontava (tracejada e com “?” enquanto a direção não foi marcada)
+        var al = alcaFoto(o);
+        linha(g, c, al, cor, 1.2, null, ud ? null : '3 3');
+        circ(g, al, 9, { fill: '#fff', stroke: cor, w: 2, dash: ud ? null : '3 3' });
+        if (ud) { var aa = Math.atan2(ud.y, ud.x); poli(g, [{ x: al.x + Math.cos(aa) * 5, y: al.y + Math.sin(aa) * 5 }, { x: al.x + Math.cos(aa + 2.4) * 5, y: al.y + Math.sin(aa + 2.4) * 5 }, { x: al.x + Math.cos(aa - 2.4) * 5, y: al.y + Math.sin(aa - 2.4) * 5 }], true, { fill: cor }); }
+        else texto(g, al, '?', { tam: 9, cor: cor, peso: 700, halo: false });
+      }
+      desenharFotoPlanta(g, c, ud ? Math.atan2(ud.y, ud.x) : null, cor, 'F' + (k + 1));
     });
+    if (!IMP && modo === 'foto' && toque && toque.mira) desenharFotoPlanta(g, toque.p, Math.atan2(toque.mira.y - toque.p.y, toque.mira.x - toque.p.x), COR.v, null);
   }
 
   function tituloDesenho(g, cx, y, num, titulo, escala) {
@@ -6618,7 +6624,7 @@ button:disabled{opacity:.38}
     viga: 'Arraste o dedo por onde a viga passa, de parede a parede.',
     divisoria: 'Arraste o dedo de uma parede à outra, por onde passa a parede do meio.',
     tubo: 'Desenhe o caminho do tubo. Toque num tubo para medir, pôr registro ou mudar a altura.',
-    foto: 'Toque no ponto da planta de onde a foto foi tirada.',
+    foto: 'Toque de onde a foto foi tirada e arraste o dedo para onde a câmera apontava.',
     nota: 'Toque no ponto da planta onde vai a nota.'
   };
   function textoModo() {
@@ -6900,6 +6906,7 @@ button:disabled{opacity:.38}
           a1 = [{ t: 'Ver o corte', c: 'sim', f: function () { aba = sel.k + 1; sel = null; render(); } }, { t: 'Inverter vista', f: function () { guardarHistorico(); var c = itemSel(sel); c.lado = -c.lado; salvar(); render(); } }, { t: 'Excluir', f: excluirItem }];
           break;
         case 'foto':
+          val.textContent = itemSel(sel).dir != null ? textoOlha(itemSel(sel)) : 'sem direção: puxe a bolinha “?”';
           a1 = [{ t: 'Ver foto', f: abrirDetalhes }, { t: 'Riscar', c: 'sim', f: function () { abrirEditorFoto(sel.k); } }, { t: 'Excluir', f: excluirItem }];
           break;
         case 'nota':
@@ -7704,6 +7711,8 @@ button:disabled{opacity:.38}
       }, function () { add2(g, 'p', 'Não consegui abrir a foto.'); });
       botao(g, (o.riscos && o.riscos.length ? 'Editar as cotas e setas da foto' : 'Riscar cotas e setas na foto'), function () { abrirEditorFoto(s.k); }, 'forte');
       var il = entrada(g, '', o.legenda, mexeu(function (v) { o.legenda = v; })); il.placeholder = 'Legenda da foto';
+      add2(g, 'p', o.dir != null ? 'Tirada ' + textoOlha(o) + '. Para mudar, puxe a bolinha da seta na planta.' : 'Direção não marcada: na planta, puxe a bolinha com “?” para onde a câmera apontava.');
+      if (o.dir != null) botao(g, 'Tirar a direção', mexeu(function () { delete o.dir; fecharFolha(); }));
       botao(g, 'Excluir foto', excluirItem, 'perigo');
     });
     if (s.t === 'nota') return folha(rotuloSel(s), function (c) {
@@ -7816,6 +7825,7 @@ button:disabled{opacity:.38}
         for (i = 0; i < o.pts.length; i++) if (distSegmento(p, T(o.pts[i]), T(o.pts[(i + 1) % o.pts.length])).d < 20) return { tipo: 'regLado', k: sel.k, i: i };
         if (dentro(Tinv(p), o.pts)) return { tipo: 'reg', k: sel.k };
       }
+      if (sel.t === 'foto' && dist(alcaFoto(o), p) < 24) return { tipo: 'fotodir', o: o };
       if ((sel.t === 'piso' || sel.t === 'foto' || sel.t === 'nota') && dist(T(o), p) < 28) return { tipo: 'item', o: o };
       if ((sel.t === 'corte' || sel.t === 'viga') && distSegmento(p, T(o.p1), T(o.p2)).d < 22) return { tipo: 'linha', o: o };
       if (sel.t === 'ab' || sel.t === 'el') {
@@ -7964,6 +7974,7 @@ button:disabled{opacity:.38}
   function moverArrasto(p) {
     var a = arrasto, d = Tinv(p), dx = d.x - a.m0.x, dy = d.y - a.m0.y, F = a.f != null ? sala.formas[a.f] : null, al = {};
     a.lupa = null; a.guias = [];
+    if (a.tipo === 'fotodir') { a.o.dir = dirDoDedo(a.o, p); render(); return; }
     if (a.tipo === 'tuboregv') {      // no corte: o registro corre pela vertical
       var tv = amb.tubos[a.k], rgv = tv && tv.regs[a.r], vvv = rgv ? vertNo(tv, a.k, noDoReg(rgv)) : null;
       if (vvv) {
@@ -8277,7 +8288,8 @@ button:disabled{opacity:.38}
     } else if (toque) {
       if (!toque.moveu && dist(toque.p, p) > 12) { toque.moveu = true; toque.ult = toque.p; }
       // com zoom, arrastar um dedo no vazio desloca a vista
-      if (toque.moveu && zoomV.k > 1) { zoomV.dx += p.x - toque.ult.x; zoomV.dy += p.y - toque.ult.y; toque.ult = p; pedirRender(); }
+      if (toque.moveu && modo === 'foto' && aba === 0 && fotoPendente) { toque.mira = p; pedirRender(); }      // pondo a foto: o arrasto mostra para onde a câmera apontava
+      else if (toque.moveu && zoomV.k > 1) { zoomV.dx += p.x - toque.ult.x; zoomV.dy += p.y - toque.ult.y; toque.ult = p; pedirRender(); }
     }
   }
   function aoSoltar(ev) {
@@ -8291,6 +8303,7 @@ button:disabled{opacity:.38}
       else { arrasto = a; soltarArrasto(); arrasto = null; vistaFixa = false; render(); }
     } else if (toque) {
       if (!toque.moveu) { if (modoToque() && aba === 0) colocarItem(p); else tocarEm(p); }
+      else if (modo === 'foto' && aba === 0 && fotoPendente) { var tq = toque; toque = null; colocarItem(tq.p, p); return; }
       else if (zoomV.k <= 1) {      // sem zoom, o dedo que andou no vazio não fazia nada: deslize rápido troca de cômodo
         var dd = direcaoDeslize(toque.p, p, Date.now() - toque.t);
         if (dd) { toque = null; trocarAmb(dd, true); return; }
@@ -8419,7 +8432,7 @@ button:disabled{opacity:.38}
     render();
   }
   var fotoPendente = null;
-  function colocarItem(p) {
+  function colocarItem(p, mira) {
     var q = Tinv(p), F0 = sala.formas[0];
     if (typeof modo === 'object') {
       if (!dentro(q, contornoModelo(F0, 16))) { toast('Toque dentro do ambiente.'); return; }
@@ -8442,13 +8455,68 @@ button:disabled{opacity:.38}
       var id = uid('ft'), blob = fotoPendente;
       fotoPendente = null;
       guardarHistorico();
-      amb.fotos.push({ id: id, x: q.x, y: q.y, legenda: '', riscos: [] });
+      var nf = { id: id, x: q.x, y: q.y, legenda: '', riscos: [] };
+      if (mira && dist(p, mira) > 12) nf.dir = dirDoDedo(nf, mira);
+      amb.fotos.push(nf);
       modo = null; sel = { t: 'foto', k: amb.fotos.length - 1 };
       salvar(); render();
-      fotoPut(id, blob).then(function () { toast('Foto guardada. Toque em “Riscar” para pôr cotas e setas nela.', 3800); }, function () { toast('Não consegui guardar a foto neste navegador.', 4500); });
+      fotoPut(id, blob).then(function () { toast(nf.dir != null ? 'Foto guardada, ' + textoOlha(nf) + '. “Riscar” põe cotas e setas nela.' : 'Foto guardada. Puxe a bolinha com “?” para onde a câmera apontava. “Riscar” põe cotas e setas nela.', 5200); }, function () { toast('Não consegui guardar a foto neste navegador.', 4500); });
     }
   }
-  // Foto escolhida: reduz e guarda como JPEG; depois o técnico toca onde foi tirada.
+  /* ---------- direção da foto (desde a v3.21) ----------
+     foto.dir = ângulo, em radianos e nas coordenadas da planta, para onde a câmera apontava (vazio = não marcado).
+     Entra arrastando o dedo ao pôr a foto, ou depois, puxando a alça da foto selecionada. */
+  var FOTO_ALCA = 46;      // distância, na tela, do ícone da foto até a alça de girar
+  function dirFotoTela(o) {      // vetor unitário, na tela, da direção da foto
+    var a = T(o), b = T({ x: o.x + Math.cos(o.dir), y: o.y + Math.sin(o.dir) }), d = dist(a, b) || 1;
+    return { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
+  }
+  function alcaFoto(o) {      // ponto da tela onde fica a alça (sem direção marcada: para cima)
+    var c = T(o), u = o.dir != null ? dirFotoTela(o) : { x: 0, y: -1 };
+    return { x: c.x + u.x * FOTO_ALCA, y: c.y + u.y * FOTO_ALCA };
+  }
+  function dirDoDedo(o, p) {      // direção, na planta, do ponto da foto até o dedo (passos de 5°)
+    var q = Tinv(p), passo = 5 * Math.PI / 180;
+    return wrapPi(Math.round(Math.atan2(q.y - o.y, q.x - o.x) / passo) * passo);
+  }
+  function fotoOlha(o) {      // primeira parede na frente da câmera: { f, i, d } (d em metros) ou null
+    if (!o || o.dir == null || !sala) return null;
+    var ux = Math.cos(o.dir), uy = Math.sin(o.dir), best = null;
+    sala.formas.forEach(function (F, f) {
+      if (F.circ) return;
+      for (var i = 0; i < nParedes(F); i++) {
+        var a = pA(F, i), b = pB(F, i), ex = b.x - a.x, ey = b.y - a.y, den = ux * ey - uy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        var t = ((a.x - o.x) * ey - (a.y - o.y) * ex) / den, s = ((a.x - o.x) * uy - (a.y - o.y) * ux) / den;
+        if (t > 1e-6 && s >= 0 && s <= 1 && (!best || t < best.d)) best = { f: f, i: i, d: t };
+      }
+    });
+    return best;
+  }
+  function textoOlha(o) {
+    if (!o || o.dir == null) return '';
+    var h = fotoOlha(o);
+    return h ? 'olhando para a ' + minusc(rotuloSel({ t: 'parede', f: h.f, i: h.i })) : 'direção marcada na planta';
+  }
+  // Ícone da foto com o cone de visão. c = ponto na tela; ang = direção na tela (null = sem direção).
+  function desenharFotoPlanta(g, c, ang, cor, rot) {
+    if (ang != null) {
+      var ab = 27 * Math.PI / 180, Lc = 34 * U;
+      var p1 = { x: c.x + Math.cos(ang - ab) * Lc, y: c.y + Math.sin(ang - ab) * Lc }, p2 = { x: c.x + Math.cos(ang + ab) * Lc, y: c.y + Math.sin(ang + ab) * Lc };
+      var arco = [];
+      for (var ia = 0; ia <= 6; ia++) { var aq = ang - ab + 2 * ab * ia / 6; arco.push({ x: c.x + Math.cos(aq) * Lc, y: c.y + Math.sin(aq) * Lc }); }
+      if (!IMP) { var tri = poli(g, [c].concat(arco), true, { fill: cor }, null); tri.setAttribute('fill-opacity', '0.16'); }      // na tela, cone translúcido; no papel e no DXF, só o contorno
+      linha(g, c, p1, cor, 1.1, 'FOTO'); linha(g, c, p2, cor, 1.1, 'FOTO');
+      poli(g, arco, false, { stroke: cor, w: 1.1 }, 'FOTO');
+    }
+    add(g, 'rect', { x: (c.x - 9 * U).toFixed(2), y: (c.y - 7 * U).toFixed(2), width: (18 * U).toFixed(2), height: (14 * U).toFixed(2), rx: (3 * U).toFixed(2), fill: cor }, null, 'FOTO');
+    circ(g, c, 3.6, { fill: '#fff' }, 'FOTO');
+    if (rot) {      // o rótulo foge do cone: fica do lado oposto à direção quando ela aponta para baixo
+      var baixo = ang != null && Math.sin(ang) > 0.5;
+      texto(g, { x: c.x, y: c.y + (baixo ? -15 : 15) * U }, rot, { tam: 8.5, cor: cor, peso: 700 }, 'FOTO');
+    }
+  }
+  // Foto escolhida: reduz e guarda como JPEG; depois o técnico toca onde foi tirada e arrasta para onde a câmera apontava.
   function aoEscolherFoto() {
     var f = $('arqFoto').files && $('arqFoto').files[0];
     if (!f) return;
@@ -9058,7 +9126,8 @@ button:disabled{opacity:.38}
     amb.fotos.forEach(function (o, k) {
       var an = (o.riscos || []).map(function (r) { return r.txt; }).filter(Boolean);
       var esc = homografiaFoto(o.ret) ? 'em escala (referência ' + fmt2(o.ret.w) + ' × ' + fmt2(o.ret.h) + ' m)' : '';
-      if (o.legenda || an.length || esc) L.push('Foto F' + (k + 1) + ': ' + [o.legenda, an.length ? 'anotações: ' + an.join('; ') : '', esc].filter(Boolean).join(' · '));
+      var olha = textoOlha(o);
+      if (o.legenda || an.length || esc || olha) L.push('Foto F' + (k + 1) + ': ' + [olha, o.legenda, an.length ? 'anotações: ' + an.join('; ') : '', esc].filter(Boolean).join(' · '));
     });
     if (P.length) L.push('Faltam ' + P.length + ': ' + P.slice(0, 12).map(function (p) { return minusc(rotuloSel(p)) + (p.campo && camposDe(p).length > 1 ? ' (' + (campoAtivo(p) || {}).rot.toLowerCase() + ')' : ''); }).join(', ') + (P.length > 12 ? '…' : ''));
     return L.join('\n');
@@ -9585,7 +9654,7 @@ button:disabled{opacity:.38}
       comAmb(a, function () {
         if (!sala) return;
         pranchaAmbiente(d);
-        amb.fotos.forEach(function (f, k) { fotos.push({ id: f.id, f: f, leg: 'F' + (k + 1) + ' · ' + amb.nome + (f.legenda ? ' · ' + f.legenda : ''), amb: amb }); });
+        amb.fotos.forEach(function (f, k) { fotos.push({ id: f.id, f: f, leg: 'F' + (k + 1) + ' · ' + amb.nome + (f.dir != null ? ' · ' + textoOlha(f) : '') + (f.legenda ? ' · ' + f.legenda : ''), amb: amb }); });
       });
     });
     // 3. fotos (6 por folha)
@@ -10314,7 +10383,7 @@ button:disabled{opacity:.38}
       soltar: function (i) { soltarGeral(lev.ambientes[i]); }, girar: function (i) { girarGeral(lev.ambientes[i]); }, arrumar: arrumarGeral,
       info: function () { return geralInfo; }, desligar: desligarPortaGeral, grupos: gruposGeral, massa: function () { return massaGeral(recalcularGeral()); } },
     v3: { abrir: abrir3D, fechar: fechar3D, estado: function () { return v3; }, render: render3D, modelo: construir3D },
-    homografia: homografiaFoto, distFoto: distFoto,
+    homografia: homografiaFoto, distFoto: distFoto, fotoDir: { olha: fotoOlha, texto: textoOlha, alca: alcaFoto },
     conferencia: abrirConferencia, editorFoto: abrirEditorFoto, ed: function () { return ed; }, edFechar: edFechar, fotoPut: fotoPut, fotoRiscada: fotoRiscada, fotoGet: fotoGet,
     selecionar: function (s) { sel = s; render(); },
     modo: function (m) { modo = m; render(); },

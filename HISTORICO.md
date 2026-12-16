@@ -266,6 +266,20 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.21 (16/12/2026): direção da foto na planta
+
+Feita no chat do Claude (nuvem), em cima da v3.20 (commit 17df672). Ao pôr a primeira foto, o usuário estranhou que o app só pedia o ponto na planta: a foto tinha que ficar de onde foi tirada **e apontando para onde a câmera apontava**. Mudaram o `index.html` e o `sw.js`.
+
+- **Modelo:** `foto.dir` = ângulo em radianos, nas coordenadas da planta, para onde a câmera apontava (vazio = não marcado; fotos antigas ficam como eram).
+- **Pôr a foto:** depois de tirar, tocar de onde ela foi tirada e **arrastar o dedo para onde a câmera apontava** (prévia do cone enquanto arrasta; passos de 5°). Só tocar continua valendo: a foto entra sem direção. Em `aoMover`/`aoSoltar`, no modo `foto`, o arrasto do dedo deixa de deslocar a vista e passa `mira` para `colocarItem(p, mira)`.
+- **Corrigir:** foto selecionada mostra uma alça (bolinha com seta; tracejada e com “?” enquanto não há direção) a 46 px do ícone (`alcaFoto`); puxar gira (`alcaEm` → arrasto `fotodir`, `dirDoDedo`). Arrastar pelo ícone continua mudando a foto de lugar. Folha da foto: “Tirar a direção”.
+- **Desenho:** `desenharFotoPlanta` desenha o cone de visão (54° de abertura) saindo do ícone: translúcido na tela; no PDF e no DXF, só o contorno, na camada `FOTO`.
+- **Texto:** `fotoOlha(o)` acha a primeira parede na frente da câmera (raio contra as paredes de todas as formas, menos as redondas) e `textoOlha` escreve “olhando para a parede 2”: aparece no painel da foto, no texto do levantamento (“Foto F1: olhando para a parede 2 · …”) e na legenda da foto no PDF.
+
+Limites: a direção é aproximada (dedo, passos de 5°); não há inclinação para cima/para baixo; o cone tem abertura fixa (não é o campo de visão real da câmera); não aparece no corte nem no 3D.
+
+Testes: `t51.py`, 20 conferências (sala 4,00 × 3,00; foto posta arrastando para a direita: lugar, direção 0°, parede a 2,00 m, painel, texto; alça girada 90°: parede a 1,50 m; desfazer; mover pelo ícone mantém a direção; foto só com toque fica sem direção e ganha pela bolinha “?”; PDF, DXF, reabrir). `t50`–`t33`, `t26`, `t25` passam; levantamento antigo igual na v3.20 e na v3.21. Não testado no iPhone.
+
 ### v3.20 (16/12/2026): foto em escala (foto retificada por um retângulo medido)
 
 Feita no chat do Claude (nuvem), em cima da v3.19 (commit 584e87a). O usuário perguntou se dava para fazer como o MeasureOn, que põe medidas na foto de forma a foto ficar em escala, como outra forma de documentação. O app já tinha foto com Cota/Seta/Traço/Texto e medida da trena na cota (“Riscar”); faltava a escala. Mudaram o `index.html` e o `sw.js`.
