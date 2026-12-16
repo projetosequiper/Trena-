@@ -266,6 +266,21 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.12 (16/12/2026): laje apoiada sobre muretas, para as caixas d’água
+
+Feita no chat do Claude (nuvem), em cima da v3.11 (commit bf638d0). O usuário faz duas muretas e precisa de uma laje sobre elas para pôr as caixas em cima; não havia essa opção (a “laje elevada” da v3.6 era um piso maciço). Mudaram o `index.html` e o `sw.js`.
+
+- **Laje apoiada:** região de nível com `r.laje = true` e `r.esp` (espessura, padrão 0,10 m). `cota` = do piso até em cima da laje. Embaixo fica o vão.
+- **Como faz:** “+ Adicionar” → Hidráulica → “Laje para a caixa (sobre muretas)” (antes “Laje elevada (base da caixa)”). Contorna-se a laje com o dedo; os cantos grudam no contorno e agora também nas pontas das muretas e paredes internas (formas 1 em diante). Se há muretas com altura encostadas na laje (`muretasDaRegiao`), o aviso oferece “Usar X m” = mureta mais alta + 0,10.
+- **Em “Detalhes” da região:** “Maciço (degrau, piso elevado)” ou “Laje apoiada (vão embaixo)”; campo “Espessura”.
+- **Onde vale a laje:** `cotaPiso(p, semLaje)`; `zChao(p)` ignora as lajes apoiadas. Peças em cima (caixa, flanges) usam `zPiso` (ficam na laje). O chão do corte usa `zChao` (passa por baixo) e a laje é desenhada como placa (`CORTE_PISO`, cinza). No 3D a laje é uma placa da espessura, no ar.
+- **Altura dos tubos:** passa a contar sempre do chão onde se pisa (`zChao`, embaixo da laje), na planta, no corte, no 3D e no tubo que nasce num flange. Sem laje apoiada é igual a antes. Ex.: caixa na laje a 0,90, flange a 0,10 da base, tubo de 1": h 0,98.
+- Texto: “Laje: +0,90 m (laje apoiada, em cima; espessura 0,10 m, vão livre embaixo 0,80 m)”.
+
+Limites: a laje não confere se as muretas a sustentam (é só desenho); o vão embaixo não é “ambiente” (não entra em volume); a marca de nível da laje fica no centro e pode ficar escondida debaixo da caixa (tocar na laje fora da caixa para selecioná-la).
+
+Testes: `t42.py`, 15 conferências (duas muretas de 0,80; laje grudando nas pontas; “Usar 0,90 m”; chão a 0 embaixo; caixa em cima; tubo do flange a 0,98; corte com a placa; texto; PDF; troca para maciço). `t35.py` atualizado para o novo nome do botão (27). `t41`–`t38`, `t34`, `t34b`, `t33`, `t26`, `t25` passam; levantamento antigo igual na v3.11 e na v3.12. Não testado no iPhone.
+
 ### v3.11 (15/12/2026): arrastar o registro ao longo do tubo, alinhando com os outros
 
 Feita no chat do Claude (nuvem), em cima da v3.10 (commit adab201). O usuário não conseguia alinhar os registros e pediu para clicar no registro e arrastar ao longo do tubo. Mudaram o `index.html` e o `sw.js`.
