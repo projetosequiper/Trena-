@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.15</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.16</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
       <p><b>Hidráulica:</b> em “+ Adicionar”, o primeiro bloco tem a Tubulação, a caixa d’água e as bombas. Ao escolher a caixa, marque os flanges (entrada, saída, extravasor, limpeza…): eles entram na altura padrão e dá para girar em volta da caixa. O tubo que começa num flange nasce na altura dele. Para o tubo descer na ponta, toque nele e em “↓ Desce”; com “Saídas descem ✓” ligado, cada saída do barrilete já desce sozinha. O botão ↶, ao lado do zoom, desfaz o último passo.</p>
+      <p><b>Duplicar:</b> com a caixa d’água selecionada, o botão “Duplicar” (no painel de baixo, em “Detalhes” ou no fim da folha dos flanges) cria uma cópia igual — modelo, base, flanges e marcações — ao lado, no mesmo afastamento da parede. Bombas e móveis duplicam por “Detalhes”.</p>
       <p><b>Cisterna com células:</b> com a cisterna desenhada e a primeira tampa marcada, “+ Adicionar” → “+ Célula (parede do meio)”: arraste o dedo de uma parede à outra por onde passa a parede do meio e toque onde fica a tampa da outra célula. De cada tampa meça o vão, as paredes da célula dela e “Até meio” (até a face da parede do meio). O app tira daí o tamanho de tudo, o volume de cada célula e o total. Espessura e passagem (furo ou tubo) ficam em “Detalhes” da parede do meio.</p>
       <p><b>Esticar a laje:</b> toque na laje para selecioná-la e arraste qualquer lado: ele anda para fora ou para dentro e encosta na face ou no eixo das muretas. Pelos cantos, o canto vai para onde o dedo for. Mureta e pilar debaixo da laje aparecem tracejados na planta.</p>
       <p><b>Mover mureta:</b> selecione a mureta (ou parede interna solta) e arraste: ela anda inteira, para qualquer lado. As pontas alinham com os cantos e as pontas das outras paredes (linha-guia) e, ao soltar perto de uma parede, encostam nela.</p>
@@ -366,7 +367,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.15';
+  var VERSAO = '3.16';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -2899,6 +2900,12 @@ button:disabled{opacity:.38}
     folha('Flanges da caixa', function (c) {
       var H = o.h != null ? o.h : ELEM.cx_agua.h;
       acertarFlanges(o);
+      if (o.fl && o.fl.length) {
+        var gv = grupo(c, 'Vista de cima (como na planta)'), cv = add2(gv, 'div');
+        cv.style.display = 'flex'; cv.style.justifyContent = 'center';
+        cv.appendChild(miniCaixa(o, 210, null));
+        add2(gv, 'p', 'Os números são as paredes. Cada flange aparece no lado em que está; o desenho muda na hora quando você gira.');
+      }
       var gm = grupo(c, 'Marcações do fabricante');
       add2(gm, 'p', 'A caixa vem com a furação marcada em cima e embaixo. Meça uma vez a altura de cada marcação (da base da caixa até o centro do furo): todos os flanges daquela marcação acompanham.');
       entrada(gm, 'Marcação de cima (m acima da base)' + (o.mc == null ? ' · estimada' : ''), fmt2(hMarca(o, 'c')), mexeu(function (v) { var m = lerNumero(v || '', 0, 20); if (m === null) { toast('Altura inválida.'); return; } o.mc = m; acertarFlanges(o); }), { dec: true });
@@ -2912,9 +2919,13 @@ button:disabled{opacity:.38}
           else o.fl.push({ id: uid('fl'), tipo: tp, ang: D.ang, m: D.m, h: hMarca(o, D.m), bit: D.bit });
         }), fl ? 'sim' : '');
         if (!fl) return;
-        var gr = add2(g, 'div', null, 'grade2');
-        botao(gr, '↺ girar na caixa', mexeu(function () { fl.ang = (fl.ang + 315) % 360; }));
-        botao(gr, '↻ girar na caixa', mexeu(function () { fl.ang = (fl.ang + 45) % 360; }));
+        var gr = add2(g, 'div');      // ↺  desenho  ↻
+        gr.style.display = 'flex'; gr.style.alignItems = 'center'; gr.style.gap = '8px';
+        var b1 = botao(gr, '↺ girar', mexeu(function () { fl.ang = (fl.ang + 315) % 360; }));
+        gr.appendChild(miniCaixa(o, 104, fl));
+        var b2 = botao(gr, '↻ girar', mexeu(function () { fl.ang = (fl.ang + 45) % 360; }));
+        b1.style.flex = '1'; b2.style.flex = '1';
+        add2(g, 'p', direcaoFlange(o, fl));
         seg(g, [['c', 'Marcação de cima'], ['b', 'De baixo'], ['', 'Outra altura']], fl.m || '', mexeu(function (v) { fl.m = v || null; if (fl.m) fl.h = hMarca(o, fl.m); }));
         if (!fl.m) entrada(g, 'Altura acima da base da caixa (m)', fmt2(fl.h), mexeu(function (v) { var m = lerNumero(v || '', 0, 20); if (m === null) { toast('Altura inválida.'); return; } fl.h = m; }), { dec: true });
         else add2(g, 'p', 'Altura: ' + fmt2(fl.h) + ' m acima da base da caixa.');
@@ -2931,7 +2942,9 @@ button:disabled{opacity:.38}
           botao(gr, 'Espelhar para ' + cod, function () { guardarHistorico(); copiarFlanges(o, x.o, true); salvar(); render(); refazerFolha(); toast('Flanges espelhados para ' + cod + '.', 2500); });
         });
       }
-      botao(grupo(c, null), 'Pronto', fecharFolha, 'forte');
+      var gfim = grupo(c, null);
+      botao(gfim, 'Duplicar esta caixa (com os flanges)', function () { var s0 = acharSelDe(o); if (s0) { sel = s0; duplicarPeca(); } });
+      botao(gfim, 'Pronto', fecharFolha, 'forte');
     });
   }
   // Peça de hidráulica pelo menu “+ Adicionar”, sem precisar escolher a parede antes: entra no meio do ambiente, para arrastar.
@@ -3175,6 +3188,99 @@ button:disabled{opacity:.38}
     salvar(); render();
     toast('Parede do meio criada (espessura 0,15; troque em “Detalhes”). Agora toque onde fica a tampa da outra célula.', 6500);
     return Fd;
+  }
+
+  /* ---------- vista de cima da caixa na folha dos flanges e duplicar peça (desde a v3.16) ---------- */
+  // Quadradinho com a caixa vista de cima, como está na planta (mesmo giro da tela): paredes por perto com o número,
+  // muretas, tubos e os flanges. destaque = flange em foco (os outros ficam cinza); null = todos coloridos.
+  function miniCaixa(o, tam, destaque) {
+    var NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg');
+    sv.setAttribute('viewBox', '0 0 ' + tam + ' ' + tam); sv.setAttribute('width', tam); sv.setAttribute('height', tam);
+    sv.style.display = 'block'; sv.style.flex = 'none';
+    var el = function (tag, at, txt) { var e = document.createElementNS(NS, tag); for (var k in at) if (at[k] != null) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; sv.appendChild(e); return e; };
+    el('rect', { x: 0.5, y: 0.5, width: tam - 1, height: tam - 1, rx: 10, fill: '#f6f6f8', stroke: '#dcdce2' });
+    var x = caixasAgua().filter(function (q) { return q.o === o; })[0];
+    if (!x || !sala.temEscala) return sv;
+    var Q = quadCaixa(x.F, x.i, o), c = centroDe(Q), r = dist(Q[0], Q[1]) / 2, sc = T(c), k = tam * 0.27 / (r * vista.esc || 1), m2 = tam / 2;
+    var P = function (p) { var s = T(p); return { x: m2 + (s.x - sc.x) * k, y: m2 + (s.y - sc.y) * k }; };
+    var fonte = 'system-ui, -apple-system, Helvetica, sans-serif';
+    sala.formas.forEach(function (G, gf) {
+      for (var j = 0; j < nParedes(G); j++) {
+        var a = P(pA(G, j)), b = P(pB(G, j));
+        el('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), stroke: gf ? '#9a9ca2' : '#4a4c52', 'stroke-width': gf ? 3 : 5, 'stroke-linecap': 'round', 'stroke-dasharray': gf && lajeSobre(meio(pA(G, j), pB(G, j)), tolLaje(G.paredes[j])) ? '5 4' : null });
+        if (gf) continue;
+        var dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = clamp(((m2 - a.x) * dx + (m2 - a.y) * dy) / l2, 0, 1), q = { x: a.x + dx * t, y: a.y + dy * t };
+        var ox = q.x - m2, oy = q.y - m2, ol = Math.hypot(ox, oy) || 1, lb = { x: q.x + ox / ol * 11, y: q.y + oy / ol * 11 }, fora = false, mg = 11;
+        if (!(lb.x > mg && lb.x < tam - mg && lb.y > mg && lb.y < tam - mg)) {      // parede longe: o número vai para a borda, na direção dela
+          var sx = ox > 0 ? (tam - mg - m2) / ox : ox < 0 ? (mg - m2) / ox : Infinity, sy = oy > 0 ? (tam - mg - m2) / oy : oy < 0 ? (mg - m2) / oy : Infinity, sk = Math.min(sx, sy);
+          lb = { x: m2 + ox * sk, y: m2 + oy * sk }; fora = true;
+        }
+        el('circle', { cx: lb.x.toFixed(1), cy: lb.y.toFixed(1), r: 8, fill: '#fff', stroke: '#4a4c52', 'stroke-width': 1.2, 'stroke-dasharray': fora ? '2 2' : null });
+        el('text', { x: lb.x.toFixed(1), y: (lb.y + 3.5).toFixed(1), 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#4a4c52', 'font-family': fonte }, String(j + 1));
+      }
+    });
+    (amb.tubos || []).forEach(function (t) {
+      el('polyline', { points: t.pts.map(function (p) { var s = P(p); return s.x.toFixed(1) + ',' + s.y.toFixed(1); }).join(' '), fill: 'none', stroke: sisTubo(t).cor, 'stroke-width': 2, 'stroke-opacity': 0.55 });
+    });
+    caixasAgua().forEach(function (y) {      // outras caixas por perto
+      if (y.o === o) return;
+      var Qy = quadCaixa(y.F, y.i, y.o), cy = P(centroDe(Qy));
+      el('circle', { cx: cy.x.toFixed(1), cy: cy.y.toFixed(1), r: (dist(Qy[0], Qy[1]) / 2 * vista.esc * k).toFixed(1), fill: '#fff', stroke: '#b9bbc0', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+    });
+    var rr = r * vista.esc * k;
+    el('circle', { cx: m2, cy: m2, r: rr.toFixed(1), fill: '#fff', stroke: '#2b2d31', 'stroke-width': 2 });
+    el('text', { x: m2, y: m2 + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#8a8d92', 'font-family': fonte }, (cacheCod[o.id] || 'CX'));
+    (o.fl || []).forEach(function (fl) {
+      var q = P(pontoFlange(x.F, x.i, o, fl)), ux = q.x - m2, uy = q.y - m2, ul = Math.hypot(ux, uy) || 1, on = !destaque || fl === destaque;
+      ux /= ul; uy /= ul;
+      var cor = on ? SIS_TUBO[FLANGE[fl.tipo].sis].cor : '#b9bbc0';
+      el('line', { x1: q.x.toFixed(1), y1: q.y.toFixed(1), x2: (q.x + ux * 7).toFixed(1), y2: (q.y + uy * 7).toFixed(1), stroke: cor, 'stroke-width': on ? 4 : 3 });
+      el('circle', { cx: q.x.toFixed(1), cy: q.y.toFixed(1), r: on && destaque ? 5.5 : 4, fill: on ? cor : '#fff', stroke: cor, 'stroke-width': 1.5 });
+      if (on || tam > 120) el('text', { x: (q.x + ux * 19).toFixed(1), y: (q.y + uy * 19 + 4).toFixed(1), 'text-anchor': 'middle', 'font-size': on && destaque ? 13 : 11, 'font-weight': 800, fill: cor, 'font-family': fonte }, FLANGE[fl.tipo].sig);
+    });
+    return sv;
+  }
+  // Para onde o flange aponta, como se vê na planta, e a parede que fica na frente dele (com a distância).
+  function direcaoFlange(o, fl) {
+    var x = caixasAgua().filter(function (q) { return q.o === o; })[0];
+    if (!x || !sala.temEscala) return '';
+    var c = centroDe(quadCaixa(x.F, x.i, o)), pf = pontoFlange(x.F, x.i, o, fl), a = T(c), b = T(pf);
+    var ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, NOMES = ['à direita', 'embaixo, à direita', 'embaixo', 'embaixo, à esquerda', 'à esquerda', 'em cima, à esquerda', 'em cima', 'em cima, à direita'];
+    var txt = NOMES[((Math.round(ang / 45) % 8) + 8) % 8];
+    var u = vec(c, pf), ul = Math.hypot(u.x, u.y) || 1, best = null;
+    u = { x: u.x / ul, y: u.y / ul };
+    sala.formas.forEach(function (G, gf) {
+      for (var j = 0; j < nParedes(G); j++) {
+        var rc = cortaLinha(c, u, pA(G, j), pB(G, j));
+        if (rc && rc.t > ul - 1e-6 && (!best || rc.t < best.t)) best = { t: rc.t, f: gf, j: j };
+      }
+    });
+    if (best) txt += ' · de frente para ' + (best.f ? 'a mureta / parede interna' : 'a parede ' + (best.j + 1)) + ' (a ' + fmt2(best.t - ul) + ' m)';
+    return 'Na planta: ' + txt + '.';
+  }
+  // Duplica a peça selecionada (caixa d'água, bomba, móvel), com tudo: modelo, medidas, altura da base, flanges e marcações.
+  // A cópia fica ao lado, na mesma parede e no mesmo afastamento; se não couber, vai para a frente.
+  function acharSelDe(o) {      // seleção { t: 'el' } da peça o
+    var r = null;
+    sala.formas.forEach(function (F, f) { F.paredes.forEach(function (w, i) { var k = (w.el || []).indexOf(o); if (k >= 0) r = { t: 'el', f: f, i: i, k: k }; }); });
+    return r;
+  }
+  function duplicarPeca() {
+    if (!sel || sel.t !== 'el') return;
+    var F = sala.formas[sel.f], i = sel.i, o = itemSel(sel);
+    if (!o || !ELEM[o.tipo].caixa) return;
+    guardarHistorico();
+    var n = copia(o), g = posParede(F, i, o), w = g.w, L = g.L, fu = o.fundo != null ? o.fundo : ELEM[o.tipo].fundo, s2 = null;
+    n.id = uid('el');
+    if (n.fl) n.fl = n.fl.map(function (fl) { var y = copia(fl); y.id = uid('fl'); return y; });
+    n.dist = null; n.ref = 'a';
+    if (g.s + 2 * w + 0.3 <= L + 1e-9) s2 = g.s + w + 0.3; else if (g.s - w - 0.3 >= -1e-9) s2 = g.s - w - 0.3;
+    if (s2 != null) n.frac = (s2 + w / 2) / (L || 1);
+    else { n.afastC = (o.afast != null ? o.afast : (o.afastC || 0)) + fu + 0.3; n.afast = null; }
+    F.paredes[i].el.push(n);
+    sel = { t: 'el', f: sel.f, i: i, k: F.paredes[i].el.length - 1 };
+    fecharFolha(); salvar(); render();
+    toast(ELEM[o.tipo].nome + ' duplicada' + (n.fl && n.fl.length ? ', com os ' + n.fl.length + ' flanges' : '') + '. Arraste para o lugar.', 4500, { rot: '↶ Desfazer', fn: desfazer });
   }
 
   /* ---------- vigas ---------- */
@@ -6624,6 +6730,8 @@ button:disabled{opacity:.38}
             a2 = linhaCampos(cs, at).concat([{ t: '⇄', w: 0.62, f: function () { espelharPorta(1); } }, { t: '⇅', w: 0.62, f: function () { espelharPorta(2); } }]);
           } else if (sel.t === 'el' && oi.tipo === 'banco') {
             a2 = linhaCampos(cs, at, true).concat([{ t: oi.aberto ? 'Aberto' : 'Fechado', c: 'sim', w: 2, f: alternarBanco }]);
+          } else if (sel.t === 'el' && oi.tipo === 'cx_agua') {
+            a2 = linhaCampos(cs, at, true).concat([{ t: 'Duplicar', w: 1.35, f: duplicarPeca }]);
           } else if (sel.t === 'el' && ELEM[oi.tipo].movel) {
             a2 = linhaCampos(cs, at, true).concat([{ t: '↻ 90°', w: 1.25, f: girarMovel }]);
           } else if (sel.t === 'el' && ELEM[oi.tipo].equip) {
@@ -7356,6 +7464,7 @@ button:disabled{opacity:.38}
         add2(g, 'p', o.pos === 'nicho' ? 'Nicho dentro da parede: meça largura, altura e profundidade do nicho (opcionais).' : o.pos === 'banco' ? 'Embaixo do banco: a distância do canto é ao longo da parede; o afastamento é da parede até o bico (opcional).' : 'Bico saindo direto da face da parede.');
       }
       if (ELEM[o.tipo].caixa) {
+        botao(g, 'Duplicar (com todas as características)', duplicarPeca);
         rotulo(g, 'Ângulo com a parede de trás');
         seg(g, [[0, '0°'], [15, '15°'], [30, '30°'], [45, '45°'], [60, '60°'], [90, '90°']], Math.abs(o.ang || 0), mexeu(function (v) { o.ang = (o.ang < 0 ? -1 : 1) * v; }));
         var ea = entrada(g, 'Outro ângulo (graus)', o.ang ? String(Math.abs(o.ang)).replace('.', ',') : '', mexeu(function (v) { var n = lerNumero(v || '0', 0, 180); if (n != null) o.ang = (o.ang < 0 ? -1 : 1) * n; }), { dec: true });
@@ -9943,6 +10052,7 @@ button:disabled{opacity:.38}
     laje: { muretas: muretasDaRegiao, chao: zChao, sob: trechosSobLaje, sobre: lajeSobre },
     rede: redeDaPeca, religar: religarPecas,
     corteTubo: { criar: tuboNoCorte, proj: function () { return projTubosCorte; } },
+    duplicar: duplicarPeca, mini: miniCaixa, direcao: direcaoFlange,
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
     pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
