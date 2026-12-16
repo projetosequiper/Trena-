@@ -210,7 +210,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.16</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.17</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -367,7 +367,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.16';
+  var VERSAO = '3.17';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -5483,7 +5483,7 @@ button:disabled{opacity:.38}
       if (r.pts.length < 3 || r.cota == null) return;
       var zs = r.pts.map(function (q) { return cotaReg(r, q); }), o = obj(r.laje ? 3 : 1, centroDe(r.pts), r.laje ? r.cota - espLaje(r) / 2 : zBase);
       for (var j = 0; j < r.pts.length; j++) { var j2 = (j + 1) % r.pts.length, zb = r.laje ? r.cota - espLaje(r) : zBase; face(o.f, [P3(r.pts[j], zb), P3(r.pts[j2], zb), P3(r.pts[j2], zs[j2]), P3(r.pts[j], zs[j])], COR3.nivel); }
-      if (r.laje) face(o.f, r.pts.map(function (q) { return P3(q, r.cota - espLaje(r)); }), COR3.nivel);
+      if (r.laje) { face(o.f, r.pts.map(function (q) { return P3(q, r.cota - espLaje(r)); }), COR3.nivel); o.laje = { pts: r.pts, cota: r.cota }; }
       face(o.f, r.pts.map(function (q, j) { return P3(q, zs[j]); }), COR3.nivel);
     });
     amb.elems.forEach(function (e) {
@@ -5728,6 +5728,18 @@ button:disabled{opacity:.38}
       var base = [{ x: j.p.x - h, y: j.p.y - h }, { x: j.p.x + h, y: j.p.y - h }, { x: j.p.x + h, y: j.p.y + h }, { x: j.p.x - h, y: j.p.y + h }];
       for (var n = Math.max(1, Math.ceil((z1 - z0) / 0.45)), q = 0; q < n; q++) prisma(obj(3, j.p), base, z0 + (z1 - z0) * q / n, z0 + (z1 - z0) * (q + 1) / n, sisTubo(t).cor);
     });
+    var lajes3 = O.filter(function (o) { return o.laje; });
+    if (lajes3.length) O.forEach(function (o) {
+      if (o.laje || o.cam !== 3 || !o.f.length) return;
+      var zmin = Infinity;
+      o.f.forEach(function (f) { f.p.forEach(function (q) { if (q.z < zmin) zmin = q.z; }); });
+      lajes3.forEach(function (lj) {
+        if (zmin < lj.laje.cota - 0.03) return;
+        var em = dentro(o.ref, lj.laje.pts);
+        for (var j = 0; j < lj.laje.pts.length && !em; j++) if (distSegmento(o.ref, lj.laje.pts[j], lj.laje.pts[(j + 1) % lj.laje.pts.length]).d < 0.08) em = true;
+        if (em && (!o.sobre || lj.laje.cota > o.sobre.laje.cota)) o.sobre = lj;
+      });
+    });
     return O;
   }
   function abrir3D() {
@@ -5782,8 +5794,16 @@ button:disabled{opacity:.38}
       var cam = o.cam, faces = o.f;
       if (o.parede && !deFundo(o)) { cam = 4; faces = o.baixa; }
       if (o.daParede && !deFundo(o.daParede)) return;
-      if (faces.length) lista.push({ cam: cam, d: prof(o.ref, o.zr), f: faces });
+      if (faces.length) lista.push({ cam: cam, d: prof(o.ref, o.zr), f: faces, o: o });
     });
+    // o que está em cima de uma laje apoiada é pintado depois dela, mesmo estando mais ao fundo que o meio da laje
+    lista.forEach(function (x) {
+      var lj = x.o.sobre;
+      if (!lj || x.cam !== 3) return;
+      var dl = prof(lj.ref, lj.zr);
+      if (x.d <= dl) x.d = dl + 2e-4 / (1 + Math.exp(dl - x.d));      // logo depois da laje, mantendo a ordem entre eles
+    });
+    v3.ult = lista;
     lista.sort(function (a, b) { return a.cam - b.cam || a.d - b.d; });
     ctx.setTransform(v3.dpr, 0, 0, v3.dpr, 0, 0);
     ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);

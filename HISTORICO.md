@@ -266,6 +266,15 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.17 (16/12/2026): 3D — o que está em cima da laje é pintado depois dela
+
+Feita no chat do Claude (nuvem), em cima da v3.16 (commit 97cc593). O usuário duplicou a caixa em cima da laje e mandou o 3D: a cópia parecia estar no chão, atrás da laje, apesar de a altura estar certa na planta. Mudaram o `index.html` e o `sw.js`.
+
+- **Causa:** não era a altura (no modelo 3D as duas caixas tinham a base em 1,10, em cima da laje; conferido na v3.16). Era a ordem de pintura: a laje é um objeto só, ordenado pela profundidade do centro dela; a caixa mais ao fundo que o meio da laje era pintada antes e a laje cobria a parte de baixo dela. Não tinha a ver com duplicar: qualquer peça na metade de trás da laje sofria o mesmo.
+- **Correção:** a laje guarda o contorno e a cota (`o.laje`); no fim de `construir3D`, cada objeto da camada 3 com o centro dentro do contorno (folga de 8 cm) e nenhum ponto abaixo do topo da laje (folga de 3 cm) é marcado `o.sobre = laje` (caixas, flanges, tubos, bombas). Em `render3D`, quem tem `sobre` e ficaria antes da laje passa a ser pintado logo depois dela, mantendo a ordem entre eles. `v3.ult` guarda a última lista ordenada (para teste).
+
+Testes: `t47.py` reproduz o caso (ambiente 3,88 × 3,00, laje a 1,10, caixa e cópia lado a lado): na v3.16 a base das duas caixas já estava em 1,10 no modelo e a imagem mostrava a do fundo escondida; na v3.17 as duas são pintadas depois da laje nas quatro vistas (Girar 90°), conferido também a olho. `t46`–`t33`, `t26`, `t25` passam; levantamento antigo igual na v3.16 e na v3.17. Não testado no iPhone.
+
 ### v3.16 (16/12/2026): vista de cima da caixa na folha dos flanges; duplicar peça
 
 Feita no chat do Claude (nuvem), em cima da v3.15 (commit 130aa0f). O usuário mandou um print da folha dos flanges: os botões de girar são bons, mas a folha cobre o desenho e não dá para ver o resultado; pediu um ícone reduzido ou um trecho da caixa mostrando onde fica cada flange. Pediu também para duplicar a caixa com todas as características (não existia: só “Duplicar ambiente”). Mudaram o `index.html` e o `sw.js`.
