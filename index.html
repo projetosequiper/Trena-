@@ -217,7 +217,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.24</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.25</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -336,7 +336,7 @@ button:disabled{opacity:.38}
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
       <p><b>Tubulação:</b> “+ Adicionar” → Tubulação. Escolha o sistema e a bitola, meça a altura (do piso até embaixo do tubo) e desenhe o caminho com o dedo: a altura vale para os próximos tubos até você medir outra. Começando o traço em cima de um tubo, sai uma saída dele, na mesma altura (é assim que se faz o barrilete: o tubo principal e um traço para cada saída). Toque num tubo para medir a distância até a parede, o comprimento da ponta ou trocar a bitola; “+ Reg.” põe o registro onde você tocou, já alinhado, e “Virar” troca o lado da manopla. Para o tubo subir ou descer, toque no tubo, depois no nó, e meça “Segue a”. Na ponta, “Prumada” marca a coluna que desce ou sobe. O 3D mostra os tubos nas alturas, para conferir.</p>
-      <p><b>Elétrica:</b> “+ Adicionar” → Elétrica. Tomada baixa, média ou alta, interruptor, arandela, ponto de força e quadro: toque junto à parede onde fica o ponto (dá para marcar vários seguidos) e meça do canto até o meio da caixa. A luminária de teto vai em qualquer ponto da planta, medida até duas paredes. Tomada e interruptor têm caixa 4x2 ou 4x4 (botão no painel); luminárias, 3x3. A altura em branco vale a padrão (tomada baixa 0,30, média 1,30, alta 2,00; interruptor 1,10; arandela 2,20): meça só a que for diferente. Símbolos da NBR 5444: tomada é triângulo (baixa vazado, média meio cheio, alta cheio), interruptor é bolinha cheia (uma por tecla), luminária é círculo com X.</p>
+      <p><b>Elétrica:</b> “+ Adicionar” → Elétrica. Tomada baixa, média ou alta, interruptor, arandela, ponto de força e quadro: toque junto à parede onde fica o ponto (dá para marcar vários seguidos) e meça do canto até o meio da caixa. A luminária de teto vai em qualquer ponto da planta, medida até duas paredes. Tomada e interruptor têm caixa 4x2 ou 4x4 (botão no painel); luminárias, 3x3. A altura em branco vale a padrão (tomada baixa 0,30, média 1,30, alta 2,00; interruptor 1,10; arandela 2,20): meça só a que for diferente. Símbolos da NBR 5444: tomada é triângulo apontando para fora da parede (baixa vazado, média meio cheio, alta cheio), interruptor é bolinha cheia (uma por tecla), luminária é círculo com X.</p>
       <p><b>Eletroduto e eletrocalha:</b> “+ Adicionar” → Eletroduto (1/2" a 4") ou Eletrocalha (50×50 a 500×100 mm). Funcionam como a tubulação: meça a altura ou toque em “No teto” / “No piso” e desenhe o caminho. Terminando numa tomada, interruptor ou luminária, o eletroduto liga nela e desce até a caixa (no corte, no 3D, no IFC e no comprimento). Eletroduto no piso sai tracejado na planta. Eles não se ligam aos tubos da hidráulica.</p>
       <p><b>Zoom:</b> abra dois dedos sobre o desenho ou use os botões + e − no canto. Com zoom, arraste um dedo no vazio para andar pelo desenho; ⤢ volta a mostrar tudo.</p>
       <p><b>Porta:</b> com a porta selecionada, ⇄ troca o lado da dobradiça e ⇅ troca entre abrir para dentro e para fora.</p>
@@ -381,7 +381,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.24';
+  var VERSAO = '3.25';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -10207,9 +10207,10 @@ button:disabled{opacity:.38}
     var P = function (al, sa) { var dd = d0 + sa; return { x: t.C.x + w.ux * al + w.nx * sd * dd, y: t.C.y + w.uy * al + w.ny * sd * dd }; };
     linha(g, P(0, 0), P(0, L0), cor, 1.2, cam);
     if (o.tipo === 'tomada') {
-      var hT = 9 * U, bw = hT / Math.sqrt(3), nv = nivelEl(o), A = P(0, L0), B1 = P(-bw, L0 + hT), B2 = P(bw, L0 + hT);
-      poli(g, [A, B1, B2], true, { fill: nv === 'alta' ? cor : '#fff', stroke: cor, w: 1.3 }, cam);
-      if (nv === 'media') poli(g, [A, P(0, L0 + hT), B2], true, { fill: cor, stroke: cor, w: 0.6 }, cam);
+      // tomada aponta para fora da parede: base no traço, ponta para dentro do ambiente (ponta na parede é o símbolo de telefone)
+      var hT = 9 * U, bw = hT / Math.sqrt(3), nv = nivelEl(o), V = P(0, L0 + hT), B1 = P(-bw, L0), B2 = P(bw, L0);
+      poli(g, [B1, B2, V], true, { fill: nv === 'alta' ? cor : '#fff', stroke: cor, w: 1.3 }, cam);
+      if (nv === 'media') poli(g, [P(0, L0), B2, V], true, { fill: cor, stroke: cor, w: 0.6 }, cam);
       prof = L0 + hT;
     } else if (o.tipo === 'interruptor') {
       var n = Math.max(1, Math.min(3, o.teclas || 1)), r = 2.6 * U, ps = 5.8 * U;

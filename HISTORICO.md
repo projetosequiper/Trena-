@@ -266,6 +266,10 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.25 (17/12/2026): tomada apontando para fora da parede
+
+Correção pedida pelo usuário ao ver a legenda: o triângulo com a ponta encostada na parede, que a v3.24 desenhava para a tomada, é o símbolo de **telefone** na NBR 5444; a tomada aponta para fora. Agora o traço sai da parede e chega no meio da base do triângulo, e a ponta fica para dentro do ambiente (baixa vazado, média com a metade cheia do meio da base até a ponta, alta cheio). Só mudou o desenho da tomada (`desenharPontoEl`) e o texto da ajuda; o resto é igual à v3.24. Testes: `t55.py` (orientação nas paredes de cima e da direita, traço no meio da base, metade cheia da média), `t54.py`, `t53.py`, `t52.py`; `reg.py` e `cis1.py` iguais à v3.24. Em discussão com o usuário (ainda não feito): nomenclatura típica nos pontos (TUG/TUE, S, S2, S3w, S4w, letra de comando, circuito entre traços, potência, QDC).
+
 ### v3.24 (17/12/2026): elétrica na planta — tomadas, interruptores, luminárias, eletrodutos e eletrocalha
 
 Feita no chat do Claude (nuvem), em cima da v3.23 (commit 9282420). Pedido do usuário: pôr na planta os símbolos de luminária, tomada baixa, média e alta e interruptor; informar a caixa 4x2" ou 4x4" das tomadas e interruptores; luminária de teto ou arandela em caixa 3x3"; lançar eletrodutos de 1/2", 3/4", 1" etc.; e ter eletrocalha na biblioteca. Mudaram o `index.html` e o `sw.js`.
