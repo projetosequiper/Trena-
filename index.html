@@ -217,7 +217,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.23</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.24</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -336,6 +336,8 @@ button:disabled{opacity:.38}
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
       <p><b>Tubulação:</b> “+ Adicionar” → Tubulação. Escolha o sistema e a bitola, meça a altura (do piso até embaixo do tubo) e desenhe o caminho com o dedo: a altura vale para os próximos tubos até você medir outra. Começando o traço em cima de um tubo, sai uma saída dele, na mesma altura (é assim que se faz o barrilete: o tubo principal e um traço para cada saída). Toque num tubo para medir a distância até a parede, o comprimento da ponta ou trocar a bitola; “+ Reg.” põe o registro onde você tocou, já alinhado, e “Virar” troca o lado da manopla. Para o tubo subir ou descer, toque no tubo, depois no nó, e meça “Segue a”. Na ponta, “Prumada” marca a coluna que desce ou sobe. O 3D mostra os tubos nas alturas, para conferir.</p>
+      <p><b>Elétrica:</b> “+ Adicionar” → Elétrica. Tomada baixa, média ou alta, interruptor, arandela, ponto de força e quadro: toque junto à parede onde fica o ponto (dá para marcar vários seguidos) e meça do canto até o meio da caixa. A luminária de teto vai em qualquer ponto da planta, medida até duas paredes. Tomada e interruptor têm caixa 4x2 ou 4x4 (botão no painel); luminárias, 3x3. A altura em branco vale a padrão (tomada baixa 0,30, média 1,30, alta 2,00; interruptor 1,10; arandela 2,20): meça só a que for diferente. Símbolos da NBR 5444: tomada é triângulo (baixa vazado, média meio cheio, alta cheio), interruptor é bolinha cheia (uma por tecla), luminária é círculo com X.</p>
+      <p><b>Eletroduto e eletrocalha:</b> “+ Adicionar” → Eletroduto (1/2" a 4") ou Eletrocalha (50×50 a 500×100 mm). Funcionam como a tubulação: meça a altura ou toque em “No teto” / “No piso” e desenhe o caminho. Terminando numa tomada, interruptor ou luminária, o eletroduto liga nela e desce até a caixa (no corte, no 3D, no IFC e no comprimento). Eletroduto no piso sai tracejado na planta. Eles não se ligam aos tubos da hidráulica.</p>
       <p><b>Zoom:</b> abra dois dedos sobre o desenho ou use os botões + e − no canto. Com zoom, arraste um dedo no vazio para andar pelo desenho; ⤢ volta a mostrar tudo.</p>
       <p><b>Porta:</b> com a porta selecionada, ⇄ troca o lado da dobradiça e ⇅ troca entre abrir para dentro e para fora.</p>
       <p><b>Banco (sauna):</b> selecione a parede do banco e use “+ Item” → Banco, ou desenhe a linha da frente do banco e toque em “Virar banco”. O botão “Aberto / Fechado” fica no painel: banco fechado desconta do volume.</p>
@@ -379,7 +381,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.23';
+  var VERSAO = '3.24';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1205,6 +1207,11 @@ button:disabled{opacity:.38}
   ['cx_agua', 'bomba_scala2', 'bomba_twin', 'bomba'].forEach(function (k) { ELEM[k].amb = ['generico', 'deposito', 'cobertura']; ELEM[k].hidro = 1; ELEM[k].campos = ['larg', 'dist', 'afast', 'fundo', 'h', 'alt']; });
   ELEM.cx_agua.redondo = 1;
   ['quadro', 'tomada', 'ponto_agua'].forEach(function (k) { ELEM[k].amb = ELEM[k].amb.concat(['cobertura']); });
+  // Elétrica (desde a v3.24): tomada baixa / média / alta e interruptor em caixa 4x2 ou 4x4; luminária de teto e arandela em caixa 3x3.
+  ELEM.luminaria.nome = 'Arandela';
+  ELEM.interruptor = { nome: 'Interruptor', sig: 'I', onde: 'parede', amb: SECOS, campos: ['dist', 'alt'] };
+  ELEM.luminaria_teto = { nome: 'Luminária de teto', sig: 'LU', onde: 'piso', amb: SECOS, campos: ['am0', 'am1'] };
+  ['ponto_forca', 'quadro', 'tomada', 'interruptor', 'luminaria', 'luminaria_teto'].forEach(function (k) { ELEM[k].ele = 1; });
   // Caixas d'água de catálogo: [litros, diâmetro de fora (com tampa), altura (com tampa), diâmetro da base]. Medidas aproximadas,
   // dos manuais técnicos da Fortlev (caixa d'água 06/2020; tanque) e das fichas da Acqualimp. A Fortlev de 750 L ficou de fora:
   // as fontes trazem medidas diferentes. O que for medido na obra vale no lugar do catálogo.
@@ -1215,7 +1222,9 @@ button:disabled{opacity:.38}
     { marca: 'Acqualimp', linha: '+Green / Básica', itens: [[1000, 1.55, 0.91, 1.23], [2000, 1.90, 1.23, 1.57]] }
   ];
   function rotuloCampoEl(o, c) { var d = ELEM[o.tipo]; return d.redondo && c === 'larg' ? 'Diâm.' : (d.hidro && c === 'alt' ? 'Base' : CAMPO[c]); }
-  function setCampoEl(o, c) { return ELEM[o.tipo].redondo && c === 'larg' ? function (m) { o.larg = m; o.fundo = m; } : prop(o, c); }
+  function setCampoEl(o, c) {
+    if (o.tipo === 'tomada' && c === 'alt' && o.nivel) return function (m) { o.alt = m; if (m != null) o.nivel = nivelDeAlt(m); };      // a altura medida acerta o nível
+    return ELEM[o.tipo].redondo && c === 'larg' ? function (m) { o.larg = m; o.fundo = m; } : prop(o, c); }
   function nomeCaixaAgua(o) { return o.vol ? fmtLitros(o.vol) + (o.marca ? ' ' + o.marca + (o.linha ? ' ' + o.linha : '') : '') : null; }
   // Resumo da hidráulica do ambiente: reserva das caixas d'água e bombas.
   function linhasHidro() {
@@ -1225,10 +1234,11 @@ button:disabled{opacity:.38}
     if (cx.length) L.push('Reserva: ' + cx.length + (cx.length > 1 ? ' caixas d’água' : ' caixa d’água') + (tot ? ', ' + fmtLitros(tot) + (cx.length > 1 ? ' no total' : '') : '') + (sem ? ' (' + sem + ' sem volume informado)' : ''));
     var nb = [['bomba_twin', 'conjunto Twin Scala2', 'conjuntos Twin Scala2'], ['bomba_scala2', 'Scala2', 'Scala2'], ['bomba', 'bomba genérica', 'bombas genéricas']].map(function (b) { var n = elementos(b[0]).length; return n ? n + ' ' + (n > 1 ? b[2] : b[1]) : ''; }).filter(Boolean);
     if (nb.length) L.push('Bombas: ' + nb.join(', '));
-    if (amb.tubos && amb.tubos.length) {
+    var nH = (amb.tubos || []).filter(function (t) { return !ehEl(t); }).length;
+    if (nH) {
       var Jt = juncoesTubos(), lt = 0, nr = 0;
-      amb.tubos.forEach(function (t, k) { lt += compTubo(k, Jt); nr += t.regs.length; });
-      L.push('Tubulação: ' + amb.tubos.length + (amb.tubos.length > 1 ? ' tubos, ' : ' tubo, ') + fmt2(lt) + ' m' + (nr ? ', ' + nr + (nr > 1 ? ' registros' : ' registro') : ''));
+      amb.tubos.forEach(function (t, k) { if (ehEl(t)) return; lt += compTubo(k, Jt); nr += t.regs.length; });
+      L.push('Tubulação: ' + nH + (nH > 1 ? ' tubos, ' : ' tubo, ') + fmt2(lt) + ' m' + (nr ? ', ' + nr + (nr > 1 ? ' registros' : ' registro') : ''));
     }
     return L;
   }
@@ -2109,6 +2119,24 @@ button:disabled{opacity:.38}
     gas: { nome: 'Gás', sig: 'GÁS', cor: '#b8860b', cam: 'TUBO_GAS' }
   };
   var ORDEM_SIS = ['af', 'aq', 'rec', 'ext', 'inc', 'ap', 'es', 'gas'];
+  // Elétrica (desde a v3.24): eletroduto e eletrocalha usam a ferramenta de tubo, com os sistemas marcados el: 1.
+  SIS_TUBO.ele = { nome: 'Eletroduto', sig: 'ELE', cor: '#8e24aa', cam: 'ELETRODUTO', el: 1 };
+  SIS_TUBO.cal = { nome: 'Eletrocalha', sig: 'EC', cor: '#37474f', cam: 'ELETROCALHA', el: 1 };
+  var ORDEM_SIS_EL = ['ele', 'cal'];
+  // diâmetro externo aproximado do eletroduto rígido (m), por bitola
+  var DE_ELE = { '1/2"': 0.021, '3/4"': 0.026, '1"': 0.033, '1.1/4"': 0.042, '1.1/2"': 0.048, '2"': 0.059, '2.1/2"': 0.075, '3"': 0.088, '4"': 0.113 };
+  // eletrocalha: largura × altura (mm)
+  var CALHAS = ['50×50', '75×50', '100×50', '150×50', '200×50', '300×50', '100×75', '150×75', '200×75', '300×75', '100×100', '150×100', '200×100', '300×100', '400×100', '500×100'];
+  var NIVEL_EL = { baixa: { nome: 'Baixa', h: 0.30 }, media: { nome: 'Média', h: 1.30 }, alta: { nome: 'Alta', h: 2.00 } };
+  var ORDEM_NIVEL = ['baixa', 'media', 'alta'];
+  var ALT_INTERRUPTOR = 1.10, ALT_ARANDELA = 2.20;
+  var CAIXAS_EL = ['4x2', '4x4'];
+  var PLACA_EL = { '4x2': { w: 0.072, h: 0.116 }, '4x4': { w: 0.116, h: 0.116 }, '3x3': { w: 0.10, h: 0.10 } };      // espelho de cada caixa (m)
+  var OPCOES_EL = [[{ tipo: 'tomada', nivel: 'baixa' }, 'Tomada baixa'], [{ tipo: 'tomada', nivel: 'media' }, 'Tomada média'], [{ tipo: 'tomada', nivel: 'alta' }, 'Tomada alta'],
+    [{ tipo: 'interruptor' }, 'Interruptor'], [{ tipo: 'luminaria_teto' }, 'Luminária de teto'], [{ tipo: 'luminaria' }, 'Arandela'], [{ tipo: 'ponto_forca' }, 'Ponto de força'], [{ tipo: 'quadro' }, 'Quadro elétrico']];
+  var NOMES_EL = [['tomada_baixa', 'tomada baixa', 'tomadas baixas'], ['tomada_media', 'tomada média', 'tomadas médias'], ['tomada_alta', 'tomada alta', 'tomadas altas'], ['interruptor', 'interruptor', 'interruptores'],
+    ['luminaria_teto', 'luminária de teto', 'luminárias de teto'], ['luminaria', 'arandela', 'arandelas'], ['ponto_forca', 'ponto de força', 'pontos de força'], ['quadro', 'quadro elétrico', 'quadros elétricos']];
+  var famTubo = 'h', cxCarimbo = '4x2';      // ferramenta de tubo aberta para a hidráulica ('h') ou a elétrica ('e'); caixa da última tomada / interruptor
   // diâmetro externo aproximado (m) de cada bitola, só para a espessura no desenho e no 3D
   var DE_TUBO = { '1/2"': 0.020, '3/4"': 0.025, '1"': 0.032, '1.1/4"': 0.040, '1.1/2"': 0.050, '2"': 0.060, '2.1/2"': 0.075, '3"': 0.085, '4"': 0.110 };
   var REG_TUBO = {
@@ -2119,16 +2147,21 @@ button:disabled{opacity:.38}
     vent: { nome: 'Ventilação (sobe)', pl: 'ventilações', sig: 'VT' }
   };
   var ORDEM_REG = ['gaveta', 'esfera', 'pressao', 'retencao', 'vent'];
-  function tbp() { if (!amb.tbp) amb.tbp = { sis: 'af', bit: '1"', h: null, reg: 'gaveta' }; return amb.tbp; }
+  function tbpH() { if (!amb.tbp) amb.tbp = { sis: 'af', bit: '1"', h: null, reg: 'gaveta' }; return amb.tbp; }
+  function tbp() { return famTubo === 'e' ? tbe() : tbpH(); }
   function sisTubo(t) { return SIS_TUBO[t.sis] || SIS_TUBO.af; }
-  function deTubo(t) { return DE_TUBO[t.bit] || 0.032; }
+  function deTubo(t) {      // diâmetro externo; na eletrocalha, a altura dela
+    if (t.sis === 'cal') return dimCalha(t.bit).h;
+    if (t.sis === 'ele') return DE_ELE[t.bit] || 0.026;
+    return DE_TUBO[t.bit] || 0.032;
+  }
   function nTrechos(t) { return t.pts.length - 1; }
   function zIni(t, s) { return t.hs[s].h; }
   function zFim(t, s) { var x = t.hs[s]; return x.h == null ? null : (x.h1 != null ? x.h1 : x.h); }
   function zTubo(t, s, u) { var a = zIni(t, s), b = zFim(t, s); return a == null ? null : a + (b - a) * u; }
   function pontoTubo(t, s, u) { return lerp(t.pts[s], t.pts[s + 1], u); }
   function compTrecho(t, s) { var L = dist(t.pts[s], t.pts[s + 1]), a = zIni(t, s), b = zFim(t, s); return a == null || a === b ? L : Math.hypot(L, b - a); }
-  function nomeTubo(k) { var t = amb.tubos[k]; return 'Tubo T' + (k + 1) + ' ' + sisTubo(t).sig + (t.bit ? ' ' + t.bit : ''); }
+  function nomeTubo(k) { var t = amb.tubos[k]; return ehEl(t) ? sisTubo(t).nome + ' ' + codTubo(k) + (t.bit ? ' ' + t.bit : '') : 'Tubo ' + codTubo(k) + ' ' + sisTubo(t).sig + (t.bit ? ' ' + t.bit : ''); }
   // Trechos seguidos na mesma altura do trecho s (a corrida reta de que ele faz parte). Trecho inclinado é uma corrida sozinho.
   function corridaTubo(t, s) {
     var v = t.hs[s].h, a = s, b = s, igual = function (i) { return t.hs[i].h1 == null && t.hs[i].h === v; };
@@ -2141,7 +2174,7 @@ button:disabled{opacity:.38}
   function setAlturaTubo(t, s, m, lado) {
     var r = corridaTubo(t, s), a = lado === 1 ? s : r[0], b = lado === -1 ? s : r[1];
     for (var i = a; i <= b; i++) t.hs[i].h = m;
-    if (m != null) tbp().h = m;
+    if (m != null) tbpDe(t).h = m;
   }
   // Pontas de tubo encostadas em outro tubo (saída em tê ou continuação): [{k, n, k2, s2, u2, p, z1, z2}]
   function juncoesTubos() {
@@ -2150,7 +2183,7 @@ button:disabled{opacity:.38}
       [0, t.pts.length - 1].forEach(function (n, e) {
         var p = t.pts[n], best = null, bd = tol;
         amb.tubos.forEach(function (q, k2) {
-          if (k2 === k) return;
+          if (k2 === k || ehEl(q) !== ehEl(t)) return;
           for (var i = 0; i < nTrechos(q); i++) { var r = distSegmento(p, q.pts[i], q.pts[i + 1]); if (r.d < bd) { bd = r.d; best = { k2: k2, s2: i, u2: r.t }; } }
         });
         if (!best) return;
@@ -2168,6 +2201,7 @@ button:disabled{opacity:.38}
     for (i = 0; i < nTrechos(t); i++) L += compTrecho(t, i);
     for (i = 1; i < nTrechos(t); i++) { var a = zFim(t, i - 1), b = zIni(t, i); if (a != null && b != null) L += Math.abs(a - b); }
     (J || juncoesTubos()).forEach(function (j) { if (j.k === k && j.z1 != null && j.z2 != null) L += Math.abs(j.z1 - j.z2); });
+    [0, t.pts.length - 1].forEach(function (n) { var qc = quedaCx(t, n); if (qc) L += Math.abs(qc.ze - qc.z); });      // eletroduto: desce até a caixa
     return L;
   }
   // Parede do contorno paralela ao trecho e mais perto dele (para a medida "até a parede"). −1 se não houver.
@@ -2183,12 +2217,12 @@ button:disabled{opacity:.38}
     }
     return best;
   }
-  function distTrechoParede(t, s, w) { return distLinha(sala.formas[0], w, meio(t.pts[s], t.pts[s + 1])) - deTubo(t) / 2; }
+  function distTrechoParede(t, s, w) { return distLinha(sala.formas[0], w, meio(t.pts[s], t.pts[s + 1])) - largTubo(t) / 2; }
   // Pontas de outros tubos encostadas no tubo t (antes de mexer nele) e o lugar delas no tubo.
   function ligadosAoTubo(t) {
     var L = [];
     amb.tubos.forEach(function (q) {
-      if (q === t) return;
+      if (q === t || ehEl(q) !== ehEl(t)) return;
       [0, q.pts.length - 1].forEach(function (n) {
         var best = null, bd = 0.02;
         for (var i = 0; i < nTrechos(t); i++) { var r = distSegmento(q.pts[n], t.pts[i], t.pts[i + 1]); if (r.d < bd) { bd = r.d; best = { q: q, n: n, s: i, u: r.t }; } }
@@ -2254,7 +2288,7 @@ button:disabled{opacity:.38}
 
   // Campos medíveis de um tubo: trecho (altura, distância até a parede, comprimento da ponta), nó (altura antes e depois) ou registro.
   function camposTubo(s) {
-    var o = amb.tubos[s.k], L = [], nt = nTrechos(o), OA = { min: 0, max: 60 };
+    var o = amb.tubos[s.k], L = [], nt = nTrechos(o), OA = { min: ehEl(o) ? -0.5 : 0, max: 60 };
     if (s.r != null) {
       var rg = o.regs[s.r], Ls = dist(o.pts[rg.s], o.pts[rg.s + 1]);
       if (rg.v) return [campo('vh', 'Altura', rg.vh, function (m) { rg.vh = m; }, { min: 0, max: 60, obrig: false, longo: 'Do piso até o registro (' + nomeVert(o, noDoReg(rg)) + ')' })];
@@ -2273,7 +2307,7 @@ button:disabled{opacity:.38}
   }
   function rotuloTubo(s) {
     var o = amb.tubos[s.k], base = nomeTubo(s.k);
-    if (s.r != null) return REG_TUBO[o.regs[s.r].tipo].nome + ' · T' + (s.k + 1) + (o.regs[s.r].v ? ' · na ' + nomeVert(o, noDoReg(o.regs[s.r])) : '');
+    if (s.r != null) return REG_TUBO[o.regs[s.r].tipo].nome + ' · ' + codTubo(s.k) + (o.regs[s.r].v ? ' · na ' + nomeVert(o, noDoReg(o.regs[s.r])) : '');
     if (s.n != null) return base + ' · ' + (s.n === 0 || s.n === o.pts.length - 1 ? 'ponta' : 'nó ' + (s.n + 1));
     return base + (nTrechos(o) > 1 ? ' · trecho ' + ((s.s || 0) + 1) : '');
   }
@@ -2297,10 +2331,11 @@ button:disabled{opacity:.38}
 
   // Traço endireitado -> tubo. As pontas grudam em outro tubo que esteja perto (saída em tê ou continuação).
   function criarTubo(pts) {
-    var tp = tbp(), tol = 18 / vista.esc, hIni = tp.h;
+    var tp = tbp(), tol = 18 / vista.esc, hIni = tp.h, el = !!(SIS_TUBO[tp.sis] && SIS_TUBO[tp.sis].el);
     var grudar = function (n, viz) {
       var p = pts[n], best = null, bd = tol;
       amb.tubos.forEach(function (q) {
+        if (ehEl(q) !== el) return;
         for (var j = 0; j < nTrechos(q); j++) { var r = distSegmento(p, q.pts[j], q.pts[j + 1]); if (r.d < bd) { bd = r.d; best = { q: q, s: j, u: r.t }; } }
       });
       if (!best) return null;
@@ -2322,8 +2357,8 @@ button:disabled{opacity:.38}
     };
     // ponta em cima de um flange de caixa d'água: gruda nele e o tubo nasce na altura do flange
     var noFlange = function (n, viz) {
-      var f = flangeEm(pts[n], 26 / vista.esc) || bombaEm(pts[n], 22 / vista.esc), dtb = Infinity;
-      amb.tubos.forEach(function (q) { for (var j = 0; j < nTrechos(q); j++) dtb = Math.min(dtb, distSegmento(pts[n], q.pts[j], q.pts[j + 1]).d); });
+      var f = el ? pontoElEm(pts[n], 26 / vista.esc) : flangeEm(pts[n], 26 / vista.esc) || bombaEm(pts[n], 22 / vista.esc), dtb = Infinity;
+      amb.tubos.forEach(function (q) { if (ehEl(q) !== el) return; for (var j = 0; j < nTrechos(q); j++) dtb = Math.min(dtb, distSegmento(pts[n], q.pts[j], q.pts[j + 1]).d); });
       if (f && dtb < dist(f.p, pts[n])) f = null;      // um tubo está mais perto do dedo do que o flange: vale o tubo
       if (!f) return null;
       var v = pts[viz], d1 = vec(v, pts[n]), horiz = Math.abs(d1.y) <= Math.abs(d1.x) * 0.02, vert = Math.abs(d1.x) <= Math.abs(d1.y) * 0.02;
@@ -2334,7 +2369,7 @@ button:disabled{opacity:.38}
     var f0 = noFlange(0, 1), f1 = noFlange(pts.length - 1, pts.length - 2);
     var g0 = f0 ? null : grudar(0, 1), g1 = f1 ? null : grudar(pts.length - 1, pts.length - 2), limpo = [];
     var fx = {}; if (f0 || g0) fx[0] = 1; if (f1 || g1) fx[pts.length - 1] = 1;
-    alinharCaminho(pts, fx, pontosHidro(-1), 10 / vista.esc);      // trechos soltos alinham com flanges, bombas e outros tubos
+    alinharCaminho(pts, fx, guiasTubo(el, -1), 10 / vista.esc);      // trechos soltos alinham com flanges, bombas e outros tubos
     pts.forEach(function (q) { if (!limpo.length || dist(limpo[limpo.length - 1], q) > 0.01) limpo.push(q); });
     if (limpo.length < 2) { render(); toast('Traço curto demais para um tubo.'); return null; }
     var te = g0 && !g0.ponta ? g0 : (!g0 && g1 && !g1.ponta ? g1 : null);      // saiu de um tê: começa na altura do tubo de onde sai
@@ -2355,22 +2390,27 @@ button:disabled{opacity:.38}
     for (i = 0; i < nTrechos(t); i++) Lp += dist(t.pts[i], t.pts[i + 1]);
     sel = hIni == null ? { t: 'tubo', k: k, s: 0, campo: 'h' } : null;
     salvar(); render();
+    if (el) { avisoEletroduto(k); return t; }
     toast(nomeTubo(k) + ': ' + fmt2(Lp) + ' m' + (fl ? ', no flange ' + FLANGE[fl.fl.tipo].sig + ', altura ' + fmt2(hIni) + ' m' : te ? ', saída na altura ' + fmt2(hIni) + ' m' : hIni != null ? ', altura ' + fmt2(hIni) + ' m' : '') + (t.pr0 || t.pr1 ? ', descendo na ponta' : '') + (hIni == null ? '. Meça a altura: do piso até embaixo do tubo.' : '.'), 5000, { rot: '↶ Desfazer', fn: desfazer });
     return t;
   }
-  function entrarModoTubo() {
+  function entrarModoTubo(fam, sis) {
+    famTubo = fam === 'e' ? 'e' : 'h';
+    if (famTubo === 'e' && typeof sis === 'string' && SIS_TUBO[sis]) { tbe().sis = sis; acertarBitEl(tbe()); }
     modo = 'tubo'; escolhaDiag = null;
     sel = aba === 0 && tbp().h == null ? { t: 'tbp', campo: 'h' } : null;
     fecharFolha(); render();
+    if (famTubo === 'e' && aba === 0) { toast(tbe().h == null ? 'Meça a altura (do piso até embaixo) ou toque em “No teto” / “No piso”, e desenhe o caminho com o dedo. Terminando numa tomada, interruptor ou luminária, liga nela e desce até a caixa.' : 'Desenhe o caminho com o dedo. Terminando numa tomada, interruptor ou luminária, liga nela e desce até a caixa.', 6000); return; }
     if (aba > 0) { toast('Desenhe o tubo de lado, no corte: deitado ele fica na altura do traço; em pé, sobe ou desce. Começando em cima de um tubo ou flange, sai ligado nele.', 6000); return; }
     toast(tbp().h == null ? 'Meça a altura dos tubos (do piso até embaixo do tubo) e desenhe o caminho com o dedo. A altura vale até você medir outra.' : 'Desenhe o caminho do tubo com o dedo. Começando em cima de outro tubo, sai uma saída dele.', 5200);
   }
   function escolherSisTubo() {
     var o = sel && sel.t === 'tubo' ? amb.tubos[sel.k] : null, ks = o ? sel.k : null;
-    folha('Sistema do tubo', function (c) {
-      var g = grupo(c, o ? nomeTubo(ks) : 'Próximos tubos'), gr = add2(g, 'div', null, 'grade2');
-      ORDEM_SIS.forEach(function (s) {
-        var b = botao(gr, SIS_TUBO[s].sig + ' · ' + SIS_TUBO[s].nome, function () { guardarHistorico(); if (o) o.sis = s; tbp().sis = s; salvar(); fecharFolha(); render(); }, (o ? o.sis : tbp().sis) === s ? 'sim' : '');
+    var elS = o ? ehEl(o) : famTubo === 'e';
+    folha(elS ? 'Eletroduto ou eletrocalha' : 'Sistema do tubo', function (c) {
+      var g = grupo(c, o ? nomeTubo(ks) : elS ? 'Próximos' : 'Próximos tubos'), gr = add2(g, 'div', null, 'grade2');
+      (elS ? ORDEM_SIS_EL : ORDEM_SIS).forEach(function (s) {
+        var b = botao(gr, elS ? SIS_TUBO[s].nome : SIS_TUBO[s].sig + ' · ' + SIS_TUBO[s].nome, function () { guardarHistorico(); if (o) o.sis = s; (o ? tbpDe(o) : tbp()).sis = s; if (elS) { if (o) acertarBitEl(o); acertarBitEl(tbe()); } salvar(); fecharFolha(); render(); }, (o ? o.sis : tbp().sis) === s ? 'sim' : '');
         b.style.borderLeft = '7px solid ' + SIS_TUBO[s].cor;
       });
       add2(g, 'p', 'A cor do tubo no desenho e no 3D segue o sistema.');
@@ -2378,13 +2418,16 @@ button:disabled{opacity:.38}
   }
   function escolherBitTubo() {
     var o = sel && sel.t === 'tubo' ? amb.tubos[sel.k] : null, ks = o ? sel.k : null;
-    folha('Bitola do tubo', function (c) {
-      var g = grupo(c, o ? nomeTubo(ks) : 'Próximos tubos');
-      seg(g, BITOLAS.map(function (b) { return [b, b]; }), (o ? o.bit : tbp().bit) || '', function (v) { guardarHistorico(); if (o) o.bit = v; tbp().bit = v; salvar(); fecharFolha(); render(); });
+    var calB = o ? ehCalha(o) : famTubo === 'e' && tbe().sis === 'cal';
+    folha(calB ? 'Tamanho da eletrocalha (mm)' : 'Bitola do ' + ((o ? ehEl(o) : famTubo === 'e') ? 'eletroduto' : 'tubo'), function (c) {
+      var g = grupo(c, o ? nomeTubo(ks) : famTubo === 'e' ? 'Próximos' : 'Próximos tubos');
+      seg(g, (calB ? CALHAS : BITOLAS).map(function (b) { return [b, b]; }), (o ? o.bit : tbp().bit) || '', function (v) { guardarHistorico(); if (o) o.bit = v; (o ? tbpDe(o) : tbp()).bit = v; salvar(); fecharFolha(); render(); });
+      if (calB) add2(g, 'p', 'Largura × altura. A altura do tubo é medida do piso até embaixo da eletrocalha.');
     });
   }
   function adicionarRegTubo() {
     if (!sel || sel.t !== 'tubo' || sel.r != null) return;
+    if (ehEl(amb.tubos[sel.k])) { toast('Eletroduto e eletrocalha não levam registro.'); return; }
     var t = amb.tubos[sel.k], tipo = tbp().reg || 'gaveta', kk = sel.k;
     if (sel.n != null) {      // nó em que o tubo sobe ou desce: o registro entra na vertical
       var vv = vertNo(t, kk, sel.n), nn = sel.n;
@@ -2466,10 +2509,11 @@ button:disabled{opacity:.38}
         botao(grupo(c, null), 'Excluir registro', excluirItem, 'perigo');
         return;
       }
-      var g = grupo(c, 'Tubo'), gr2 = add2(g, 'div', null, 'grade2');
-      var bs = botao(gr2, sisTubo(t).sig + ' · ' + sisTubo(t).nome, function () { sel = { t: 'tubo', k: s.k, s: s.s || 0 }; escolherSisTubo(); });
+      var elF = ehEl(t), hMin = elF ? -0.5 : 0;
+      var g = grupo(c, elF ? sisTubo(t).nome : 'Tubo'), gr2 = add2(g, 'div', null, 'grade2');
+      var bs = botao(gr2, elF ? sisTubo(t).nome : sisTubo(t).sig + ' · ' + sisTubo(t).nome, function () { sel = { t: 'tubo', k: s.k, s: s.s || 0 }; escolherSisTubo(); });
       bs.style.borderLeft = '7px solid ' + sisTubo(t).cor;
-      botao(gr2, 'Bitola ' + (t.bit || '?'), function () { sel = { t: 'tubo', k: s.k, s: s.s || 0 }; escolherBitTubo(); });
+      botao(gr2, (ehCalha(t) ? 'Tamanho ' : 'Bitola ') + (t.bit || '?'), function () { sel = { t: 'tubo', k: s.k, s: s.s || 0 }; escolherBitTubo(); });
       var gm = grupo(c, s.n != null ? 'Altura neste ponto' : 'Medidas do trecho');
       campos(gm, s);
       add2(gm, 'p', s.n != null ? 'A altura vai do piso até embaixo do tubo. Onde a altura de antes e a de depois são diferentes, o tubo sobe ou desce na vertical neste nó.' : 'A altura vai do piso até embaixo do tubo e vale para a corrida reta inteira. Para o tubo subir ou descer num ponto, toque no nó e meça “Segue a”.');
@@ -2477,8 +2521,8 @@ button:disabled{opacity:.38}
       for (var i = 0; i < nTrechos(t); i++) (function (i) {
         var x = t.hs[i];
         rotulo(gtc, 'Trecho ' + (i + 1) + ' · ' + fmt2(dist(t.pts[i], t.pts[i + 1])) + ' m em planta');
-        entrada(gtc, 'Altura', x.h == null ? '' : fmt2(x.h), mexeu(function (v) { var m = v.trim() ? lerNumero(v, 0, 60) : null; if (v.trim() && m === null) { toast('Altura inválida.'); return; } x.h = m; if (m == null) x.h1 = null; }), { dec: true });
-        entrada(gtc, 'Altura no fim (se inclinado)', x.h1 == null ? '' : fmt2(x.h1), mexeu(function (v) { var m = v.trim() ? lerNumero(v, 0, 60) : null; if (v.trim() && m === null) { toast('Altura inválida.'); return; } x.h1 = m; }), { dec: true });
+        entrada(gtc, 'Altura', x.h == null ? '' : fmt2(x.h), mexeu(function (v) { var m = v.trim() ? lerNumero(v, hMin, 60) : null; if (v.trim() && m === null) { toast('Altura inválida.'); return; } x.h = m; if (m == null) x.h1 = null; }), { dec: true });
+        entrada(gtc, 'Altura no fim (se inclinado)', x.h1 == null ? '' : fmt2(x.h1), mexeu(function (v) { var m = v.trim() ? lerNumero(v, hMin, 60) : null; if (v.trim() && m === null) { toast('Altura inválida.'); return; } x.h1 = m; }), { dec: true });
       })(i);
       ['pr0', 'pr1'].forEach(function (ch) {
         if (!t[ch]) return;
@@ -2488,7 +2532,7 @@ button:disabled{opacity:.38}
         botao(gp2, 'Tirar a prumada', mexeu(function () { delete t[ch]; }));
       });
       entrada(grupo(c, 'Observação'), 'Obs.', t.obs, mexeu(function (v) { t.obs = v; }), { multi: true });
-      botao(grupo(c, null), 'Excluir este tubo', function () { sel = { t: 'tubo', k: s.k, s: 0 }; excluirItem(); }, 'perigo');
+      botao(grupo(c, null), elF ? 'Excluir est' + (ehCalha(t) ? 'a eletrocalha' : 'e eletroduto') : 'Excluir este tubo', function () { sel = { t: 'tubo', k: s.k, s: 0 }; excluirItem(); }, 'perigo');
     });
   }
 
@@ -2521,12 +2565,13 @@ button:disabled{opacity:.38}
   // Com a ferramenta de tubo aberta (ou arrastando um tubo): anel em volta de cada ponto onde o tubo gruda.
   function desenharAlvosHidro(g) {
     if (IMP || !(modo === 'tubo' || (arrasto && arrasto.ativo && (arrasto.tipo === 'tubo' || arrasto.tipo === 'tubono')))) return;
-    pontosHidro(-1).forEach(function (h) {
+    var elA = arrasto && arrasto.ativo && amb.tubos[arrasto.k] ? ehEl(amb.tubos[arrasto.k]) : famTubo === 'e';
+    (elA ? guiasEl(-1) : pontosHidro(-1)).forEach(function (h) {
       if (h.tipo === 'tubo') return;
       var e = circ(g, T(h.p), h.tipo === 'flange' ? 10 : 8, { fill: COR.v, stroke: COR.v, w: 1.2 }, null);
       e.setAttribute('fill-opacity', '0.10'); e.setAttribute('stroke-opacity', '0.55'); e.setAttribute('stroke-dasharray', '3 2');
     });
-    (amb.tubos || []).forEach(function (t) { [t.pts[0], t.pts[t.pts.length - 1]].forEach(function (q) { var e = circ(g, T(q), 6, { fill: 'none', stroke: COR.v, w: 1 }, null); e.setAttribute('stroke-opacity', '0.45'); }); });
+    (amb.tubos || []).forEach(function (t) { if (ehEl(t) !== elA) return; [t.pts[0], t.pts[t.pts.length - 1]].forEach(function (q) { var e = circ(g, T(q), 6, { fill: 'none', stroke: COR.v, w: 1 }, null); e.setAttribute('stroke-opacity', '0.45'); }); });
   }
   function desenharTubos(g) {
     if (!amb.tubos || !amb.tubos.length) { desenharAlvosHidro(g); return; }
@@ -2542,7 +2587,8 @@ button:disabled{opacity:.38}
       for (i = 0; i < nt; i++) {
         var a = T(t.pts[i]), b = T(t.pts[i + 1]), semH = t.hs[i].h == null;
         if (selec && sel.r == null && (sel.n != null || (sel.s || 0) === i)) { var hl = linha(g, a, b, COR.v, esp + 5, null); hl.setAttribute('opacity', '0.28'); }
-        linha(g, a, b, semH && !IMP ? COR.l : cor, esp, S.cam, semH ? '5 4' : null);
+        if (ehCalha(t)) faixaCalha(g, t, i, semH && !IMP ? COR.l : cor, S.cam);
+        else linha(g, a, b, semH && !IMP ? COR.l : cor, esp, S.cam, semH ? '5 4' : ehEl(t) && t.hs[i].h < 0 ? '9 5' : null);      // eletroduto no piso: tracejado (NBR 5444)
       }
       // rótulo de cada corrida (sistema e bitola na primeira; a altura em todas), no trecho mais comprido dela
       var feito = false, pai = null;
@@ -2551,13 +2597,14 @@ button:disabled{opacity:.38}
       for (i = 0; i < nt;) {
         var r = corridaTubo(t, i), maior = r[0], lm = -1;
         for (var j = r[0]; j <= r[1]; j++) { var lj = dist(T(t.pts[j]), T(t.pts[j + 1])); if (lj > lm) { lm = lj; maior = j; } }
-        var x = t.hs[maior], th = x.h == null ? 'h ?' : 'h ' + fmt2(x.h) + (x.h1 != null && x.h1 !== x.h ? '→' + fmt2(x.h1) : '');
+        var x = t.hs[maior], th = ehEl(t) && x.h1 == null ? altTxtEl(x.h, true) : x.h == null ? 'h ?' : 'h ' + fmt2(x.h) + (x.h1 != null && x.h1 !== x.h ? '→' + fmt2(x.h1) : '');
         // tubo comprido: rótulo inteiro; saída curta igual ao tubo de onde sai (sistema, bitola e altura): só o número
-        var tx = feito ? th : lm >= 105 * U ? 'T' + (k + 1) + ' ' + S.sig + (t.bit ? ' ' + t.bit : '') + ' · ' + th
-          : 'T' + (k + 1) + (pai && amb.tubos[pai.k2].sis === t.sis ? '' : ' ' + S.sig) + (igualPai || !t.bit ? '' : ' ' + t.bit) + (pai && x.h != null && x.h1 == null && pai.z2 != null && Math.abs(x.h - pai.z2) < 0.005 ? '' : ' ' + th);
+        var tx = feito ? th : lm >= 105 * U ? rotTubo(t, k) + ' · ' + th
+          : (ehEl(t) ? (igualPai ? codTubo(k) : rotTubo(t, k)) : codTubo(k) + (pai && amb.tubos[pai.k2].sis === t.sis ? '' : ' ' + S.sig) + (igualPai || !t.bit ? '' : ' ' + t.bit)) + (pai && x.h != null && x.h1 == null && pai.z2 != null && Math.abs(x.h - pai.z2) < 0.005 ? '' : ' ' + th);
         if (lm >= (feito ? 34 : 58) * U || (!feito && r[1] === nt - 1)) {
           var pa = T(t.pts[maior]), pb = T(t.pts[maior + 1]), dx = pb.x - pa.x, dy = pb.y - pa.y, l = Math.hypot(dx, dy) || 1, m = lerp(pa, pb, l > 150 * U ? 0.3 : 0.5), sn = dx < 0 || (Math.abs(dx) < 1e-6 && dy < 0) ? -1 : 1;
-          texto(g, { x: m.x + sn * dy / l * 9 * U, y: m.y - sn * dx / l * 9 * U }, tx, { tam: 8.5, cor: x.h == null && !IMP ? COR.l : cor, peso: 700, rot: angTexto(dx, dy) }, 'TUBO_TXT');
+          var oR = 9 * U + (ehCalha(t) ? largTubo(t) / 2 * vista.esc : 0);
+          texto(g, { x: m.x + sn * dy / l * oR, y: m.y - sn * dx / l * oR }, tx, { tam: 8.5, cor: x.h == null && !IMP ? COR.l : cor, peso: 700, rot: angTexto(dx, dy) }, 'TUBO_TXT');
           feito = true;
         }
         i = r[1] + 1;
@@ -2601,12 +2648,14 @@ button:disabled{opacity:.38}
   }
 
   // Texto do levantamento: tubos, registros, prumadas e os totais por sistema e bitola.
-  function linhasTubos() {
+  function linhasTubos() { return linhasTubosH().concat(linhasEletrodutos()); }
+  function linhasTubosH() {
     var L = [];
-    if (!amb.tubos || !amb.tubos.length) return L;
+    if (!amb.tubos || !amb.tubos.some(function (t) { return !ehEl(t); })) return L;
     var J = juncoesTubos(), tot = {}, regs = {}, ordem = [];
     L.push('Tubulação (altura = do piso até embaixo do tubo):');
     amb.tubos.forEach(function (t, k) {
+      if (ehEl(t)) return;
       var S = sisTubo(t), nt = nTrechos(t), cp = compTubo(k, J), partes = [], i;
       for (i = 0; i < nt;) {
         var r = corridaTubo(t, i), lr = 0, x = t.hs[i];
@@ -2617,11 +2666,11 @@ button:disabled{opacity:.38}
       var plano = 0;
       for (i = 0; i < nt; i++) plano += compTrecho(t, i);
       if (cp - plano > 0.005) partes.push(fmt2(cp - plano) + ' m na vertical');
-      var tx = '  T' + (k + 1) + ' ' + S.nome + (t.bit ? ' ' + t.bit : ', bitola ?') + ': ' + fmt2(cp) + ' m (' + partes.join('; ') + ')';
+      var tx = '  ' + codTubo(k) + ' ' + S.nome + (t.bit ? ' ' + t.bit : ', bitola ?') + ': ' + fmt2(cp) + ' m (' + partes.join('; ') + ')';
       var am = [];
       t.hs.forEach(function (x, i2) { if (x.d != null && x.w != null) am.push('trecho ' + (i2 + 1) + ' a ' + fmt2(x.d) + ' m da parede ' + (x.w + 1)); });
       if (am.length) tx += '; ' + am.join(', ');
-      J.forEach(function (j) { if (j.k === k) tx += '; ' + (j.ponta ? 'emenda no' : 'ligado ao') + ' T' + (j.k2 + 1) + (j.z1 != null && j.z2 != null && Math.abs(j.z1 - j.z2) > 0.005 ? ', ' + fmt2(Math.abs(j.z1 - j.z2)) + ' m ' + (j.z1 > j.z2 ? 'acima' : 'abaixo') + ' dele' : ''); });
+      J.forEach(function (j) { if (j.k === k) tx += '; ' + (j.ponta ? 'emenda no' : 'ligado ao') + ' ' + codTubo(j.k2) + (j.z1 != null && j.z2 != null && Math.abs(j.z1 - j.z2) > 0.005 ? ', ' + fmt2(Math.abs(j.z1 - j.z2)) + ' m ' + (j.z1 > j.z2 ? 'acima' : 'abaixo') + ' dele' : ''); });
       ['pr0', 'pr1'].forEach(function (ch) { if (t[ch]) tx += '; prumada ' + t[ch].nome + ' (' + txtSentido(t[ch].dir) + ')'; });
       if (t.regs.length) tx += '; ' + t.regs.map(function (rg) { return REG_TUBO[rg.tipo].sig + (rg.tipo === 'vent' && rg.alt != null ? ' sobe ' + fmt2(rg.alt) + ' m' : '') + (rg.v ? ' na ' + nomeVert(t, noDoReg(rg)) + ', a ' + fmt2(altRegVert(t, k, rg, J)) + ' m do piso' + (rg.vh == null ? ' (altura estimada)' : '') : rg.m ? ' a ' + fmt2(rg.u * dist(t.pts[rg.s], t.pts[rg.s + 1])) + ' m do nó ' + (rg.s + 1) : '') + (rg.obs ? ' (' + rg.obs + ')' : ''); }).join(', ');
       if (t.obs) tx += '. ' + t.obs;
@@ -2712,7 +2761,7 @@ button:disabled{opacity:.38}
       var Q = quadCaixa(F, i, o);
       for (var k = 0; k < 4; k++) L.push({ p: meio(Q[k], Q[(k + 1) % 4]), tipo: 'bomba' });
     }); }); });
-    (amb.tubos || []).forEach(function (t, k) { if (k !== foraK) t.pts.forEach(function (q) { L.push({ p: q, tipo: 'tubo' }); }); });
+    (amb.tubos || []).forEach(function (t, k) { if (k !== foraK && !ehEl(t)) t.pts.forEach(function (q) { L.push({ p: q, tipo: 'tubo' }); }); });
     return L;
   }
   function bombaEm(p, tol) {
@@ -2777,7 +2826,7 @@ button:disabled{opacity:.38}
         alvo([PA, PB], { t: 'tubo', k: k, s: i }, 9);
         if (!rot && dist(PA, PB) > 46 * U) {
           var m = meio(PA, PB);
-          texto(g, { x: m.x, y: m.y - 8 * U }, 'T' + (k + 1) + ' ' + S.sig + (t.bit ? ' ' + t.bit : '') + ' · h ' + (semH ? '?' : fmt2(t.hs[i].h)), { tam: 8.5, cor: c2, peso: 700, rot: angTexto(PB.x - PA.x, PB.y - PA.y) }, 'TUBO_TXT');
+          texto(g, { x: m.x, y: m.y - 8 * U }, rotTubo(t, k) + ' · ' + (ehEl(t) ? altTxtEl(semH ? null : t.hs[i].h, true) : 'h ' + (semH ? '?' : fmt2(t.hs[i].h))), { tam: 8.5, cor: c2, peso: 700, rot: angTexto(PB.x - PA.x, PB.y - PA.y) }, 'TUBO_TXT');
           rot = true;
         }
       }
@@ -2796,6 +2845,12 @@ button:disabled{opacity:.38}
         if (d.dir !== 1) linha(g, PH(q, zc + zp + de / 2), PH(q, zc - 0.12), cor, esp, S.cam);
         alvo([PH(q, zc + (d.dir !== 1 ? 0 : zp)), PH(q, zc + zp + de / 2 + (d.dir > 0 ? 1 : 0))], { t: 'tubo', k: k, n: pr[1] }, 9);
         texto(g, { x: PH(q, 0).x + 6 * U, y: PH(q, zc + zp + de / 2).y + 12 * U }, d.nome, { tam: 8, cor: cor, peso: 700, anc: 'start' }, 'TUBO_TXT');
+      });
+      [0, t.pts.length - 1].forEach(function (n) {      // eletroduto ligado num ponto: desce (ou sobe) até a caixa
+        var qc = quedaCx(t, n), q = t.pts[n];
+        if (!qc || dd(q) < FR) return;
+        linha(g, PH(q, qc.ze), PH(q, qc.z), cor, esp, S.cam);
+        alvo([PH(q, qc.ze), PH(q, qc.z)], { t: 'tubo', k: k, n: n }, 9);
       });
       t.regs.forEach(function (rg, jr) {      // registros e ventilação
         if (rg.s >= nt) return;
@@ -2843,6 +2898,7 @@ button:disabled{opacity:.38}
   // Traço feito no corte -> tubo. O tubo fica no plano do corte; se o traço começa ou termina num tubo ou flange que aparece no corte,
   // fica no plano desse tubo (mesma posição em planta) e ligado nele. Trecho deitado = tubo na altura; trecho em pé = sobe ou desce.
   function tuboNoCorte(tr) {
+    if (famTubo === 'e') { toast('No corte dá para desenhar só os tubos da hidráulica. O eletroduto se desenha na planta; ligado num ponto, ele desce até a caixa sozinho.', 5000); render(); return null; }
     var c = amb.cortes[aba - 1], D = c && dadosCorte(c);
     if (!D) return null;
     var tp = tbp(), de = DE_TUBO[tp.bit] || 0.032, p = rdp(tr, 9), n, i;
@@ -2906,7 +2962,7 @@ button:disabled{opacity:.38}
     ligarPontasEmPecas(t, 0.02);
     var k = amb.tubos.length - 1;
     sel = null; salvar(); render();
-    toast(nomeTubo(k) + ' desenhado no corte: ' + fmt2(compTubo(k)) + ' m' + (ref ? (ref.e.flange ? ', ligado no flange ' + FLANGE[ref.e.flange.tipo].sig : ', ligado no T' + (ref.e.k + 1)) : ', na linha do corte') + (t.pr0 || t.pr1 ? ', descendo até o piso' : '') + '.', 5000, { rot: '↶ Desfazer', fn: desfazer });
+    toast(nomeTubo(k) + ' desenhado no corte: ' + fmt2(compTubo(k)) + ' m' + (ref ? (ref.e.flange ? ', ligado no flange ' + FLANGE[ref.e.flange.tipo].sig : ', ligado no ' + codTubo(ref.e.k)) : ', na linha do corte') + (t.pr0 || t.pr1 ? ', descendo até o piso' : '') + '.', 5000, { rot: '↶ Desfazer', fn: desfazer });
     return t;
   }
   /* ---------- tubo ligado em peça (desde a v3.10) ----------
@@ -2920,6 +2976,7 @@ button:disabled{opacity:.38}
       if (o.tipo === 'cx_agua') (o.fl || []).forEach(function (fl) { L.push({ o: o.id, key: 'f:' + fl.id, p: pontoFlange(F, i, o, fl) }); });
       else { var Q = quadCaixa(F, i, o); for (var k = 0; k < 4; k++) L.push({ o: o.id, key: 'b:' + k, p: meio(Q[k], Q[(k + 1) % 4]) }); }
     }); }); });
+    pontosEl().forEach(function (g) { L.push({ o: g.o, key: 'e', p: g.p, el: 1 }); });
     return L;
   }
   // Marca (ou desmarca) as pontas do tubo que estão em cima de um ponto de peça.
@@ -2927,7 +2984,7 @@ button:disabled{opacity:.38}
     PP = PP || pontosPecas();
     [['lg0', 0], ['lg1', t.pts.length - 1]].forEach(function (x) {
       var best = null, bd = tol || 0.005;
-      PP.forEach(function (g) { var d = dist(g.p, t.pts[x[1]]); if (d < bd) { bd = d; best = g; } });
+      PP.forEach(function (g) { if (!!g.el !== ehEl(t)) return; var d = dist(g.p, t.pts[x[1]]); if (d < bd) { bd = d; best = g; } });
       if (best) t[x[0]] = { o: best.o, key: best.key }; else delete t[x[0]];
     });
   }
@@ -3043,7 +3100,7 @@ button:disabled{opacity:.38}
     else if (t[ch].dir === 1) t[ch].dir = 2;
     else delete t[ch];
     salvar(); render();
-    toast(t[ch] ? 'T' + (k + 1) + ' ' + txtSentido(t[ch].dir) + ' nesta ponta (' + t[ch].nome + '). Toque de novo para trocar: desce → sobe → desce e sobe → nada.' : 'Ponta sem descida nem subida.', 4500);
+    toast(t[ch] ? codTubo(k) + ' ' + txtSentido(t[ch].dir) + ' nesta ponta (' + t[ch].nome + '). Toque de novo para trocar: desce → sobe → desce e sobe → nada.' : 'Ponta sem descida nem subida.', 4500);
   }
 
   /* ---------- cisterna com células (desde a v3.15) ----------
@@ -3551,7 +3608,7 @@ button:disabled{opacity:.38}
         if (o.tipo === 'gerador' && o.pos === 'nicho') cs.push('nlarg', 'nalt', 'nprof');
         if (o.tipo === 'gerador' && o.pos === 'banco') cs.push('afast');
         if (ELEM[o.tipo].redondo) cs = cs.filter(function (c) { return c !== 'fundo'; });      // peça redonda: um diâmetro só
-        return cs.map(function (c) { return campo(c, rotuloCampoEl(o, c), o[c], setCampoEl(o, c), { min: c === 'dist' || c === 'afast' ? 0 : 0.005, obrig: !CAMPO_OPC[c] && !(o.tipo === 'banco' && !o.compEst && (c === 'comp' || (c === 'dist' && o.comp == null))) && !(o.tipo === 'maq_vapor' && c === 'alt') && !(ELEM[o.tipo].movel && ELEM[o.tipo].pede.indexOf(c) < 0) }); });
+        return cs.map(function (c) { return campo(c, rotuloCampoEl(o, c), o[c], setCampoEl(o, c), { min: c === 'dist' || c === 'afast' ? 0 : 0.005, obrig: !CAMPO_OPC[c] && !(c === 'alt' && altPadraoEl(o) != null) && !(o.tipo === 'banco' && !o.compEst && (c === 'comp' || (c === 'dist' && o.comp == null))) && !(o.tipo === 'maq_vapor' && c === 'alt') && !(ELEM[o.tipo].movel && ELEM[o.tipo].pede.indexOf(c) < 0) }); });
       }
       case 'piso': {
         o = amb.elems[s.k];
@@ -3576,7 +3633,7 @@ button:disabled{opacity:.38}
         return [campo('larg', 'Larg.', o.larg, prop(o, 'larg')), campo('alt', 'Altura', o.alt, prop(o, 'alt')), campo('dist', 'Até par. ' + ((o.ref || 0) + 1), o.dist, prop(o, 'dist'), { min: 0 })];
       }
       case 'tubo': return camposTubo(s);
-      case 'tbp': return [campo('h', 'Altura', tbp().h, function (m) { tbp().h = m; }, { min: 0, max: 60, longo: 'Altura dos próximos tubos (do piso até embaixo do tubo)' })];
+      case 'tbp': return [campo('h', 'Altura', tbp().h, function (m) { tbp().h = m; }, { min: famTubo === 'e' ? -0.5 : 0, max: 60, longo: famTubo === 'e' ? 'Altura dos próximos (do piso até embaixo; embutido no piso, negativa)' : 'Altura dos próximos tubos (do piso até embaixo do tubo)' })];
       case 'alt': return camposAlturas();
     }
     return [];
@@ -3713,11 +3770,11 @@ button:disabled{opacity:.38}
     ultimoAlvo = antes;
     antesSel.campo = c.id;
     var desenhandoTubo = modo === 'tubo' && (antesSel.t === 'tubo' || antesSel.t === 'tbp');      // desenhando tubos: depois da medida, volta ao desenho
-    var prox = desenhandoTubo ? null : proximo(antesSel);
+    var prox = desenhandoTubo ? null : modo && modo.t === 'el' ? proximoEl(antesSel) : proximo(antesSel);      // marcando pontos elétricos: só os pontos
     sel = prox;
     var txt = antes + ': ' + fmt3(m) + ' m';
     if (prox) { var cp = campoAtivo(prox); txt += '  →  agora ' + minusc(rotuloSel(prox)) + (cp && camposDe(prox).length > 1 ? ' (' + cp.rot.toLowerCase() + ')' : ''); }
-    else txt += desenhandoTubo ? (antesSel.t === 'tbp' ? '  ·  vale para os próximos tubos' : '') : '  ·  tudo medido';
+    else txt += desenhandoTubo ? (antesSel.t === 'tbp' ? (famTubo === 'e' ? '  ·  vale para os próximos' : '  ·  vale para os próximos tubos') : '') : modo && modo.t === 'el' ? '  ·  pontos medidos; toque para marcar outro' : '  ·  tudo medido';
     var nSem = antesSel.t === 'tubo' && c.id === 'h' ? tubosSemAltura(antesSel.k) : 0;
     if (nSem) toast(txt, 6000, { rot: 'Usar ' + (nSem === 1 ? 'no outro tubo' : 'nos outros ' + nSem) + ' sem altura', fn: function () { usarAlturaNosOutros(m); } });
     else toast(txt, 2800);
@@ -4061,7 +4118,7 @@ button:disabled{opacity:.38}
   // A espessura das paredes do contorno não é desenhada cômodo a cômodo: sai da massa única (massaGeral).
   // GER_PROF[id] = quanto cada porta ou janela do contorno atravessa (m); as portas em GER_VAO não são desenhadas
   // (é a porta do outro lado do encaixe que aparece).
-  var GER = false, GER_VAO = {}, GER_PROF = {}, OCULTA_GER = { COTA: 1, TEXTO: 1, AUX: 1, NIVEL: 1, CORTE: 1, NOTA: 1, FOTO: 1, VIGA: 1, VISTA: 1, TUBO_TXT: 1 }, ESP_GERAL = 0.15;
+  var GER = false, GER_VAO = {}, GER_PROF = {}, OCULTA_GER = { COTA: 1, TEXTO: 1, AUX: 1, NIVEL: 1, CORTE: 1, NOTA: 1, FOTO: 1, VIGA: 1, VISTA: 1, TUBO_TXT: 1, ELETRICA_TXT: 1 }, ESP_GERAL = 0.15;
   var COR = { p: '#111', c: '#8e8e93', v: '#c8102e', l: '#d97706', fundo: '#f6f6f8', par: '#d6d6dc', claro: '#e6e6ec', agua: '#5b8db8' };
   var cacheConf = [], cachePres = [];
   function el(nome, attrs, txt, cam) {
@@ -4561,6 +4618,7 @@ button:disabled{opacity:.38}
       if (selec && sel.campo === 'dist') marcarCanto(g, w, o.ref === 'a' ? w.a : w.b, t.C, 0);
       return;
     }
+    if (d.ele && desenharPontoEl(g, F, f, i, o, t, cor, corT, cod, selec)) return;
     var c = dentroN(t.C, 7 * U);
     circ(g, c, 4.6, { fill: '#fff', stroke: cor, w: 1.6 }, 'ELEMENTO');
     if (['retorno', 'hidro', 'aspiracao', 'ladrao', 'refletor', 'nivel_auto', 'entrada', 'extravasor', 'succao', 'dreno', 'ventilacao'].indexOf(o.tipo) >= 0) circ(g, c, 1.6, { fill: cor }, 'ELEMENTO');
@@ -4573,6 +4631,11 @@ button:disabled{opacity:.38}
     var selec = ehSel('piso', null, null, k), cor = selec ? COR.v : COR.p, cod = cacheCod[o.id] || ELEM[o.tipo].sig;
     var falta = camposDe({ t: 'piso', k: k }).some(function (c) { return c.obrig && c.val == null; });
     var c = T(o);
+    if (o.tipo === 'luminaria_teto') {
+      desenharLuzTeto(g, o, c, cor, selec ? COR.v : (falta ? COR.c : COR.p), cod);
+      if (selec || IMP) desenharAmarracao(g, o, contornoItem(o), selec);
+      return;
+    }
     if (o.tipo === 'tampa') {
       var P = contornoTampa(o, 28).map(T);
       poli(g, P, true, { fill: '#fff', stroke: cor, w: 2.2, dash: '7 3' }, 'ELEMENTO');
@@ -5669,6 +5732,12 @@ button:disabled{opacity:.38}
     });
     amb.elems.forEach(function (e) {
       if (e.tipo === 'tampa' || e.x == null) return;
+      if (e.tipo === 'luminaria_teto') {      // luminária de teto: disco de 25 cm colado no teto
+        var ct = { x: e.x, y: e.y }, zt = zTeto(ct), Lt = [];
+        for (var jt = 0; jt < 12; jt++) Lt.push({ x: ct.x + 0.125 * Math.cos(jt * Math.PI / 6), y: ct.y + 0.125 * Math.sin(jt * Math.PI / 6) });
+        prisma(obj(3, ct), Lt, zt - 0.04, zt, '#f4e7a1');
+        return;
+      }
       var c = { x: e.x, y: e.y }, z = zPiso(c) + 0.004, L = [];
       for (var j = 0; j < 10; j++) L.push(P3({ x: c.x + 0.07 * Math.cos(j * 0.6283), y: c.y + 0.07 * Math.sin(j * 0.6283) }, z));
       face(obj(1, c, z).f, L, COR3.ponto);
@@ -5768,9 +5837,11 @@ button:disabled{opacity:.38}
             prisma(obj(3, pm, zfl), [{ x: pf.x - ux * 0.06 - uy * r, y: pf.y - uy * 0.06 + ux * r }, { x: pf.x + ux * 0.07 - uy * r, y: pf.y + uy * 0.07 + ux * r }, { x: pf.x + ux * 0.07 + uy * r, y: pf.y + uy * 0.07 - ux * r }, { x: pf.x - ux * 0.06 + uy * r, y: pf.y - uy * 0.06 - ux * r }], zfl - r, zfl + r, SIS_TUBO[FLANGE[fl.tipo].sis].cor);
           });
         } else {      // ponto na parede (tomada, água, entrada de vapor, grelha…): plaquinha na face de dentro
-          var lw = Math.max(larguraItem(e) || 0, 0.12), sc = g.s + g.w / 2, hh = e.h != null ? e.h : 0.12, zc = zElemDesenho(e);
-          var p0 = dn(pt(sc - lw / 2), 0.012), p1 = dn(pt(sc + lw / 2), 0.012);
-          face(W.f, [P3(p0, zc - hh / 2), P3(p1, zc - hh / 2), P3(p1, zc + hh / 2), P3(p0, zc + hh / 2)], COR3.ponto);
+          var lw = Math.max(larguraItem(e) || 0, 0.12), sc = g.s + g.w / 2, hh = e.h != null ? e.h : 0.12, zc = zElemDesenho(e), plq = placaEl(e);
+      if (plq) { lw = plq.w; hh = plq.h; }      // ponto elétrico: o espelho da caixa
+          var p0 = dn(pt(sc - lw / 2), 0.012), p1 = dn(pt(sc + lw / 2), 0.012), opl = obj(3, meio(p0, p1), zc);
+          opl.daParede = W;      // pintada depois das paredes (a parede, mais perto no meio, cobria a plaquinha) e some junto com a parede
+          face(opl.f, [P3(p0, zc - hh / 2), P3(p1, zc - hh / 2), P3(p1, zc + hh / 2), P3(p0, zc + hh / 2)], COR3.ponto);
         }
       });
     })(i);
@@ -5794,18 +5865,19 @@ button:disabled{opacity:.38}
     // tubulação: trechos (em pedaços curtos, para a pintura sair na ordem certa), subidas e descidas, registros e prumadas
     (amb.tubos || []).forEach(function (t, kt) {
       var de = deTubo(t), cor = sisTubo(t).cor, zc = zChao(t.pts[0]), nt = nTrechos(t), i;
-      var barra = function (a, b, za, zb, larg, c2) {
+      var barra = function (a, b, za, zb, larg, c2, alto) {
+        var hz = alto || larg;      // eletrocalha: mais larga que alta
         var L = dist(a, b);
         if (L < 1e-6) return;
         var n = Math.max(1, Math.ceil(L / 0.45)), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, nx = -uy * larg / 2, ny = ux * larg / 2;
         for (var j = 0; j < n; j++) {
           var p = lerp(a, b, j / n), q = lerp(a, b, (j + 1) / n), z0 = za + (zb - za) * j / n, z1 = za + (zb - za) * (j + 1) / n;
-          var A = { x: p.x + nx, y: p.y + ny }, B = { x: q.x + nx, y: q.y + ny }, C = { x: q.x - nx, y: q.y - ny }, D = { x: p.x - nx, y: p.y - ny }, o = obj(3, meio(p, q), (z0 + z1) / 2 + larg / 2);
-          face(o.f, [P3(A, z0), P3(B, z1), P3(B, z1 + larg), P3(A, z0 + larg)], c2);
-          face(o.f, [P3(D, z0), P3(C, z1), P3(C, z1 + larg), P3(D, z0 + larg)], c2);
-          face(o.f, [P3(A, z0 + larg), P3(B, z1 + larg), P3(C, z1 + larg), P3(D, z0 + larg)], c2);
-          if (j === 0) face(o.f, [P3(A, z0), P3(D, z0), P3(D, z0 + larg), P3(A, z0 + larg)], c2);
-          if (j === n - 1) face(o.f, [P3(B, z1), P3(C, z1), P3(C, z1 + larg), P3(B, z1 + larg)], c2);
+          var A = { x: p.x + nx, y: p.y + ny }, B = { x: q.x + nx, y: q.y + ny }, C = { x: q.x - nx, y: q.y - ny }, D = { x: p.x - nx, y: p.y - ny }, o = obj(3, meio(p, q), (z0 + z1) / 2 + hz / 2);
+          face(o.f, [P3(A, z0), P3(B, z1), P3(B, z1 + hz), P3(A, z0 + hz)], c2);
+          face(o.f, [P3(D, z0), P3(C, z1), P3(C, z1 + hz), P3(D, z0 + hz)], c2);
+          face(o.f, [P3(A, z0 + hz), P3(B, z1 + hz), P3(C, z1 + hz), P3(D, z0 + hz)], c2);
+          if (j === 0) face(o.f, [P3(A, z0), P3(D, z0), P3(D, z0 + hz), P3(A, z0 + hz)], c2);
+          if (j === n - 1) face(o.f, [P3(B, z1), P3(C, z1), P3(C, z1 + hz), P3(B, z1 + hz)], c2);
         }
       };
       var prumo = function (p, za, zb, c2) {
@@ -5816,7 +5888,7 @@ button:disabled{opacity:.38}
       for (i = 0; i < nt; i++) {
         var za = zIni(t, i), zb = zFim(t, i);
         if (za == null) { za = zb = 0.05; }      // sem altura: desenha rente ao piso, em laranja
-        barra(t.pts[i], t.pts[i + 1], zc + za, zc + zb, de, t.hs[i].h == null ? COR.l : cor);
+        barra(t.pts[i], t.pts[i + 1], zc + za, zc + zb, largTubo(t), t.hs[i].h == null ? COR.l : cor, de);
         if (i > 0) { var zf2 = zFim(t, i - 1); if (zf2 != null && t.hs[i].h != null) prumo(t.pts[i], zc + zf2, zc + za); }
       }
       t.regs.forEach(function (rg) {
@@ -5844,6 +5916,7 @@ button:disabled{opacity:.38}
           barra(mA, mB, zc + zr + lg + 0.07, zc + zr + lg + 0.07, 0.022, rg.tipo === 'esfera' ? '#d0342c' : '#c8102e');
         }
       });
+      [0, t.pts.length - 1].forEach(function (n) { var qc = quedaCx(t, n); if (qc) prumo(t.pts[n], qc.ze - de / 2, qc.z); });      // eletroduto até a caixa
       [['pr0', 0, 0], ['pr1', t.pts.length - 1, nt - 1]].forEach(function (pr) {
         var d = t[pr[0]];
         if (!d) return;
@@ -6075,7 +6148,9 @@ button:disabled{opacity:.38}
     if (z != null) return z;
     if (amb.tipo === 'piscina') return ZPAD[e.tipo] != null ? ZPAD[e.tipo] : -0.3;
     if (amb.tipo === 'cisterna') return zTeto({ x: 0, y: 0 }) - 0.3;
-    return e.tipo === 'luminaria' ? 2.2 : 0.4;
+    var ap = altPadraoEl(e);
+    if (ap != null) return ap;
+    return e.tipo === 'luminaria' ? 2.2 : e.tipo === 'quadro' ? 1.5 : 0.4;      // quadro sem altura: desenhado com o centro a 1,50
   }
 
   function dadosCorte(c) {
@@ -6389,9 +6464,12 @@ button:disabled{opacity:.38}
         if (h < hmn || h > hmx) return;
         var z = zElemDesenho(e), med = zElem(e) != null, campoZ = ELEM[e.tipo].campos.indexOf('prof') >= 0 ? 'prof' : 'alt';
         var sE = { t: 'el', f: 0, i: wi, k: kk, campo: campoZ }, cE = corS(sE), q = H(h, z), lw = gp.w * vista.esc;
+        var pq = placaEl(e);
+        if (pq) { var pw = Math.max(pq.w * vista.esc, 5 * U) / 2, ph = Math.max(pq.h * vista.esc, 7 * U) / 2; poli(g, [{ x: q.x - pw, y: q.y - ph }, { x: q.x + pw, y: q.y - ph }, { x: q.x + pw, y: q.y + ph }, { x: q.x - pw, y: q.y + ph }], true, { fill: '#fff', stroke: med ? cE : COR.c, w: 1.2 }, 'ELETRICA'); }
+        else
         if (lw > 4) poli(g, [{ x: q.x - lw / 2, y: q.y - 5 * U }, { x: q.x + lw / 2, y: q.y - 5 * U }, { x: q.x + lw / 2, y: q.y + 5 * U }, { x: q.x - lw / 2, y: q.y + 5 * U }], true, { fill: '#fff', stroke: med ? cE : COR.c, w: 1.2 }, 'ELEMENTO');
         else { circ(g, q, 4.2, { fill: '#fff', stroke: med ? cE : COR.c, w: 1.4 }, 'ELEMENTO'); circ(g, q, 1.4, { fill: med ? cE : COR.c }, 'ELEMENTO'); }
-        texto(g, { x: q.x + Math.max(lw / 2, 5 * U) + 3 * U, y: q.y }, (cacheCod[e.id] || ELEM[e.tipo].sig) + ' ' + (med ? fmtCota(z) : '?'), { tam: 9, cor: med ? cE : COR.c, anc: 'start', peso: 700 });
+        texto(g, { x: q.x + Math.max(lw / 2, 5 * U) + 3 * U, y: q.y }, (cacheCod[e.id] || ELEM[e.tipo].sig) + ' ' + (med || altPadraoEl(e) != null ? fmtCota(z) : '?'), { tam: 9, cor: med ? cE : COR.c, anc: 'start', peso: 700 });
         alvo([{ x: q.x - Math.max(lw / 2, 6), y: q.y - 6 }, { x: q.x + Math.max(lw / 2, 6), y: q.y + 6 }], sE, 6);
       });
     }
@@ -6647,6 +6725,8 @@ button:disabled{opacity:.38}
   function textoModo() {
     if (escolhaDiag) return 'Toque no outro canto da diagonal (a partir do canto ' + letra(escolhaDiag.a) + ').';
     if (!modo) return '';
+    if (typeof modo === 'object' && modo.t === 'el') return textoCarimboEl();
+    if (modo === 'tubo' && famTubo === 'e' && aba === 0) return 'Desenhe o caminho do ' + (tbe().sis === 'cal' ? 'eletrocalha' : 'eletroduto') + '. Terminando numa tomada, interruptor ou luminária, liga nela e desce até a caixa.';
     if (typeof modo === 'object') return 'Toque na planta onde fica: ' + (modo.tipo === 'tampa' ? 'tampa ' + (modo.dupla ? 'dupla' : 'simples') : ELEM[modo.tipo].nome.toLowerCase()) + '.';
     return TXT_MODO[modo] || '';
   }
@@ -6668,7 +6748,7 @@ button:disabled{opacity:.38}
     var ba = $('btnAdd');
     ba.hidden = !sala || (aba !== 0 && TIPOS[amb.tipo].fundo);
     ba.className = modo || escolhaDiag ? 'on' : '';
-    ba.textContent = modo === 'tubo' ? 'Concluir' : modo || escolhaDiag ? 'Cancelar' : aba > 0 ? '+ Tubo' : '+ Adicionar';
+    ba.textContent = modo === 'tubo' || (modo && modo.t === 'el') ? 'Concluir' : modo || escolhaDiag ? 'Cancelar' : aba > 0 ? '+ Tubo' : '+ Adicionar';
     $('btnFoto').hidden = aba !== 0 || !!modo || !!escolhaDiag || !!traco;
     $('btnFotoTxt').textContent = 'Foto' + (amb.fotos.length ? ' · ' + amb.fotos.length : '');
     var tm = textoModo();
@@ -6821,6 +6901,8 @@ button:disabled{opacity:.38}
     var bLimpar = { t: 'Limpar', f: limparCampo, d: !(at && at.val != null) };
     var bDet = { t: 'Detalhes', f: abrirDetalhes };
     if (!sala) nome.textContent = 'Desenhe o ambiente para começar';
+    else if (!sel && modo === 'tubo' && famTubo === 'e' && aba === 0) { var pEl = painelModoEl(); nome.textContent = pEl.nome; a1 = pEl.a1; a2 = pEl.a2; }
+    else if (!sel && modo && modo.t === 'el') { var pCa = painelCarimboEl(); nome.textContent = pCa.nome; a1 = pCa.a1; a2 = pCa.a2; }
     else if (!sel && modo === 'tubo') {
       var tp0 = tbp();
       nome.textContent = aba > 0 ? 'Tubo no corte · desenhe de lado' : 'Tubulação · desenhe o caminho do tubo';
@@ -6846,6 +6928,7 @@ button:disabled{opacity:.38}
         } else if (sel.t === 'diag' && sala.temEscala) val.textContent = '≈ ' + fmt2(dist(sala.formas[sel.f].pts[sel.a], sala.formas[sel.f].pts[sel.b])) + ' m · aguardando';
         else val.textContent = 'aguardando a trena';
       }
+      if (at && at.id === 'alt' && at.val == null && sel.t === 'el' && altPadraoEl(itemSel(sel)) != null) val.textContent = 'padrão ' + fmt2(altPadraoEl(itemSel(sel))) + ' m';
       switch (sel.t) {
         case 'parede': {
           var Fp = sala.formas[sel.f];
@@ -6878,7 +6961,7 @@ button:disabled{opacity:.38}
           if (diagIdx(sala.formas[sel.f], sel.a, sel.b) < 0) a2 = [{ t: 'Em vez disso: cantos de 90° no esquadro', f: function () { travarTodos(sel.f); } }];
           break;
         case 'ab': case 'el': case 'piso': case 'reg': case 'viga': {
-          a1 = [bMedir, bDigitar, bLimpar, bDet];
+          a1 = [bMedir, bDigitar, modo && modo.t === 'el' && !(at && at.val != null) ? { t: 'Marcar ▾', w: 1.05, f: escolherCarimboEl } : bLimpar, bDet];      // marcando pontos: troca de tipo no lugar do Limpar (que estaria apagado)
           var oi = itemSel(sel);
           if (sel.t === 'ab' && oi.tipo === 'porta') {
             a2 = linhaCampos(cs, at).concat([{ t: '⇄', w: 0.62, f: function () { espelharPorta(1); } }, { t: '⇅', w: 0.62, f: function () { espelharPorta(2); } }]);
@@ -6886,6 +6969,8 @@ button:disabled{opacity:.38}
             a2 = linhaCampos(cs, at, true).concat([{ t: oi.aberto ? 'Aberto' : 'Fechado', c: 'sim', w: 2, f: alternarBanco }]);
           } else if (sel.t === 'el' && oi.tipo === 'cx_agua') {
             a2 = linhaCampos(cs, at, true).concat([{ t: 'Duplicar', w: 1.35, f: duplicarPeca }]);
+          } else if (sel.t === 'el' && (oi.tipo === 'tomada' || oi.tipo === 'interruptor')) {
+            a2 = linhaCampos(cs, at).concat(botoesEl(oi));
           } else if (sel.t === 'el' && ELEM[oi.tipo].movel) {
             a2 = linhaCampos(cs, at, true).concat([{ t: '↻ 90°', w: 1.25, f: girarMovel }]);
           } else if (sel.t === 'el' && ELEM[oi.tipo].equip) {
@@ -6898,7 +6983,7 @@ button:disabled{opacity:.38}
         }
         case 'tbp':
           a1 = [bMedir, bDigitar, bLimpar];
-          a2 = [{ t: 'Voltar ao desenho dos tubos', f: function () { sel = null; modo = 'tubo'; render(); } }];
+          a2 = [{ t: famTubo === 'e' ? 'Voltar ao desenho' : 'Voltar ao desenho dos tubos', f: function () { sel = null; modo = 'tubo'; render(); } }];
           break;
         case 'tubo': {
           var tbs = amb.tubos[sel.k];
@@ -6909,10 +6994,10 @@ button:disabled{opacity:.38}
             a1 = [bMedir, bDigitar, bLimpar, bDet];
             a2 = linhaCampos(cs, at);
             if (sel.n === 0 || sel.n === tbs.pts.length - 1) a2 = a2.concat([{ t: rotDesce(prumadaDe(tbs, sel.n)), c: prumadaDe(tbs, sel.n) ? 'sim' : '', f: descerTubo }]);
-            if (vertNo(tbs, sel.k, sel.n)) a2 = a2.concat([{ t: '+ Reg.', w: 1.1, f: adicionarRegTubo }]);
+            if (vertNo(tbs, sel.k, sel.n) && !ehEl(tbs)) a2 = a2.concat([{ t: '+ Reg.', w: 1.1, f: adicionarRegTubo }]);
           } else {
             a1 = [bMedir, bDigitar, { t: rotDesce(tbs.pr0 || tbs.pr1), c: tbs.pr0 || tbs.pr1 ? 'sim' : '', f: descerTubo }, bDet];
-            a2 = linhaCampos(cs, at, true).concat([{ t: tbs.bit || 'Bitola ?', c: tbs.bit ? '' : 'sim', w: 1.1, f: escolherBitTubo }, { t: '+ Reg.', w: 1.1, f: adicionarRegTubo }]);
+            a2 = linhaCampos(cs, at, true).concat([{ t: tbs.bit || 'Bitola ?', c: tbs.bit ? '' : 'sim', w: 1.1, f: escolherBitTubo }, ehEl(tbs) ? (function () { var hS = tbs.hs[sel.s || 0].h, noTeto = sala.pe != null && hS != null && Math.abs(hS - (ehCalha(tbs) ? sala.pe - deTubo(tbs) : sala.pe)) < 0.005; return { t: noTeto ? 'No piso' : 'No teto', w: 1.1, f: function () { alturaRapidaEl(noTeto ? 'piso' : 'teto'); } }; })() : { t: '+ Reg.', w: 1.1, f: adicionarRegTubo }]);
           }
           break;
         }
@@ -7215,7 +7300,7 @@ button:disabled{opacity:.38}
     salvar(); render();
     toast((tipo === 'porta' ? 'Porta' : 'Janela') + ' adicionada. Meça a largura; material e tipo ficam em “Detalhes”.', 3600);
   }
-  function adicionarElemParede(tipo) {
+  function adicionarElemParede(tipo, extra) {
     if (!sel || sel.t !== 'parede') return;
     guardarHistorico();
     var F = sala.formas[sel.f], o = novoItemParede({ tipo: tipo });
@@ -7223,6 +7308,7 @@ button:disabled{opacity:.38}
     if (tipo === 'banco') { o.aberto = amb.tipo === 'sauna_seca'; o.niveis = 1; o.prof2 = null; o.alt2 = null; }
     if (tipo === 'gerador') { o.pos = 'nicho'; o.nlarg = o.nalt = o.nprof = null; }
     if (ELEM[tipo].caixa) { o.afast = null; o.ang = 0; }
+    if (ELEM[tipo].ele) iniciarEl(o, extra);
     var mEq = null;
     if (ELEM[tipo].equip) {
       mEq = (tipoEquip() === ELEM[tipo].equip ? modeloPorId(amb.equip) : null) || equipDoLev(ELEM[tipo].equip);
@@ -7607,6 +7693,7 @@ button:disabled{opacity:.38}
         botao(gm0, mo ? 'Trocar o modelo' : 'Escolher o modelo (Incisor / Namarra)', escolherModeloItem, mo ? '' : 'forte');
       }
       var g = grupo(c, ELEM[o.tipo].nome);
+      if (ELEM[o.tipo].ele) detalhesEl(g, o);
       if (o.tipo === 'banco') {
         seg(g, [[false, 'Fechado (maciço)'], [true, 'Aberto (ripado)']], !!o.aberto, mexeu(function (v) { o.aberto = v; }));
         add2(g, 'p', o.aberto ? 'Aberto: o ar circula por baixo, não desconta do volume.' : 'Fechado: o volume do banco é descontado do volume da sauna.');
@@ -7638,6 +7725,7 @@ button:disabled{opacity:.38}
     });
     if (s.t === 'piso') return folha(rotuloSel(s), function (c) {
       var g = grupo(c, ELEM[o.tipo].nome), F0t = sala.formas[0], cisT = o.tipo === 'tampa' && amb.tipo === 'cisterna' && F0t.fechado && !F0t.circ;
+      if (ELEM[o.tipo].ele) detalhesEl(g, o);
       if (o.tipo === 'tampa') {
         seg(g, [['ret', 'Retangular'], ['circ', 'Redonda']], o.forma || 'ret', mexeu(function (v) { o.forma = v; aplicarAmarracao(o); pelaTampaDepois(); }));
         seg(g, [[0, 'Tampa simples'], [1, 'Tampa dupla']], o.dupla ? 1 : 0, mexeu(function (v) { o.dupla = v === 1; }));
@@ -7737,12 +7825,14 @@ button:disabled{opacity:.38}
         Object.keys(ELEM).forEach(function (k) { var d = ELEM[k]; if (d.onde !== 'parede' || !filtro(d)) return; n++; botao(gr, d.nome, function () { adicionarElemParede(k); }); });
         if (!n) g.parentNode.removeChild(g);
       };
-      lista('Para ' + TIPOS[amb.tipo].nome.toLowerCase(), function (d) { return !d.movel && d.amb.indexOf(amb.tipo) >= 0; });
+      var temEl = !TIPOS[amb.tipo].fundo;
+      if (temEl) grupoEletricaParede(c);
+      lista('Para ' + TIPOS[amb.tipo].nome.toLowerCase(), function (d) { return !d.movel && d.amb.indexOf(amb.tipo) >= 0 && !(temEl && d.ele); });
       if (!TIPOS[amb.tipo].fundo) GRUPOS_MOVEIS.forEach(function (gm) {
         var g = grupo(c, 'Biblioteca · ' + gm), gr = add2(g, 'div', null, 'grade3');
         Object.keys(ELEM).forEach(function (k) { if (ELEM[k].grupo === gm) miniaturaMovel(botao(gr, ELEM[k].nome, function () { adicionarElemParede(k); }), k); });
       });
-      lista('Outros', function (d) { return !d.movel && d.amb.indexOf(amb.tipo) < 0; });
+      lista('Outros', function (d) { return !d.movel && d.amb.indexOf(amb.tipo) < 0 && !(temEl && d.ele); });
     });
   }
   function abrirAdicionar() {
@@ -7761,6 +7851,7 @@ button:disabled{opacity:.38}
         botao(grh, 'Laje para a caixa (sobre muretas)', function () { modo = 'regiao'; lajePendente = true; sel = null; fecharFolha(); render(); toast('Contorne com o dedo a laje (de mureta a mureta) e depois meça do piso até em cima dela. Embaixo fica o vão. A caixa, os flanges e os tubos em cima dela sobem junto.', 6500); });
         add2(gh, 'p', 'A caixa e as bombas entram no meio do ambiente: arraste para o lugar. Caixa em laje mais alta: desenhe a laje elevada e arraste a caixa para cima dela.');
       }
+      if (sala && !TIPOS[amb.tipo].fundo) grupoEletrica(c);
       if (sala && amb.tipo === 'cisterna' && !sala.formas[0].circ && sala.formas[0].fechado) {
         var gcs = grupo(c, 'Cisterna');
         botao(gcs, '+ Célula (parede do meio)', function () { modo = 'divisoria'; sel = null; fecharFolha(); render(); toast('Arraste o dedo de uma parede à outra, por onde passa a parede do meio.', 4500); }, 'forte');
@@ -7774,7 +7865,7 @@ button:disabled{opacity:.38}
       m('Linha de corte', 'corte');
       if (!TIPOS[amb.tipo].fundo) m('Viga', 'viga');
       var gp = grupo(c, 'Item no piso'), gr2 = add2(gp, 'div', null, 'grade2');
-      Object.keys(ELEM).forEach(function (k) { var d = ELEM[k]; if (d.onde !== 'piso' || d.amb.indexOf(amb.tipo) < 0) return;
+      Object.keys(ELEM).forEach(function (k) { var d = ELEM[k]; if (d.onde !== 'piso' || d.amb.indexOf(amb.tipo) < 0 || d.ele) return;
         if (k === 'tampa') { [[false, 'Tampa simples'], [true, 'Tampa dupla']].forEach(function (tt) { botao(gr2, tt[1], function () { modo = { t: 'piso', tipo: k, dupla: tt[0] }; sel = null; fecharFolha(); render(); }); }); return; }
         botao(gr2, d.nome, function () { modo = { t: 'piso', tipo: k }; sel = null; fecharFolha(); render(); }); });
       var go = grupo(c, 'Registro'), gr3 = add2(go, 'div', null, 'grade2');
@@ -8094,7 +8185,7 @@ button:disabled{opacity:.38}
     else if (a.tipo === 'tubo' || a.tipo === 'tubono') {
       JSON.parse(a.tb0).forEach(function (pp, k) { if (amb.tubos[k]) amb.tubos[k].pts = pp; });      // volta ao começo do arrasto e aplica o deslocamento inteiro
       var tb = amb.tubos[a.k], lgs = ligadosAoTubo(tb).map(function (l) { return l.q; }), tg = 9 / vista.esc;
-      var G = pontosHidro(a.k).filter(function (g) { return g.tipo !== 'tubo' || !lgs.some(function (q) { return q.pts.indexOf(g.p) >= 0; }); });      // os tubos ligados neste andam junto: não servem de guia
+      var G = guiasTubo(ehEl(tb), a.k).filter(function (g) { return g.tipo !== 'tubo' || !lgs.some(function (q) { return q.pts.indexOf(g.p) >= 0; }); });      // os tubos ligados neste andam junto: não servem de guia
       if (a.tipo === 'tubo') {
         var qa = tb.pts[a.s], qb = tb.pts[a.s + 1], lx = qb.x - qa.x, ly = qb.y - qa.y, ll = Math.hypot(lx, ly) || 1, nx = -ly / ll, ny = lx / ll, al2 = dx * nx + dy * ny;
         var vx = nx * al2, vy = ny * al2, hz = Math.abs(ly) <= Math.abs(lx) * 0.02, vt = Math.abs(lx) <= Math.abs(ly) * 0.02;
@@ -8102,7 +8193,7 @@ button:disabled{opacity:.38}
         if (vt) { var gx2 = guiaHidro(qa.x + vx, 'x', G, tg); if (gx2 != null) { vx = gx2 - qa.x; a.guias.push({ x: T({ x: gx2, y: 0 }).x }); } }
         moverNosTubo(tb, [a.s, a.s + 1], { x: vx, y: vy });
       } else {
-        var q0 = tb.pts[a.n], alvo = { x: q0.x + dx, y: q0.y + dy }, pt2 = flangeEm(alvo, 16 / vista.esc) || bombaEm(alvo, 14 / vista.esc);
+        var q0 = tb.pts[a.n], alvo = { x: q0.x + dx, y: q0.y + dy }, pt2 = ehEl(tb) ? pontoElEm(alvo, 16 / vista.esc) : flangeEm(alvo, 16 / vista.esc) || bombaEm(alvo, 14 / vista.esc);
         if (pt2) alvo = { x: pt2.p.x, y: pt2.p.y };
         else {
           var gx3 = guiaHidro(alvo.x, 'x', G, tg), gy3 = guiaHidro(alvo.y, 'y', G, tg);
@@ -8445,6 +8536,7 @@ button:disabled{opacity:.38}
   }
   var fotoPendente = null;
   function colocarItem(p, mira) {
+    if (modo && modo.t === 'el') { colocarPontoEl(p); return; }
     var q = Tinv(p), F0 = sala.formas[0];
     if (typeof modo === 'object') {
       if (!dentro(q, contornoModelo(F0, 16))) { toast('Toque dentro do ambiente.'); return; }
@@ -9116,7 +9208,7 @@ button:disabled{opacity:.38}
     return l + ' × ' + h + ' m' + (o.tipo === 'janela' ? ', peitoril ' + mv(o.peit) : '');
   }
   function descrElem(e) {
-    var d = ELEM[e.tipo], partes = [];
+    var d = ELEM[e.tipo], partes = d.ele ? descrEl(e) : [];
     if (e.tipo === 'banco') partes.push(e.aberto ? 'aberto' : 'fechado', (e.niveis === 2 ? '2 níveis' : '1 nível'));
     if (d.equip) { var me = modeloPorId(e.modelo); partes.push(me ? nomeModelo(me) + ' (Incisor / Namarra)' : 'modelo ?'); }
     if (e.tipo === 'tampa') {
@@ -9134,6 +9226,7 @@ button:disabled{opacity:.38}
     d.campos.concat(extra).forEach(function (c) {
       if (CAMPO_OPC[c] && e[c] == null) return;
       if (d.movel && e[c] == null && d.pede.indexOf(c) < 0) return;
+      if (c === 'alt' && e.alt == null && altPadraoEl(e) != null) { partes.push('altura padrão ' + fmt2(altPadraoEl(e))); return; }
       if (c === 'am0' || c === 'am1') { var a = e.am[+c.charAt(2)]; partes.push('até parede ' + (a.i + 1) + ' ' + mv(a.d)); return; }
       if (c === 'comp' && e.tipo === 'banco' && e.comp == null) { partes.push(e.compEst ? 'compr. ?' : 'parede inteira'); return; }
       if (e.tipo === 'tampa' && e.forma === 'circ' && (c === 'larg' || c === 'comp')) return;
@@ -9176,6 +9269,7 @@ button:disabled{opacity:.38}
         if (r.volCorr != null) L.push('Volume teórico: ' + fmtM3(r.volCorr) + ' = ' + fmtM3(r.vol) + ' + ' + fmt2(amb.fat).replace(/,00$/, '') + ' × ' + fmt2(r.areaNI) + ' m² de vidro (regra do fabricante)');
       } else L.push(ceuAberto() ? 'A céu aberto (sem pé-direito).' : 'Volume: falta o pé-direito.');
       linhasHidro().forEach(function (x) { L.push(x); });
+      linhasEletrica().forEach(function (x) { L.push(x); });
       linhasEquip(r).forEach(function (x) { L.push(x); });
       r.avisos.forEach(function (a) { L.push('Atenção: ' + a); });
     }
@@ -9564,10 +9658,10 @@ button:disabled{opacity:.38}
       tipos[k].o.push(e);
     };
     var porSis = function (sis, e) { if (!sistemas[sis]) { sistemas[sis] = []; ordemSis.push(sis); } sistemas[sis].push(e); };
-    var cano = function (classe, k, nome, objTipo, a, b, r, cor) {      // cilindro de a até b (IFC, com z)
+    var cano = function (classe, k, nome, objTipo, a, b, r, cor, pf) {      // cilindro (ou o perfil pf) de a até b (IFC, com z)
       var C = cilindroEm(a, b, r);
       if (!C) return null;
-      var it = { it: extrusao(circulo(r), O3, null, null, C.L), tipo: 'SweptSolid', cor: cor };
+      var it = { it: extrusao(pf || circulo(r), O3, null, null, C.L), tipo: 'SweptSolid', cor: cor };
       var e = novo(classe, k, nome, objTipo, lp(plSto, a, C.u, C.x), forma([it]));
       contidos.push(e);
       return e;
@@ -9786,14 +9880,25 @@ button:disabled{opacity:.38}
         return;
       }
       // ponto na parede: plaquinha na face de dentro (2 cm)
-      var lw = Math.max(larguraItem(e) || 0, 0.12), sc = g.s + g.w / 2, hh = e.h != null ? e.h : 0.12, zc = zElemDesenho(e);
+      var lw = Math.max(larguraItem(e) || 0, 0.12), sc = g.s + g.w / 2, hh = e.h != null ? e.h : 0.12, zc = zElemDesenho(e), plq = placaEl(e);
+      if (plq) { lw = plq.w; hh = plq.h; }      // ponto elétrico: o espelho da caixa
       var p0 = pt2(sc - lw / 2), p1 = pt2(sc + lw / 2), Rq = ref({ x: I(pt2(sc)).x, y: I(pt2(sc)).y, z: zc - hh / 2 });
-      var ept = novo(d.tubo ? 'IFCFLOWTERMINAL' : 'IFCBUILDINGELEMENTPROXY', k, nome, d.nome, plRef(plSto, Rq), forma([prismaM(Rq, [p0, p1, dn(p1, 0.02), dn(p0, 0.02)], zc - hh / 2, zc + hh / 2, COR3.ponto)]), d.tubo ? null : '$');
+      var cEl = d.ele ? classeEl(e) : null;
+      var ept = novo(cEl ? cEl.c : d.tubo ? 'IFCFLOWTERMINAL' : 'IFCBUILDINGELEMENTPROXY', k, nome, cEl && cEl.nomeTipo ? cEl.nomeTipo : d.nome, plRef(plSto, Rq), forma([prismaM(Rq, [p0, p1, dn(p1, 0.02), dn(p0, 0.02)], zc - hh / 2, zc + hh / 2, COR3.ponto)]), cEl ? cEl.x || null : d.tubo ? null : '$');
       contidos.push(ept);
-      props(ept, k, [['Código', 'l', cod[e.id]], ['Altura do centro', 'm', M(zc)], ['Altura medida', 'b', zElem(e) != null]]);
+      if (cEl && cEl.tipo) porTipo(cEl.tipo, cEl.nomeTipo, cEl.pred, ept);
+      props(ept, k, [['Código', 'l', cod[e.id]], ['Altura do centro', 'm', M(zc)], ['Altura medida', 'b', zElem(e) != null]].concat(d.ele ? propsEl(e) : []));
     });
     amb.elems.forEach(function (e, ke) {      // itens no piso (ralo, ralo de fundo): disco de 15 cm rente ao piso
       if (e.tipo === 'tampa' || e.x == null || !ELEM[e.tipo]) return;
+      if (e.tipo === 'luminaria_teto') {      // luminária de teto: disco de 25 cm colado no teto
+        var ct = { x: e.x, y: e.y }, zt = zTeto(ct), Rt = ref({ x: ct.x, y: -ct.y, z: zt - 0.04 }), Lt = [], kt = 'piso|' + (e.id || ke), cl = classeEl(e);
+        for (var jt = 0; jt < 16; jt++) Lt.push({ x: ct.x + 0.125 * Math.cos(jt * Math.PI / 8), y: ct.y + 0.125 * Math.sin(jt * Math.PI / 8) });
+        var elt = novo(cl.c, kt, ELEM[e.tipo].nome + ' ' + (cod[e.id] || ''), cl.nomeTipo, plRef(plSto, Rt), forma([prismaM(Rt, Lt, zt - 0.04, zt, '#f4e7a1')]));
+        contidos.push(elt); porTipo(cl.tipo, cl.nomeTipo, cl.pred, elt);
+        props(elt, kt, [['Código', 'l', cod[e.id]], ['Altura (do piso)', 'm', M(zt)]].concat(propsEl(e)));
+        return;
+      }
       var c = { x: e.x, y: e.y }, z = zPiso(c), Rr = ref({ x: c.x, y: -c.y, z: z }), L2 = [], k = 'piso|' + (e.id || ke);
       for (var j = 0; j < 16; j++) L2.push({ x: c.x + 0.075 * Math.cos(j * Math.PI / 8), y: c.y + 0.075 * Math.sin(j * Math.PI / 8) });
       var er = novo(ELEM[e.tipo].tubo ? 'IFCFLOWTERMINAL' : 'IFCBUILDINGELEMENTPROXY', k, ELEM[e.tipo].nome + ' ' + (cod[e.id] || ''), ELEM[e.tipo].nome, plRef(plSto, Rr), forma([prismaM(Rr, L2, z - 0.01, z + 0.005, COR3.ponto)]), ELEM[e.tipo].tubo ? null : '$');
@@ -9837,20 +9942,24 @@ button:disabled{opacity:.38}
     var Jt = juncoesTubos();
     (amb.tubos || []).forEach(function (t, kt) {
       var de = deTubo(t), r = de / 2, Si = sisTubo(t), cor = Si.cor, zc = zChao(t.pts[0]), nt = nTrechos(t), tid = t.id || 't' + kt, i;
-      var nomeT = 'T' + (kt + 1) + ' ' + Si.sig + (t.bit ? ' ' + t.bit : ''), tipoT = Si.sig + (t.bit ? ' ' + t.bit : ''), descT = Si.nome + (t.bit ? ' ' + t.bit : '');
+      var nomeT = rotTubo(t, kt), TT = tipoTuboIfc(t), tipoT = TT.n, descT = Si.nome + (t.bit ? ' ' + t.bit : ''), elT = ehEl(t), calT = ehCalha(t), pfT = null, rx = calT ? largTubo(t) / 2 : r;
+      if (calT) {      // eletrocalha: perfil em U aberto para cima (x do perfil = para cima), chapa de 3 mm
+        var hw = largTubo(t) / 2, hh2 = de / 2, ec = 0.003;
+        pfT = perfil([{ x: -hh2, y: -hw }, { x: -hh2, y: hw }, { x: hh2, y: hw }, { x: hh2, y: hw - ec }, { x: -hh2 + ec, y: hw - ec }, { x: -hh2 + ec, y: -hw + ec }, { x: hh2, y: -hw + ec }, { x: hh2, y: -hw }]);
+      }
       var ligada = function (n) { return Jt.some(function (j) { return j.k === kt && j.n === n; }); };
       var seg = function (k, nome, a, b, c2, P) {
-        var e = cano('IFCFLOWSEGMENT', k, nome, descT, a, b, r, c2 || cor);
+        var e = cano('IFCFLOWSEGMENT', k, nome, descT, a, b, r, c2 || cor, pfT);
         if (!e) return null;
-        porTipo('IFCPIPESEGMENTTYPE', tipoT, 'RIGIDSEGMENT', e); porSis(t.sis, e);
-        props(e, k, [['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Diâmetro externo', 'm', de], ['Tubo', 'l', 'T' + (kt + 1)]].concat(P || []));
+        porTipo(TT.c, tipoT, TT.p, e); porSis(t.sis, e);
+        props(e, k, [['Sistema', 'l', Si.nome], [calT ? 'Tamanho (mm)' : 'Bitola', 'l', t.bit || null], calT ? ['Largura', 'm', M(largTubo(t))] : ['Diâmetro externo', 'm', de], ['Altura da eletrocalha', 'm', calT ? M(de) : null], [elT ? Si.nome : 'Tubo', 'l', codTubo(kt)]].concat(P || []));
         return e;
       };
       for (i = 0; i < nt; i++) {
         var semH = zIni(t, i) == null, za = semH ? 0.05 : zIni(t, i), zb = semH ? 0.05 : zFim(t, i), a = C3(t.pts[i], zc + za + r), b = C3(t.pts[i + 1], zc + zb + r);
         var C = cilindroEm(a, b, r);
         if (!C) continue;
-        var e0 = i > 0 || t.pr0 || ligada(0) ? r : 0, e1 = i < nt - 1 || t.pr1 || ligada(t.pts.length - 1) ? r : 0;      // estende meia bitola nos nós: o canto fecha sem conexão
+        var e0 = i > 0 || t.pr0 || ligada(0) || quedaCx(t, 0) ? rx : 0, e1 = i < nt - 1 || t.pr1 || ligada(t.pts.length - 1) || quedaCx(t, t.pts.length - 1) ? rx : 0;      // estende meia bitola nos nós: o canto fecha sem conexão
         seg('tubo|' + tid + '|' + i, 'Tubo ' + nomeT + (nt > 1 ? ' · trecho ' + (i + 1) : ''), { x: a.x - C.u.x * e0, y: a.y - C.u.y * e0, z: a.z - C.u.z * e0 }, { x: b.x + C.u.x * e1, y: b.y + C.u.y * e1, z: b.z + C.u.z * e1 }, semH ? COR.l : null,
           [['Altura no início', 'm', M(za)], ['Altura no fim', 'm', M(zb)], ['Altura medida', 'b', !semH], ['Altura (referência)', 'l', 'do piso até embaixo do tubo'], ['Comprimento', 'm', M(compTrecho(t, i))]]);
       }
@@ -9867,6 +9976,12 @@ button:disabled{opacity:.38}
         var ax = zc + zp + r, nm = dd.nome ? ' ' + dd.nome : '';
         if (dd.dir > 0) seg('prumada|' + tid + '|' + pr[0] + '|s', 'Prumada' + nm + ' (sobe) · ' + nomeT, C3(q, ax - r), C3(q, ax + 1), null, [['Prumada', 'l', dd.nome || null], ['Sentido', 'l', 'sobe']]);
         if (dd.dir !== 1) seg('prumada|' + tid + '|' + pr[0] + '|d', 'Prumada' + nm + ' (desce) · ' + nomeT, C3(q, zc - 0.12), C3(q, ax + r), null, [['Prumada', 'l', dd.nome || null], ['Sentido', 'l', 'desce']]);
+      });
+      [0, t.pts.length - 1].forEach(function (n) {      // eletroduto ligado num ponto: desce (ou sobe) até a caixa
+        var qc = quedaCx(t, n);
+        if (!qc) return;
+        var cq = cod[qc.e.id] || '';
+        seg('queda|' + tid + '|' + n, (qc.z < qc.ze ? 'Descida até a caixa ' : 'Subida até a caixa ') + cq + ' · ' + nomeT, C3(t.pts[n], Math.min(qc.ze, qc.z)), C3(t.pts[n], Math.max(qc.ze, qc.z) + r), null, [['Liga em', 'l', cq || null], ['Desnível', 'm', M(Math.abs(qc.ze - qc.z))]]);
       });
       t.regs.forEach(function (rg, jr) {
         if (rg.s >= nt) return;
@@ -9906,16 +10021,16 @@ button:disabled{opacity:.38}
         var ev = novo('IFCFLOWCONTROLLER', kr, RT.nome + ' · ' + nomeT, RT.nome + (t.bit ? ' ' + t.bit : ''), plRef(plSto, Rv), forma(itens));
         contidos.push(ev);
         porTipo('IFCVALVETYPE', RT.nome + (t.bit ? ' ' + t.bit : ''), VALV[rg.tipo] || 'NOTDEFINED', ev); porSis(t.sis, ev);
-        props(ev, kr, [['Tipo', 'l', RT.nome], ['Tubo', 'l', 'T' + (kt + 1)], ['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Na vertical', 'b', !!rg.v],
+        props(ev, kr, [['Tipo', 'l', RT.nome], ['Tubo', 'l', codTubo(kt)], ['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Na vertical', 'b', !!rg.v],
           ['Altura (do piso)', 'm', M(zr)], ['Altura medida', 'b', rg.v ? rg.vh != null : t.hs[rg.s] && t.hs[rg.s].h != null], ['Observação', 'l', rg.obs || null]]);
       });
     });
     Jt.forEach(function (j) {      // ligação entre tubos em alturas diferentes: trecho vertical
       if (j.z1 == null || j.z2 == null || Math.abs(j.z1 - j.z2) < 0.005) return;
       var t = amb.tubos[j.k], de = deTubo(t), zc = zChao(t.pts[0]), Si = sisTubo(t), k = 'ligacao|' + (t.id || j.k) + '|' + j.n;
-      var e = cano('IFCFLOWSEGMENT', k, 'Ligação T' + (j.k + 1) + ' → T' + (j.k2 + 1), Si.nome + (t.bit ? ' ' + t.bit : ''), C3(j.p, zc + Math.min(j.z1, j.z2)), C3(j.p, zc + Math.max(j.z1, j.z2) + de), de / 2, Si.cor);
+      var e = cano('IFCFLOWSEGMENT', k, 'Ligação ' + codTubo(j.k) + ' → ' + codTubo(j.k2), Si.nome + (t.bit ? ' ' + t.bit : ''), C3(j.p, zc + Math.min(j.z1, j.z2)), C3(j.p, zc + Math.max(j.z1, j.z2) + de), de / 2, Si.cor);
       if (!e) return;
-      porTipo('IFCPIPESEGMENTTYPE', Si.sig + (t.bit ? ' ' + t.bit : ''), 'RIGIDSEGMENT', e); porSis(t.sis, e);
+      var TJ = tipoTuboIfc(t); porTipo(TJ.c, TJ.n, TJ.p, e); porSis(t.sis, e);
       props(e, k, [['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Desnível', 'm', M(Math.abs(j.z1 - j.z2))]]);
     });
 
@@ -9958,15 +10073,402 @@ button:disabled{opacity:.38}
   }
   // Resumo do que o IFC leva, para a folha "Arquivo pronto".
   function resumoIFC() {
-    var n = { par: 0, vaos: 0, tubos: (amb.tubos || []).length, cx: caixasAgua().length, bb: 0 };
+    var n = { par: 0, vaos: 0, tubos: (amb.tubos || []).filter(function (t) { return !ehEl(t); }).length, cx: caixasAgua().length, bb: 0 };
     formas().forEach(function (F) { n.par += nParedes(F); F.paredes.forEach(function (w) { n.vaos += w.ab.length; }); });
     elementos().forEach(function (x) { if (/^bomba/.test(x.e.tipo)) n.bb++; });
     var av = [];
     if (!sala.temEscala) av.push('sem medidas: proporção do desenho');
     var P = pendencias().length;
     if (P) av.push(P + (P > 1 ? ' medidas faltando entram' : ' medida faltando entra') + ' com o valor de partida');
-    return 'Modelo 3D em IFC 2x3 (metros) para o Revit e outros programas BIM: paredes, vãos, portas e janelas, piso e lajes' + (n.cx || n.bb || n.tubos ? ', caixas d’água, bombas, tubos e registros' : '') + '. Abra no Revit em Inserir → Vincular IFC.' + (av.length ? ' Atenção: ' + av.join('; ') + '.' : '');
+    return 'Modelo 3D em IFC 2x3 (metros) para o Revit e outros programas BIM: paredes, vãos, portas e janelas, piso e lajes' + (n.cx || n.bb || n.tubos ? ', caixas d’água, bombas, tubos e registros' : '') + resumoElIfc() + '. Abra no Revit em Inserir → Vincular IFC.' + (av.length ? ' Atenção: ' + av.join('; ') + '.' : '');
   }
+  /* =====================================================================
+     ELÉTRICA (desde a v3.24)
+     Pontos na parede (parede.el): tomada { nivel: 'baixa' | 'media' | 'alta', cx: '4x2' | '4x4' }, interruptor { teclas: 1 a 3, cx },
+       arandela (tipo 'luminaria', cx '3x3'), ponto de força e quadro. Luminária de teto: amb.elems { tipo: 'luminaria_teto', cx: '3x3' }.
+       alt = do piso até o centro da caixa. Em branco vale a altura padrão (NBR 5444: tomada baixa 0,30, média 1,30, alta 2,00;
+       interruptor 1,10; arandela 2,20). Ponto de antes da v3.24 (sem nível e sem caixa) continua pedindo a altura.
+     Eletroduto e eletrocalha são tubos (amb.tubos) dos sistemas 'ele' e 'cal': a mesma ferramenta, alturas, nós e saídas, mas não se
+       ligam aos tubos da hidráulica. A ponta que termina num ponto elétrico liga nele (lg0 / lg1 com key 'e') e desce, ou sobe,
+       até a caixa: no corte, no 3D, no IFC e no comprimento.
+     Modo de marcar (modo = { t: 'el', tipo, nivel, cx, teclas }): cada toque junto à parede põe um ponto; toque num ponto já marcado
+       seleciona para medir.
+     ===================================================================== */
+  function ehEl(t) { var s = t && SIS_TUBO[t.sis]; return !!(s && s.el); }
+  function ehCalha(t) { return !!t && t.sis === 'cal'; }
+  // Número do tubo dentro da família: T1, T2… na hidráulica; E1, E2… nos eletrodutos e eletrocalhas.
+  function codTubo(k) {
+    var t = amb.tubos[k], el = ehEl(t), n = 0;
+    for (var j = 0; j <= k; j++) if (ehEl(amb.tubos[j]) === el) n++;
+    return (el ? 'E' : 'T') + n;
+  }
+  // Rótulo na planta e no corte: T1 AF 1" · E1 ø3/4" · E2 EC 100×50
+  function rotTubo(t, k) {
+    if (!ehEl(t)) return codTubo(k) + ' ' + sisTubo(t).sig + (t.bit ? ' ' + t.bit : '');
+    return codTubo(k) + (ehCalha(t) ? ' EC ' : ' ø') + (t.bit || '?');
+  }
+  function dimCalha(bit) { var m = /^(\d+)\s*[×x]\s*(\d+)$/.exec(bit || ''); return m ? { w: +m[1] / 1000, h: +m[2] / 1000 } : { w: 0.1, h: 0.05 }; }
+  function largTubo(t) { return ehCalha(t) ? dimCalha(t.bit).w : deTubo(t); }
+  function tbe() { if (!amb.tbe) amb.tbe = { sis: 'ele', bit: '3/4"', h: null }; return amb.tbe; }
+  function tbpDe(t) { return ehEl(t) ? tbe() : tbpH(); }
+  function acertarBitEl(x) { var ok = x.sis === 'cal' ? CALHAS : BITOLAS; if (ok.indexOf(x.bit) < 0) x.bit = x.sis === 'cal' ? '100×50' : '3/4"'; }
+  // Altura do eletroduto em palavras: no piso (negativa), no teto (igual ao pé-direito) ou o número.
+  function altTxtEl(h, curto) {
+    if (h == null) return curto ? 'h ?' : 'a ?';
+    if (h < 0) return curto ? 'no piso' : 'no piso (' + fmt2(h) + ')';
+    if (sala && sala.pe != null && Math.abs(h - sala.pe) < 0.005) return curto ? 'no teto' : 'no teto (' + fmt2(h) + ')';
+    return (curto ? 'h ' : 'a ') + fmt2(h);
+  }
+
+  /* ---------- pontos ---------- */
+  function nivelDeAlt(h) { return h < 0.8 ? 'baixa' : h < 1.65 ? 'media' : 'alta'; }
+  function nivelEl(o) { return o.nivel && NIVEL_EL[o.nivel] ? o.nivel : (o.alt != null ? nivelDeAlt(o.alt) : 'baixa'); }
+  // Altura padrão do ponto (do piso até o centro da caixa); null = sem padrão (ponto antigo: a altura tem de ser medida).
+  function altPadraoEl(o) {
+    if (!o) return null;
+    if (o.tipo === 'tomada') return o.nivel && NIVEL_EL[o.nivel] ? NIVEL_EL[o.nivel].h : null;
+    if (o.tipo === 'interruptor') return ALT_INTERRUPTOR;
+    if (o.tipo === 'luminaria') return o.cx ? ALT_ARANDELA : null;
+    return null;
+  }
+  function placaEl(o) {      // espelho da caixa (m); o quadro, a porta dele (largura medida, 45 cm de altura)
+    if (o && o.tipo === 'quadro') return { w: larguraItem(o) || 0.4, h: 0.45 };
+    return o && o.cx && PLACA_EL[o.cx] && ELEM[o.tipo] && ELEM[o.tipo].ele ? PLACA_EL[o.cx] : null;
+  }
+  function iniciarEl(o, x) {      // valores de partida de um ponto novo (x = escolhas do modo de marcar)
+    x = x || {};
+    if (o.tipo === 'tomada') { o.nivel = NIVEL_EL[x.nivel] ? x.nivel : 'baixa'; o.cx = CAIXAS_EL.indexOf(x.cx) >= 0 ? x.cx : cxCarimbo; }
+    if (o.tipo === 'interruptor') { o.teclas = x.teclas >= 1 && x.teclas <= 3 ? x.teclas : 1; o.cx = CAIXAS_EL.indexOf(x.cx) >= 0 ? x.cx : cxCarimbo; }
+    if (o.tipo === 'luminaria' || o.tipo === 'luminaria_teto') o.cx = '3x3';
+    return o;
+  }
+  function descrEl(e) {      // começo da descrição do ponto no texto: nível, teclas, caixa
+    var p = [];
+    if (e.tipo === 'tomada' && e.nivel) p.push(NIVEL_EL[nivelEl(e)].nome.toLowerCase());
+    if (e.tipo === 'interruptor') p.push((e.teclas || 1) + ((e.teclas || 1) > 1 ? ' teclas' : ' tecla'));
+    if (e.cx) p.push('caixa ' + e.cx);
+    return p;
+  }
+  function rotuloPontoEl(o, cod) {      // código, caixa e a altura quando foge do padrão
+    var s = cod + (o.cx && o.tipo !== 'luminaria' && o.tipo !== 'luminaria_teto' ? ' ' + o.cx : ''), ap = altPadraoEl(o);
+    if (o.alt != null && (ap == null || Math.abs(o.alt - ap) > 0.02)) s += ' h ' + fmt2(o.alt);
+    else if (o.alt == null && ap == null && ELEM[o.tipo].campos.indexOf('alt') >= 0) s += ' h ?';
+    return s;
+  }
+  function nomePontoEl(o) {
+    if (o.tipo === 'tomada') return 'Tomada ' + NIVEL_EL[nivelEl(o)].nome.toLowerCase();
+    return ELEM[o.tipo].nome;
+  }
+  // Ponto na parede, no modelo: meio do item, sobre a linha da parede (no contorno, a face de dentro).
+  function posElParede(F, i, o) { var g = posParede(F, i, o), a = pA(F, i), nd = normalDentro(F, i), s = g.s + g.w / 2; return { x: a.x + nd.ux * s, y: a.y + nd.uy * s }; }
+  // Pontos elétricos (alvos dos eletrodutos): { o: id, key: 'e', p, e, f, i, k } ou, no teto, { …, piso: true, k }.
+  function pontosEl() {
+    var L = [];
+    if (!sala) return L;
+    sala.formas.forEach(function (F, f) { F.paredes.forEach(function (w, i) { (w.el || []).forEach(function (o, k) {
+      if (ELEM[o.tipo] && ELEM[o.tipo].ele) L.push({ o: o.id, key: 'e', p: posElParede(F, i, o), e: o, f: f, i: i, k: k });
+    }); }); });
+    amb.elems.forEach(function (o, k) { if (ELEM[o.tipo] && ELEM[o.tipo].ele && o.x != null) L.push({ o: o.id, key: 'e', p: { x: o.x, y: o.y }, e: o, piso: true, k: k }); });
+    return L;
+  }
+  function pontoElEm(p, tol) { var best = null, bd = tol; pontosEl().forEach(function (g) { var d = dist(g.p, p); if (d < bd) { bd = d; best = g; } }); return best; }
+  // Guias para alinhar o traço do eletroduto: os pontos elétricos e os nós dos outros eletrodutos e eletrocalhas.
+  function guiasEl(foraK) {
+    var L = pontosEl().map(function (g) { return { p: g.p, tipo: 'pontoel' }; });
+    (amb.tubos || []).forEach(function (t, k) { if (k !== foraK && ehEl(t)) t.pts.forEach(function (q) { L.push({ p: q, tipo: 'tubo' }); }); });
+    return L;
+  }
+  function guiasTubo(el, foraK) { return el ? guiasEl(foraK) : pontosHidro(foraK); }
+  // Ponta n do eletroduto ligada num ponto elétrico: o eletroduto desce (ou sobe) do eixo (ze) até o centro da caixa (z). Cotas absolutas.
+  function quedaCx(t, n) {
+    if (!sala || !ehEl(t)) return null;
+    var L = n === 0 ? t.lg0 : (n === t.pts.length - 1 ? t.lg1 : null);
+    if (!L || L.key !== 'e') return null;
+    var g = pontosEl().filter(function (q) { return q.o === L.o; })[0];
+    if (!g) return null;
+    var z = n === 0 ? zIni(t, 0) : zFim(t, nTrechos(t) - 1);
+    if (z == null) return null;
+    var zb = g.piso ? zTeto(g.p) : zElemDesenho(g.e), ze = zChao(t.pts[0]) + z + deTubo(t) / 2;
+    if (Math.abs(ze - zb) < 0.03) return null;
+    return { z: zb, ze: ze, e: g.e, piso: !!g.piso };
+  }
+  function ligadoEmEl(t, n) {      // ponto elétrico em que a ponta n está ligada (ou null)
+    var L = n === 0 ? t.lg0 : (n === t.pts.length - 1 ? t.lg1 : null);
+    if (!L || L.key !== 'e') return null;
+    return pontosEl().filter(function (q) { return q.o === L.o; })[0] || null;
+  }
+
+  /* ---------- desenho na planta (NBR 5444) ----------
+     tomada = triângulo ligado à parede (baixa vazado, média meio cheio, alta cheio); interruptor = bolinha cheia, uma por tecla;
+     arandela = círculo com X ligado à parede; luminária de teto = círculo maior com X. Ponto de força e quadro: o desenho de antes. */
+  function desenharPontoEl(g, F, f, i, o, t, cor, corT, cod, selec) {
+    if (o.tipo !== 'tomada' && o.tipo !== 'interruptor' && o.tipo !== 'luminaria') return false;
+    var w = t.w, sd = F.fechado && f > 0 ? 1 : -1, d0 = f === 0 ? 0 : (F.fechado ? w.off : w.off / 2), cam = 'ELETRICA', L0 = 4 * U, prof;
+    var P = function (al, sa) { var dd = d0 + sa; return { x: t.C.x + w.ux * al + w.nx * sd * dd, y: t.C.y + w.uy * al + w.ny * sd * dd }; };
+    linha(g, P(0, 0), P(0, L0), cor, 1.2, cam);
+    if (o.tipo === 'tomada') {
+      var hT = 9 * U, bw = hT / Math.sqrt(3), nv = nivelEl(o), A = P(0, L0), B1 = P(-bw, L0 + hT), B2 = P(bw, L0 + hT);
+      poli(g, [A, B1, B2], true, { fill: nv === 'alta' ? cor : '#fff', stroke: cor, w: 1.3 }, cam);
+      if (nv === 'media') poli(g, [A, P(0, L0 + hT), B2], true, { fill: cor, stroke: cor, w: 0.6 }, cam);
+      prof = L0 + hT;
+    } else if (o.tipo === 'interruptor') {
+      var n = Math.max(1, Math.min(3, o.teclas || 1)), r = 2.6 * U, ps = 5.8 * U;
+      if (n > 1) linha(g, P(-(n - 1) / 2 * ps, L0 + r), P((n - 1) / 2 * ps, L0 + r), cor, 1, cam);
+      for (var j = 0; j < n; j++) circ(g, P((j - (n - 1) / 2) * ps, L0 + r), r / U, { fill: cor, stroke: cor, w: 1 }, cam);
+      prof = L0 + 2 * r;
+    } else {
+      var ra = 4.4 * U, ca = P(0, L0 + ra), k2 = ra * 0.7071;
+      circ(g, ca, ra / U, { fill: '#fff', stroke: cor, w: 1.3 }, cam);
+      linha(g, { x: ca.x - k2, y: ca.y - k2 }, { x: ca.x + k2, y: ca.y + k2 }, cor, 1, cam);
+      linha(g, { x: ca.x - k2, y: ca.y + k2 }, { x: ca.x + k2, y: ca.y - k2 }, cor, 1, cam);
+      prof = L0 + 2 * ra;
+    }
+    // parede em pé na tela: o rótulo vai ao lado do símbolo, para dentro do ambiente; parede deitada: na frente, centrado
+    var ix = w.nx * sd, emPe = Math.abs(ix) > 0.7;
+    texto(g, P(0, prof + (emPe ? 3 : 8) * U), rotuloPontoEl(o, cod), { tam: 8.5, cor: corT, peso: 700, haloL: 3, anc: emPe ? (ix > 0 ? 'start' : 'end') : 'middle' }, 'ELETRICA_TXT');
+    if (selec && sel.campo === 'dist') marcarCanto(g, w, o.ref === 'a' ? w.a : w.b, t.C, 0);
+    return true;
+  }
+  function desenharLuzTeto(g, o, c, cor, corT, cod) {
+    var r = 6.5 * U, k2 = r * 0.7071;
+    circ(g, c, r / U, { fill: '#fff', stroke: cor, w: 1.5 }, 'ELETRICA');
+    linha(g, { x: c.x - k2, y: c.y - k2 }, { x: c.x + k2, y: c.y + k2 }, cor, 1.1, 'ELETRICA');
+    linha(g, { x: c.x - k2, y: c.y + k2 }, { x: c.x + k2, y: c.y - k2 }, cor, 1.1, 'ELETRICA');
+    texto(g, { x: c.x, y: c.y + r + 9 * U }, rotuloPontoEl(o, cod), { tam: 9, cor: corT, peso: 700, haloL: 3 }, 'ELETRICA_TXT');
+  }
+  // Eletrocalha na planta: faixa na largura real, com o eixo tracejado. Nos nós a faixa avança meia largura e o canto fecha.
+  function faixaCalha(g, t, i, cor, cam) {
+    var a = t.pts[i], b = t.pts[i + 1], l = dist(a, b);
+    if (l < 1e-6) return;
+    var hw = dimCalha(t.bit).w / 2, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l, nx = -uy * hw, ny = ux * hw;
+    var e0 = i > 0 ? hw : 0, e1 = i < nTrechos(t) - 1 ? hw : 0, A = { x: a.x - ux * e0, y: a.y - uy * e0 }, B = { x: b.x + ux * e1, y: b.y + uy * e1 };
+    poli(g, [{ x: A.x + nx, y: A.y + ny }, { x: B.x + nx, y: B.y + ny }, { x: B.x - nx, y: B.y - ny }, { x: A.x - nx, y: A.y - ny }].map(T), true, { fill: '#eceff1', stroke: cor, w: 1.3 }, cam);
+    linha(g, T(a), T(b), cor, 0.6, cam, '6 3');
+  }
+
+  /* ---------- marcar pontos tocando na planta ---------- */
+  function rotCarimbo(m) { return m.tipo === 'tomada' ? 'Tomada ' + NIVEL_EL[m.nivel || 'baixa'].nome.toLowerCase() : ELEM[m.tipo].nome; }
+  function iniciarCarimbo(op) {
+    modo = { t: 'el', tipo: op.tipo, nivel: op.nivel || null, cx: op.tipo === 'tomada' || op.tipo === 'interruptor' ? cxCarimbo : null, teclas: 1 };
+    sel = null; escolhaDiag = null; fecharFolha(); render();
+    toast(textoCarimboEl() + ' Pode marcar vários seguidos.', 4500);
+  }
+  function textoCarimboEl() {
+    var m = modo;
+    if (m.tipo === 'luminaria_teto') return 'Toque na planta onde fica a luminária de teto. Toque num ponto já marcado para medir.';
+    return 'Toque junto à parede onde fica: ' + rotCarimbo(m).toLowerCase() + (m.cx ? ' (caixa ' + m.cx + ')' : '') + '. Toque num ponto já marcado para medir.';
+  }
+  function escolherCarimboEl() {
+    folha('Marcar na planta', function (c) {
+      var g = grupo(c, 'Elétrica'), gr = add2(g, 'div', null, 'grade2');
+      OPCOES_EL.forEach(function (x) { botao(gr, x[1], function () { iniciarCarimbo(x[0]); }, modo && modo.t === 'el' && modo.tipo === x[0].tipo && (modo.nivel || null) === (x[0].nivel || null) ? 'sim' : ''); });
+    });
+  }
+  function painelCarimboEl() {
+    var m = modo, a1 = [{ t: rotCarimbo(m) + ' ▾', w: 2, f: escolherCarimboEl }];
+    if (m.tipo === 'tomada' || m.tipo === 'interruptor') a1.push({ t: 'Caixa ' + (m.cx || cxCarimbo), w: 1.2, f: function () { m.cx = cxCarimbo = (m.cx || cxCarimbo) === '4x2' ? '4x4' : '4x2'; render(); } });
+    if (m.tipo === 'interruptor') a1.push({ t: (m.teclas || 1) + ((m.teclas || 1) > 1 ? ' teclas' : ' tecla'), w: 1.1, f: function () { m.teclas = (m.teclas || 1) % 3 + 1; render(); } });
+    var a2 = [{ t: '↶ Desfazer', f: function () { if (!historico.length) { toast('Nada para desfazer.'); return; } desfazer(); } }, { t: 'Concluir', f: function () { modo = null; render(); } }];
+    return { nome: 'Elétrica · toque para marcar', a1: a1, a2: a2 };
+  }
+  // Ponto elétrico já marcado perto do dedo (pixels): a seleção dele, ou null.
+  function pontoElTela(p, tol) {
+    var best = null, bd = tol;
+    pontosEl().forEach(function (g) {
+      var q;
+      if (g.piso) q = T(g.p);
+      else { var F = sala.formas[g.f], t = elTela(F, g.i, g.e), sd = F.fechado && g.f > 0 ? 1 : -1, d0 = g.f === 0 ? 0 : (F.fechado ? t.w.off : t.w.off / 2), dd = d0 + 9 * U; q = { x: t.C.x + t.w.nx * sd * dd, y: t.C.y + t.w.ny * sd * dd }; }
+      var d = dist(q, p);
+      if (d < bd) { bd = d; best = g.piso ? { t: 'piso', k: g.k } : { t: 'el', f: g.f, i: g.i, k: g.k }; }
+    });
+    return best;
+  }
+  // Parede mais perto do dedo (pixels): { f, i, u } ou null.
+  function paredeMaisPerto(p, tol) {
+    var best = null, bd = tol;
+    sala.formas.forEach(function (F, f) {
+      for (var i = 0; i < nParedes(F); i++) { var r = distSegmento(p, T(pA(F, i)), T(pB(F, i))); if (r.d < bd) { bd = r.d; best = { f: f, i: i, u: r.t }; } }
+    });
+    return best;
+  }
+  function colocarPontoEl(p) {
+    var m = modo, d = ELEM[m.tipo], ja = pontoElTela(p, 16);
+    if (ja) { ja.campo = (campoAtivo(ja) || {}).id; sel = ja; render(); return; }
+    if (d.onde === 'piso') {
+      var q = Tinv(p);
+      if (!dentro(q, contornoModelo(sala.formas[0], 16))) { toast('Toque dentro do ambiente.'); return; }
+      guardarHistorico();
+      var o = iniciarEl({ id: uid('pi'), tipo: m.tipo, x: q.x, y: q.y, am: paredesAmarracao(q) }, m);
+      amb.elems.push(o);
+      var s = { t: 'piso', k: amb.elems.length - 1 }; s.campo = (campoAtivo(s) || {}).id;
+      sel = s; salvar(); render();
+      toast(rotuloSel(s) + ' marcada. Meça a distância até as duas paredes indicadas; toque de novo para marcar outra.', 4200);
+      return;
+    }
+    var w = paredeMaisPerto(p, 40);
+    if (!w) { toast('Toque junto à parede onde fica o ponto.'); return; }
+    guardarHistorico();
+    var F = sala.formas[w.f], o2 = { id: uid('el'), tipo: m.tipo, ref: w.u > 0.5 ? 'b' : 'a', dist: null, frac: clamp(w.u, 0.02, 0.98) };
+    d.campos.forEach(function (c) { if (o2[c] === undefined) o2[c] = null; });
+    iniciarEl(o2, m);
+    F.paredes[w.i].el.push(o2);
+    var s2 = { t: 'el', f: w.f, i: w.i, k: F.paredes[w.i].el.length - 1 }; s2.campo = (campoAtivo(s2) || {}).id;
+    sel = s2; salvar(); render();
+    toast(rotuloSel(s2) + ' marcado' + (m.tipo === 'luminaria' ? 'a' : '') + '. Meça do canto ' + letra(o2.ref === 'a' ? w.i : (w.i + 1) % F.pts.length) + ' até o meio da caixa; toque de novo para marcar outro.', 4500);
+  }
+  // Depois de medir, marcando pontos: o próximo campo do mesmo ponto ou o próximo ponto elétrico que falta (senão, volta a marcar).
+  function proximoEl(s) {
+    var cs = camposDe(s), i;
+    for (i = 0; i < cs.length; i++) if (cs[i].obrig && cs[i].val == null && cs[i].id !== s.campo) { var x = copia(s); x.campo = cs[i].id; return x; }
+    var P = pendencias();
+    for (i = 0; i < P.length; i++) { if (P[i].t !== 'el' && P[i].t !== 'piso') continue; var o = itemSel(P[i]); if (o && ELEM[o.tipo] && ELEM[o.tipo].ele && !mesmoItem(P[i], s)) return P[i]; }
+    return null;
+  }
+  // Grupo "Elétrica" no + Adicionar e no + Item da parede.
+  function grupoEletrica(c) {
+    var g = grupo(c, 'Elétrica'), gr = add2(g, 'div', null, 'grade2');
+    botao(gr, 'Eletroduto', function () { entrarModoTubo('e', 'ele'); }, 'forte');
+    botao(gr, 'Eletrocalha', function () { entrarModoTubo('e', 'cal'); });
+    OPCOES_EL.forEach(function (x) { botao(gr, x[1], function () { iniciarCarimbo(x[0]); }); });
+    add2(g, 'p', 'Toque junto à parede para marcar tomadas, interruptores e arandelas; a luminária de teto vai em qualquer ponto da planta. Dá para marcar vários seguidos e medir depois. O eletroduto que termina num ponto liga nele e desce até a caixa.');
+  }
+  function grupoEletricaParede(c) {
+    var g = grupo(c, 'Elétrica'), gr = add2(g, 'div', null, 'grade2');
+    OPCOES_EL.forEach(function (x) { if (ELEM[x[0].tipo].onde === 'parede') botao(gr, x[1], function () { adicionarElemParede(x[0].tipo, { nivel: x[0].nivel, cx: cxCarimbo }); }); });
+  }
+  function detalhesEl(g, o) {
+    if (o.tipo === 'tomada') {
+      rotulo(g, 'Altura da tomada (NBR 5444)');
+      seg(g, ORDEM_NIVEL.map(function (n) { return [n, NIVEL_EL[n].nome + ' ' + fmt2(NIVEL_EL[n].h)]; }), o.nivel || '', mexeu(function (v) { o.nivel = v; if (!o.cx) o.cx = cxCarimbo; }));
+    }
+    if (o.tipo === 'interruptor') { rotulo(g, 'Teclas'); seg(g, [[1, '1 tecla'], [2, '2 teclas'], [3, '3 teclas']], o.teclas || 1, mexeu(function (v) { o.teclas = v; })); }
+    if (o.tipo === 'tomada' || o.tipo === 'interruptor') {
+      rotulo(g, 'Caixa');
+      seg(g, CAIXAS_EL.map(function (x) { return [x, x + '"']; }), o.cx || '', mexeu(function (v) { o.cx = v; if (o.tipo === 'tomada' && !o.nivel) o.nivel = nivelEl(o); }));
+    }
+    if (o.tipo === 'luminaria' || o.tipo === 'luminaria_teto') add2(g, 'p', o.tipo === 'luminaria_teto' ? 'Caixa 3x3" no teto (octogonal). Meça a distância até as duas paredes indicadas.' : 'Caixa 3x3" na parede.');
+    var ap = altPadraoEl(o);
+    if (ap != null) add2(g, 'p', 'Altura: do piso até o centro da caixa. Em branco vale a padrão, ' + fmt2(ap) + ' m; meça só se for diferente.');
+  }
+  // Botões do painel com o ponto selecionado: nível (tomada), teclas (interruptor) e caixa.
+  function botoesEl(o) {
+    var B = [], muda = function (fn) { return function () { guardarHistorico(); fn(); salvar(); render(); }; };
+    if (o.tipo === 'tomada') B.push({ t: NIVEL_EL[nivelEl(o)].nome, w: 0.95, f: muda(function () { o.nivel = ORDEM_NIVEL[(ORDEM_NIVEL.indexOf(nivelEl(o)) + 1) % 3]; if (!o.cx) o.cx = cxCarimbo; }) });
+    if (o.tipo === 'interruptor') B.push({ t: (o.teclas || 1) + ((o.teclas || 1) > 1 ? ' teclas' : ' tecla'), w: 1.05, f: muda(function () { o.teclas = (o.teclas || 1) % 3 + 1; }) });
+    B.push({ t: o.cx || 'Caixa ?', c: o.cx ? '' : 'sim', w: 0.8, f: muda(function () { o.cx = cxCarimbo = o.cx === '4x2' ? '4x4' : '4x2'; if (o.tipo === 'tomada' && !o.nivel) o.nivel = nivelEl(o); }) });
+    return B;
+  }
+
+  /* ---------- eletroduto e eletrocalha na ferramenta de tubo ---------- */
+  function painelModoEl() {
+    var tp = tbe(), S = SIS_TUBO[tp.sis] || SIS_TUBO.ele, cal = tp.sis === 'cal';
+    var hTxt = tp.h == null ? 'Altura ?' : tp.h < 0 ? 'No piso' : sala.pe != null && Math.abs(tp.h - sala.pe) < 0.005 ? 'No teto' : 'Altura ' + fmt2(tp.h);
+    var a1 = [{ t: S.nome, w: 1.45, f: escolherSisTubo }, { t: tp.bit || (cal ? 'Tamanho ?' : 'Bitola ?'), w: cal ? 1.25 : 0.9, f: escolherBitTubo },
+      { t: hTxt, c: tp.h == null ? 'sim' : '', w: 1.3, f: function () { sel = { t: 'tbp', campo: 'h' }; render(); } }];
+    var a2 = [{ t: 'No teto', w: 0.95, f: function () { alturaRapidaEl('teto'); } }, { t: 'No piso', w: 0.95, f: function () { alturaRapidaEl('piso'); } },
+      { t: '↶ Desfazer', f: function () { if (!historico.length) { toast('Nada para desfazer.'); return; } desfazer(); } }, { t: 'Concluir', f: function () { modo = null; render(); } }];
+    return { nome: (cal ? 'Eletrocalha' : 'Eletroduto') + ' · desenhe o caminho', a1: a1, a2: a2 };
+  }
+  // "No teto": embaixo do eletroduto no pé-direito (a eletrocalha encosta no teto); "No piso": embutido, logo abaixo do piso.
+  function alturaRapidaEl(onde) {
+    var t = sel && sel.t === 'tubo' && amb.tubos[sel.k] && ehEl(amb.tubos[sel.k]) ? amb.tubos[sel.k] : null, x = t || tbe();
+    var cal = x.sis === 'cal', de = cal ? dimCalha(x.bit).h : (DE_ELE[x.bit] || 0.026);
+    if (onde === 'teto' && (!sala || sala.pe == null)) { toast('Meça o pé-direito primeiro: “No teto” usa a altura dele.', 4000); return; }
+    var h = onde === 'teto' ? Math.round((cal ? sala.pe - de : sala.pe) * 1000) / 1000 : -Math.round((de + 0.02) * 1000) / 1000;
+    guardarHistorico();
+    if (t) setAlturaTubo(t, sel.s || 0, h, 0); else tbe().h = h;
+    salvar(); render();
+    toast(onde === 'teto' ? (cal ? 'Eletrocalha encostada no teto: ' : 'Eletroduto no teto: ') + 'altura ' + fmt2(h) + ' m.' : (cal ? 'Eletrocalha' : 'Eletroduto') + ' no piso (embutido): ' + fmt2(h) + ' m. Na planta sai tracejado.', 3800);
+  }
+  function avisoEletroduto(k) {
+    var t = amb.tubos[k], Lp = 0, ex = [];
+    for (var i = 0; i < nTrechos(t); i++) Lp += dist(t.pts[i], t.pts[i + 1]);
+    [0, t.pts.length - 1].forEach(function (n) {
+      var g = ligadoEmEl(t, n), qc = quedaCx(t, n);
+      if (g) ex.push('liga em ' + (cacheCod[g.e.id] || nomePontoEl(g.e).toLowerCase()) + (qc ? ' (' + (qc.z < qc.ze ? 'desce ' : 'sobe ') + fmt2(Math.abs(qc.ze - qc.z)) + ' m até a caixa)' : ''));
+    });
+    toast(nomeTubo(k) + ': ' + fmt2(Lp) + ' m' + (t.hs[0].h != null ? ', ' + altTxtEl(t.hs[0].h, true).replace('h ', 'altura ') : '') + (ex.length ? '; ' + ex.join('; ') : '') + (t.hs[0].h == null ? '. Meça a altura: do piso até embaixo.' : '.'), 5000, { rot: '↶ Desfazer', fn: desfazer });
+  }
+  function linhasEletrodutos() {
+    var L = [], E = [];
+    (amb.tubos || []).forEach(function (t, k) { if (ehEl(t)) E.push(k); });
+    if (!E.length) return L;
+    var J = juncoesTubos(), tot = {}, ordem = [];
+    L.push('Eletrodutos e eletrocalhas (altura = do piso até embaixo):');
+    E.forEach(function (k) {
+      var t = amb.tubos[k], S = sisTubo(t), nt = nTrechos(t), cp = compTubo(k, J), partes = [], plano = 0, i;
+      for (i = 0; i < nt;) {
+        var r = corridaTubo(t, i), lr = 0, x = t.hs[i];
+        for (var j = r[0]; j <= r[1]; j++) lr += compTrecho(t, j);
+        partes.push(fmt2(lr) + ' m ' + (x.h != null && x.h1 != null && x.h1 !== x.h ? 'a ' + fmt2(x.h) + ' → ' + fmt2(x.h1) : altTxtEl(x.h)));
+        i = r[1] + 1;
+      }
+      for (i = 0; i < nt; i++) plano += compTrecho(t, i);
+      if (cp - plano > 0.005) partes.push(fmt2(cp - plano) + ' m na vertical');
+      var tx = '  ' + codTubo(k) + ' ' + S.nome + ' ' + (t.bit || (ehCalha(t) ? 'tamanho ?' : 'bitola ?')) + ': ' + fmt2(cp) + ' m (' + partes.join('; ') + ')';
+      J.forEach(function (j2) { if (j2.k === k) tx += '; ' + (j2.ponta ? 'emenda no' : 'sai do') + ' ' + codTubo(j2.k2); });
+      [0, t.pts.length - 1].forEach(function (n) {
+        var g = ligadoEmEl(t, n), qc = quedaCx(t, n);
+        if (g) tx += '; liga em ' + (cacheCod[g.e.id] || '?') + ' (' + nomePontoEl(g.e).toLowerCase() + (g.e.cx ? ', caixa ' + g.e.cx : '') + ')' + (qc ? ', ' + (qc.z < qc.ze ? 'desce ' : 'sobe ') + fmt2(Math.abs(qc.ze - qc.z)) + ' m até a caixa' : '');
+      });
+      ['pr0', 'pr1'].forEach(function (ch) { if (t[ch]) tx += '; prumada ' + t[ch].nome + ' (' + txtSentido(t[ch].dir) + ')'; });
+      if (t.obs) tx += '. ' + t.obs;
+      L.push(tx);
+      var ch2 = S.nome + ' ' + (t.bit || '?');
+      if (tot[ch2] == null) { tot[ch2] = 0; ordem.push(ch2); }
+      tot[ch2] += cp;
+    });
+    L.push('  Total: ' + ordem.map(function (c) { return c + ' ' + fmt2(tot[c]) + ' m'; }).join('; ') + '.');
+    return L;
+  }
+  // Resumo da elétrica: pontos por tipo, caixas e metros de eletroduto e eletrocalha.
+  function linhasEletrica() {
+    if (!sala) return [];
+    var L = [], c = {}, cx = {}, add = function (k) { c[k] = (c[k] || 0) + 1; };
+    var conta = function (e) { if (!ELEM[e.tipo] || !ELEM[e.tipo].ele) return; add(e.tipo === 'tomada' ? 'tomada_' + nivelEl(e) : e.tipo); if (e.cx) cx[e.cx] = (cx[e.cx] || 0) + 1; };
+    elementos().forEach(function (x) { conta(x.e); });
+    amb.elems.forEach(conta);
+    var P = NOMES_EL.filter(function (n) { return c[n[0]]; }).map(function (n) { return c[n[0]] + ' ' + (c[n[0]] > 1 ? n[2] : n[1]); });
+    if (P.length) L.push('Elétrica: ' + P.join(', '));
+    var C = ['4x2', '4x4', '3x3'].filter(function (k) { return cx[k]; });
+    if (C.length) L.push('Caixas: ' + C.map(function (k) { return cx[k] + ' de ' + k; }).join(', '));
+    var tot = {}, ordem = [], J = null;
+    (amb.tubos || []).forEach(function (t, k) {
+      if (!ehEl(t)) return;
+      J = J || juncoesTubos();
+      var ch = sisTubo(t).nome.toLowerCase() + ' ' + (t.bit || '?');
+      if (tot[ch] == null) { tot[ch] = 0; ordem.push(ch); }
+      tot[ch] += compTubo(k, J);
+    });
+    if (ordem.length) L.push('Eletrodutos e eletrocalhas: ' + ordem.map(function (ch) { return ch + ' ' + fmt2(tot[ch]) + ' m'; }).join('; '));
+    return L;
+  }
+  // IFC: classe e tipo de cada ponto elétrico.
+  function classeEl(e) {
+    var cx = e.cx ? ' · caixa ' + e.cx : '';
+    switch (e.tipo) {
+      case 'tomada': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCOUTLETTYPE', pred: 'POWEROUTLET', nomeTipo: (e.nivel || e.alt != null ? 'Tomada ' + NIVEL_EL[nivelEl(e)].nome.toLowerCase() : 'Tomada') + cx };
+      case 'ponto_forca': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCOUTLETTYPE', pred: 'POWEROUTLET', nomeTipo: 'Ponto de força' };
+      case 'interruptor': return { c: 'IFCFLOWCONTROLLER', tipo: 'IFCSWITCHINGDEVICETYPE', pred: 'TOGGLESWITCH', nomeTipo: 'Interruptor ' + (e.teclas || 1) + ((e.teclas || 1) > 1 ? ' teclas' : ' tecla') + cx };
+      case 'luminaria': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCLIGHTFIXTURETYPE', pred: 'DIRECTIONSOURCE', nomeTipo: 'Arandela' + cx };
+      case 'luminaria_teto': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCLIGHTFIXTURETYPE', pred: 'POINTSOURCE', nomeTipo: 'Luminária de teto' + cx };
+      case 'quadro': return { c: 'IFCELECTRICDISTRIBUTIONPOINT', x: '.DISTRIBUTIONBOARD.,$' };
+    }
+    return null;
+  }
+  function propsEl(e) {
+    return [['Nível', 'l', e.tipo === 'tomada' && (e.nivel || e.alt != null) ? NIVEL_EL[nivelEl(e)].nome : null], ['Caixa', 'l', e.cx ? e.cx + '"' : null],
+      ['Teclas', 'i', e.tipo === 'interruptor' ? e.teclas || 1 : null], ['Altura padrão (não medida)', 'b', e.alt == null && altPadraoEl(e) != null ? true : null]];
+  }
+  function tipoTuboIfc(t) {
+    if (ehEl(t)) return { c: 'IFCCABLECARRIERSEGMENTTYPE', n: sisTubo(t).nome + (t.bit ? ' ' + t.bit : ''), p: ehCalha(t) ? 'CABLETRAYSEGMENT' : 'CONDUITSEGMENT' };
+    return { c: 'IFCPIPESEGMENTTYPE', n: sisTubo(t).sig + (t.bit ? ' ' + t.bit : ''), p: 'RIGIDSEGMENT' };
+  }
+  function resumoElIfc() {
+    var n = pontosEl().length + (amb.tubos || []).filter(ehEl).length;
+    return n ? ', pontos elétricos, eletrodutos e eletrocalhas' : '';
+  }
+
   function nomeArquivo(s) { return String(s || 'levantamento').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'levantamento'; }
   function compartilhar(dados, nome, tipo) {
     var blob = new Blob([dados], { type: tipo }), file = null;
@@ -10465,7 +10967,7 @@ button:disabled{opacity:.38}
   /* =====================================================================
      DXF R12 (metros): planta na origem e cortes à direita, com camadas
      ===================================================================== */
-  var COR_CAMADA = { PAREDE: 7, MEIA_PAREDE: 9, CORTE_PAREDE: 7, CORTE_PISO: 7, CORTE_TETO: 7, ESQUADRIA: 4, COTA: 1, TEXTO: 7, HACHURA: 8, MOBILIARIO: 6, ELEMENTO: 5, NIVEL: 3, CORTE: 1, VIGA: 30, VISTA: 9, AGUA: 150, TITULO: 7, NOTA: 2, FOTO: 2, AUX: 8, TUBO_AF: 5, TUBO_AQ: 1, TUBO_REC: 4, TUBO_EXT: 8, TUBO_INC: 30, TUBO_AP: 3, TUBO_ES: 34, TUBO_GAS: 2, TUBO_TXT: 7, REGISTRO: 6, FLANGE: 6 };
+  var COR_CAMADA = { PAREDE: 7, MEIA_PAREDE: 9, CORTE_PAREDE: 7, CORTE_PISO: 7, CORTE_TETO: 7, ESQUADRIA: 4, COTA: 1, TEXTO: 7, HACHURA: 8, MOBILIARIO: 6, ELEMENTO: 5, NIVEL: 3, CORTE: 1, VIGA: 30, VISTA: 9, AGUA: 150, TITULO: 7, NOTA: 2, FOTO: 2, AUX: 8, TUBO_AF: 5, TUBO_AQ: 1, TUBO_REC: 4, TUBO_EXT: 8, TUBO_INC: 30, TUBO_AP: 3, TUBO_ES: 34, TUBO_GAS: 2, TUBO_TXT: 7, REGISTRO: 6, FLANGE: 6, ELETRICA: 6, ELETRICA_TXT: 6, ELETRODUTO: 6, ELETROCALHA: 8 };
   function gerarDXF() {
     var E = [], camadas = {}, offX = 0;
     var num = function (v) { return (Math.round(v * 10000) / 10000).toString(); };
@@ -11192,6 +11694,8 @@ button:disabled{opacity:.38}
     duplicar: duplicarPeca, mini: miniCaixa, direcao: direcaoFlange,
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { vert: vertNo, altReg: altRegVert, regsCorte: function () { return projRegsCorte; }, criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
+    el: { pontos: pontosEl, queda: quedaCx, colocar: colocarPontoEl, carimbo: iniciarCarimbo, cod: codTubo, rot: rotTubo, linhas: linhasEletrodutos, resumo: linhasEletrica,
+      padrao: altPadraoEl, nivel: nivelEl, classe: classeEl, tbe: tbe, fam: function () { return famTubo; }, rapida: alturaRapidaEl, ligado: ligadoEmEl, paredePerto: paredeMaisPerto, emTela: pontoElTela },
     pdf: gerarPDF, dxf: gerarDXF, ifc: gerarIFC, ifcResumo: resumoIFC, ifcGuid: ifcGuid, partesPeca: partesPeca, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },
     novoLev: function () { abrirLev(novoLev()); salvar(); render(); },
