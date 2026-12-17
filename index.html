@@ -217,7 +217,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.22</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.23</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -313,6 +313,7 @@ button:disabled{opacity:.38}
       <p><b>Adicionar:</b> “+ Adicionar” desenha formas por cima, regiões de nível, linha de corte, itens no piso, fotos e notas. Itens de parede (porta, janela, banco, bocais…) entram com a parede selecionada.</p>
       <p><b>Cortes:</b> cada linha de corte vira uma aba “Corte n”, montada a partir da planta. Em obra você só mede as alturas.</p>
       <p><b>Detalhes:</b> material, tipo de folha, aberto/fechado e outras propriedades ficam em “Detalhes”. Toque em ◎ ao lado de um campo para a trena preenchê-lo.</p>
+      <p><b>IFC (BIM):</b> em Exportar → “IFC deste ambiente”, o ambiente sai como modelo 3D em IFC 2x3, em metros, para vincular no Revit (Inserir → Vincular IFC) ou abrir em outro programa BIM: paredes com os vãos, portas e janelas, pilares, vigas, piso, níveis, lajes, bancos, móveis, louças, caixas d’água, bombas, tubos por sistema e registros. O que não foi medido sai com o valor de partida e fica marcado nas propriedades (grupo “Equiper_Levantamento”). Piso e laje do teto têm espessura convencional (12 cm), como no corte. A planta sai como na tela (sem espelhar).</p>
       <p><b>Vista 3D:</b> o botão “3D”, ao lado das abas de planta e cortes, levanta o ambiente: paredes na altura do pé-direito, portas e janelas, bancos, equipamentos e peças da biblioteca. Arraste para girar, use dois dedos para aproximar. As paredes do lado de quem olha ficam baixas para mostrar o interior. “Imagem” gera uma figura para mandar ao cliente.</p>
       <p><b>Planta geral:</b> em ≡ → “Planta geral: juntar os cômodos”, os ambientes do cliente aparecem juntos. Toque na bolinha da porta de um cômodo e depois na porta do cômodo vizinho: o segundo vem encaixar no primeiro. Um cômodo pode ter várias portas encaixadas, em qualquer ordem. As portas ficam alinhadas e a parede entre os cômodos engrossa ou afina para o conjunto fechar; a parede externa sai alinhada na fachada. Ponto laranja = portas que não fecham (confira a distância delas). Tocar numa porta já encaixada mostra a parede que ficou e deixa desfazer só aquele encaixe. Arrastar move o grupo, “Girar 90°” gira, “Soltar” desfaz os encaixes do cômodo. A planta geral entra no PDF com a área de cada cômodo e o total.</p>
       <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Para mover uma peça, toque nela e arraste: ela vai para qualquer lugar do cômodo, como posição de croqui, e passa a pertencer à parede mais próxima. Se o “Canto” ou o “Afast.” já foram medidos, a peça só anda no sentido que não foi medido. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
@@ -378,7 +379,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.22';
+  var VERSAO = '3.23';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -5577,6 +5578,73 @@ button:disabled{opacity:.38}
   var v3 = null;
   var COR3 = { piso: '#ebe8e1', nivel: '#ddd8cd', parede: '#f6f4f0', topo: '#b9b5ad', vidro: '#9ccbea', banco: '#d9bc90', movel: '#d4ccbe', louca: '#fbfbfb', eletro: '#e2e5e9', equip: '#d9645f', ponto: '#33363b', folha: '#b88f5e' };
   var LOUCAS3 = { vaso: 1, lavatorio: 1, bancada_cuba: 1, banheira: 1, pia: 1, tanque: 1 }, ELETROS3 = { fogao: 1, geladeira: 1, lava_roupa: 1 };
+  // Partes de uma peça em caixa (aquecedor, gerador, biblioteca), para o 3D e o IFC: Q = 4 cantos em planta, Q[0]–Q[1] no lado da parede.
+  // Devolve [{ b: base (modelo), z0, z1, cor, alfa }], na ordem em que o 3D pinta.
+  function partesPeca(tipo, Q, zf, h, d) {
+    var P = function (u, v) { return { x: Q[0].x + (Q[1].x - Q[0].x) * u + (Q[3].x - Q[0].x) * v, y: Q[0].y + (Q[1].y - Q[0].y) * u + (Q[3].y - Q[0].y) * v }; };
+    var sub = function (u0, v0, u1, v1) { return [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]; };
+    var R = [], cx = function (base, z0, z1, cor, alfa) { R.push({ b: base, z0: z0, z1: z1, cor: cor, alfa: alfa }); };
+    var cor = d.equip ? COR3.equip : LOUCAS3[tipo] ? COR3.louca : ELETROS3[tipo] ? COR3.eletro : COR3.movel;
+    var W = dist(Q[0], Q[1]) || 1, D = dist(Q[0], Q[3]) || 1, j;
+    switch (tipo) {
+      case 'sofa': case 'poltrona':
+        var ua = Math.min(0.14 / W, 0.22);
+        cx(sub(0, 0, 1, 0.26), zf, zf + h, cor); cx(sub(ua, 0.26, 1 - ua, 1), zf, zf + 0.42, cor);
+        cx(sub(0, 0.26, ua, 1), zf, zf + 0.6, cor); cx(sub(1 - ua, 0.26, 1, 1), zf, zf + 0.6, cor);
+        break;
+      case 'cama_casal': case 'cama_solteiro':
+        cx(sub(0, 0, 1, 1), zf, zf + h, cor);
+        if (tipo === 'cama_casal') { cx(sub(0.07, 0.05, 0.47, 0.2), zf + h, zf + h + 0.1, COR3.louca); cx(sub(0.53, 0.05, 0.93, 0.2), zf + h, zf + h + 0.1, COR3.louca); }
+        else cx(sub(0.14, 0.05, 0.86, 0.19), zf + h, zf + h + 0.1, COR3.louca);
+        break;
+      case 'mesa':
+        var lu = Math.min(0.06 / W, 0.2), lv = Math.min(0.06 / D, 0.2);
+        [[0.03, 0.03], [1 - 0.03 - lu, 0.03], [0.03, 1 - 0.03 - lv], [1 - 0.03 - lu, 1 - 0.03 - lv]].forEach(function (c) { cx(sub(c[0], c[1], c[0] + lu, c[1] + lv), zf, zf + h - 0.04, cor); });
+        cx(sub(0, 0, 1, 1), zf + h - 0.04, zf + h, cor);
+        break;
+      case 'cx_agua':      // tronco de cone em degraus (base mais estreita) e a tampa
+        var anel = function (r) { var A = []; for (var q = 0; q < 16; q++) A.push(P(0.5 + r * Math.cos(q * 0.3927), 0.5 + r * Math.sin(q * 0.3927))); return A; };
+        [[0, 0.3, 0.41], [0.3, 0.6, 0.45], [0.6, 0.86, 0.485], [0.86, 0.95, 0.5], [0.95, 1, 0.3]].forEach(function (a) { cx(anel(a[2]), zf + a[0] * h, zf + a[1] * h, a[0] >= 0.86 ? '#6f9fcf' : '#8fb8e0'); });
+        break;
+      case 'bomba_scala2':
+        cx(sub(0, 0, 1, 0.62), zf, zf + h, '#4a4d52'); cx(sub(0.08, 0.62, 0.92, 0.9), zf, zf + h * 0.8, '#3a3d42'); cx(sub(0.38, 0.9, 0.62, 1), zf + h * 0.3, zf + h * 0.46, '#c9a13c');
+        break;
+      case 'bomba_twin':
+        cx(sub(0, 0, 1, 0.56), zf, zf + 0.03, '#8a8d92');
+        [[0.05, 0.47], [0.53, 0.95]].forEach(function (u) {
+          cx(sub(u[0], 0.02, u[1], 0.36), zf + 0.03, zf + h, '#4a4d52'); cx(sub(u[0] + 0.03, 0.36, u[1] - 0.03, 0.54), zf + 0.03, zf + h * 0.85, '#3a3d42');
+          var um = (u[0] + u[1]) / 2;
+          cx(sub(um - 0.03, 0.54, um + 0.03, 0.66), zf + 0.26, zf + 0.31, '#c9a13c');      // registro do recalque
+          cx(sub(um - 0.03, 0.54, um + 0.03, 0.78), zf + 0.14, zf + 0.19, '#c9a13c');      // sucção
+          cx(sub(um - 0.09, 0.78, um + 0.09, 0.9), zf, zf + 0.21, '#3f8fd6');              // filtro
+        });
+        cx(sub(0.04, 0.655, 0.96, 0.725), zf + 0.26, zf + 0.32, '#d8dadd');                // coletor de recalque
+        cx(sub(0.04, 0.92, 0.96, 0.99), zf + 0.14, zf + 0.2, '#d8dadd');                   // coletor de sucção
+        break;
+      case 'bomba':
+        cx(sub(0, 0, 1, 0.6), zf, zf + h, '#5c6066'); cx(sub(0.15, 0.6, 0.85, 1), zf, zf + h * 0.7, '#8a8d92');
+        break;
+      case 'mesa_redonda':
+        var L = []; for (j = 0; j < 14; j++) L.push(P(0.5 + 0.5 * Math.cos(j * 0.4488), 0.5 + 0.5 * Math.sin(j * 0.4488)));
+        cx(sub(0.44, 0.44, 0.56, 0.56), zf, zf + h - 0.04, cor); cx(L, zf + h - 0.04, zf + h, cor);
+        break;
+      case 'cadeira':
+        cx(sub(0, 0, 1, 0.14), zf, zf + Math.max(h, 0.85), cor); cx(sub(0.04, 0.14, 0.96, 1), zf, zf + 0.45, cor);
+        break;
+      case 'vaso':
+        cx(sub(0.06, 0, 0.94, 0.28), zf, zf + 0.78, cor); cx(sub(0.1, 0.28, 0.9, 1), zf, zf + 0.4, cor);
+        break;
+      case 'lavatorio':
+        cx(sub(0, 0, 1, 1), zf + h - 0.16, zf + h, cor);
+        break;
+      case 'box':
+        cx(sub(0, 0, 1, 1), zf, zf + h, COR3.vidro, 0.28);
+        break;
+      default:
+        cx(Q, zf, zf + h, cor);
+    }
+    return R;
+  }
   function construir3D() {
     var F0 = sala.formas[0], O = [], n0 = nParedes(F0), pts0 = contornoModelo(F0, 14), fundo = !!TIPOS[amb.tipo].fundo, k;
     var obj = function (cam, ref, zr) { var o = { cam: cam, ref: ref, zr: zr || 0, f: [] }; O.push(o); return o; };
@@ -5606,70 +5674,9 @@ button:disabled{opacity:.38}
       face(obj(1, c, z).f, L, COR3.ponto);
     });
 
-    // peças em caixa (aquecedor, gerador, biblioteca): Q = 4 cantos em planta, Q[0]–Q[1] no lado da parede
+    // peças em caixa (aquecedor, gerador, biblioteca): as partes vêm de partesPeca (as mesmas do IFC)
     var peca = function (tipo, Q, zf, h, d) {
-      var P = function (u, v) { return { x: Q[0].x + (Q[1].x - Q[0].x) * u + (Q[3].x - Q[0].x) * v, y: Q[0].y + (Q[1].y - Q[0].y) * u + (Q[3].y - Q[0].y) * v }; };
-      var sub = function (u0, v0, u1, v1) { return [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]; };
-      var cx = function (base, z0, z1, cor, alfa) { return prisma(obj(3, centroDe(base)), base, z0, z1, cor, alfa); };
-      var cor = d.equip ? COR3.equip : LOUCAS3[tipo] ? COR3.louca : ELETROS3[tipo] ? COR3.eletro : COR3.movel;
-      var W = dist(Q[0], Q[1]) || 1, D = dist(Q[0], Q[3]) || 1, j;
-      switch (tipo) {
-        case 'sofa': case 'poltrona':
-          var ua = Math.min(0.14 / W, 0.22);
-          cx(sub(0, 0, 1, 0.26), zf, zf + h, cor); cx(sub(ua, 0.26, 1 - ua, 1), zf, zf + 0.42, cor);
-          cx(sub(0, 0.26, ua, 1), zf, zf + 0.6, cor); cx(sub(1 - ua, 0.26, 1, 1), zf, zf + 0.6, cor);
-          break;
-        case 'cama_casal': case 'cama_solteiro':
-          cx(sub(0, 0, 1, 1), zf, zf + h, cor);
-          if (tipo === 'cama_casal') { cx(sub(0.07, 0.05, 0.47, 0.2), zf + h, zf + h + 0.1, COR3.louca); cx(sub(0.53, 0.05, 0.93, 0.2), zf + h, zf + h + 0.1, COR3.louca); }
-          else cx(sub(0.14, 0.05, 0.86, 0.19), zf + h, zf + h + 0.1, COR3.louca);
-          break;
-        case 'mesa':
-          var lu = Math.min(0.06 / W, 0.2), lv = Math.min(0.06 / D, 0.2);
-          [[0.03, 0.03], [1 - 0.03 - lu, 0.03], [0.03, 1 - 0.03 - lv], [1 - 0.03 - lu, 1 - 0.03 - lv]].forEach(function (c) { cx(sub(c[0], c[1], c[0] + lu, c[1] + lv), zf, zf + h - 0.04, cor); });
-          cx(sub(0, 0, 1, 1), zf + h - 0.04, zf + h, cor);
-          break;
-        case 'cx_agua':      // tronco de cone em degraus (base mais estreita) e a tampa
-          var anel = function (r) { var A = []; for (var q = 0; q < 16; q++) A.push(P(0.5 + r * Math.cos(q * 0.3927), 0.5 + r * Math.sin(q * 0.3927))); return A; };
-          [[0, 0.3, 0.41], [0.3, 0.6, 0.45], [0.6, 0.86, 0.485], [0.86, 0.95, 0.5], [0.95, 1, 0.3]].forEach(function (a) { cx(anel(a[2]), zf + a[0] * h, zf + a[1] * h, a[0] >= 0.86 ? '#6f9fcf' : '#8fb8e0'); });
-          break;
-        case 'bomba_scala2':
-          cx(sub(0, 0, 1, 0.62), zf, zf + h, '#4a4d52'); cx(sub(0.08, 0.62, 0.92, 0.9), zf, zf + h * 0.8, '#3a3d42'); cx(sub(0.38, 0.9, 0.62, 1), zf + h * 0.3, zf + h * 0.46, '#c9a13c');
-          break;
-        case 'bomba_twin':
-          cx(sub(0, 0, 1, 0.56), zf, zf + 0.03, '#8a8d92');
-          [[0.05, 0.47], [0.53, 0.95]].forEach(function (u) {
-            cx(sub(u[0], 0.02, u[1], 0.36), zf + 0.03, zf + h, '#4a4d52'); cx(sub(u[0] + 0.03, 0.36, u[1] - 0.03, 0.54), zf + 0.03, zf + h * 0.85, '#3a3d42');
-            var um = (u[0] + u[1]) / 2;
-            cx(sub(um - 0.03, 0.54, um + 0.03, 0.66), zf + 0.26, zf + 0.31, '#c9a13c');      // registro do recalque
-            cx(sub(um - 0.03, 0.54, um + 0.03, 0.78), zf + 0.14, zf + 0.19, '#c9a13c');      // sucção
-            cx(sub(um - 0.09, 0.78, um + 0.09, 0.9), zf, zf + 0.21, '#3f8fd6');              // filtro
-          });
-          cx(sub(0.04, 0.655, 0.96, 0.725), zf + 0.26, zf + 0.32, '#d8dadd');                // coletor de recalque
-          cx(sub(0.04, 0.92, 0.96, 0.99), zf + 0.14, zf + 0.2, '#d8dadd');                   // coletor de sucção
-          break;
-        case 'bomba':
-          cx(sub(0, 0, 1, 0.6), zf, zf + h, '#5c6066'); cx(sub(0.15, 0.6, 0.85, 1), zf, zf + h * 0.7, '#8a8d92');
-          break;
-        case 'mesa_redonda':
-          var L = []; for (j = 0; j < 14; j++) L.push(P(0.5 + 0.5 * Math.cos(j * 0.4488), 0.5 + 0.5 * Math.sin(j * 0.4488)));
-          cx(sub(0.44, 0.44, 0.56, 0.56), zf, zf + h - 0.04, cor); cx(L, zf + h - 0.04, zf + h, cor);
-          break;
-        case 'cadeira':
-          cx(sub(0, 0, 1, 0.14), zf, zf + Math.max(h, 0.85), cor); cx(sub(0.04, 0.14, 0.96, 1), zf, zf + 0.45, cor);
-          break;
-        case 'vaso':
-          cx(sub(0.06, 0, 0.94, 0.28), zf, zf + 0.78, cor); cx(sub(0.1, 0.28, 0.9, 1), zf, zf + 0.4, cor);
-          break;
-        case 'lavatorio':
-          cx(sub(0, 0, 1, 1), zf + h - 0.16, zf + h, cor);
-          break;
-        case 'box':
-          cx(sub(0, 0, 1, 1), zf, zf + h, COR3.vidro, 0.28);
-          break;
-        default:
-          cx(Q, zf, zf + h, cor);
-      }
+      partesPeca(tipo, Q, zf, h, d).forEach(function (pp) { prisma(obj(3, centroDe(pp.b)), pp.b, pp.z0, pp.z1, pp.cor, pp.alfa); });
     };
 
     // paredes do contorno
@@ -9267,11 +9274,698 @@ button:disabled{opacity:.38}
       var ga = grupo(c, 'Arquivos');
       botao(ga, 'PDF do levantamento (todos os ambientes)', function () { prepararPDF(this); }, 'forte');
       if (sala) botao(ga, 'DXF deste ambiente (para CAD)', function () { var d = gerarDXF(); prontoParaCompartilhar(d, nomeArquivo(amb.nome) + '.dxf', 'application/dxf', 'Planta e cortes em metros, com camadas (paredes, cotas, esquadrias…).'); });
+      if (sala) botao(ga, 'IFC deste ambiente (BIM, Revit)', function () { var d = gerarIFC(); prontoParaCompartilhar(d, nomeArquivo(amb.nome) + '.ifc', 'application/x-step', resumoIFC()); });
       botao(ga, 'Copiar o texto das medidas', function () { copiar(textoMedidas(), this); });
       botao(ga, 'Backup do levantamento (.json)', function () { prepararBackup(this); });
       botao(ga, 'Importar um backup', function () { $('arqImport').value = ''; $('arqImport').click(); });
       add2(ga, 'p', 'Os dados ficam só neste aparelho. Faça um backup ao fim de cada obra.');
     });
+  }
+  /* =====================================================================
+     IFC 2x3 (desde a v3.23): o ambiente como modelo BIM, para o Revit e outros programas.
+     Coordenadas: X = x do desenho, Y = −y (a planta sai como na tela, sem espelhar), Z = altura (m); origem = a do desenho.
+     Etapa 1, arquitetura: espaço (IfcSpace, só com nome, área e volume), paredes do contorno com os vãos (cantos em meia-esquadria), meias paredes e muretas,
+     paredes internas, pilares, vigas, piso, níveis e rebaixos, laje para a caixa, laje do teto (inclinada no forro inclinado),
+     portas e janelas, bancos, móveis, louças, equipamentos e pontos; cisterna com laje, pescoço e tampa.
+     Etapa 2, hidráulica: caixas d'água (sólido de revolução), flanges, bombas, tubos (trechos, subidas e descidas, prumadas,
+     ligações entre tubos), registros e ventilações, agrupados por sistema (IfcSystem) e com tipos (IfcPipeSegmentType…).
+     O que não foi medido entra com o mesmo valor de partida do 3D e fica marcado nas propriedades (“… medida” = Não).
+     Piso (12 cm, 20 cm em piscina e cisterna) e laje do teto (12 cm) têm espessura convencional, como no corte.
+     ===================================================================== */
+  var IFC64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+  // GlobalId (22 letras) tirado de uma semente: exportar de novo dá os mesmos ids, e o Revit atualiza o vínculo no lugar.
+  function ifcGuid(sem) {
+    var h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762, i, k;
+    for (i = 0; i < sem.length; i++) {
+      k = sem.charCodeAt(i);
+      h1 = h2 ^ Math.imul(h1 ^ k, 597399067); h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+      h3 = h4 ^ Math.imul(h3 ^ k, 951274213); h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+    }
+    h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067); h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+    h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213); h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+    h1 ^= h2 ^ h3 ^ h4; h2 ^= h1; h3 ^= h1; h4 ^= h1;
+    var by = [];
+    [h1, h2, h3, h4].forEach(function (w) { by.push(w >>> 24 & 255, w >>> 16 & 255, w >>> 8 & 255, w & 255); });
+    var out = IFC64.charAt(by[0] >> 6), bit = 2;
+    for (i = 0; i < 21; i++) {
+      var v = 0;
+      for (k = 0; k < 6; k++, bit++) v = (v << 1) | ((by[bit >> 3] >> (7 - (bit & 7))) & 1);
+      out += IFC64.charAt(v);
+    }
+    return out;
+  }
+  // Número real do STEP: sempre com ponto decimal, arredondado ao micrômetro.
+  function ifcNum(v) {
+    v = +v;
+    if (!isFinite(v)) v = 0;
+    v = Math.round(v * 1e6) / 1e6;
+    var s = String(v);
+    if (/e/i.test(s)) s = v.toFixed(6);
+    return s.indexOf('.') < 0 ? s + '.' : s;
+  }
+  // Texto do STEP: apóstrofo dobrado, barra dobrada, acentos em \X2\hhhh\X0\.
+  function ifcStr(s) {
+    if (s == null) return '$';
+    s = String(s);
+    var o = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c === 39) o += "''";
+      else if (c === 92) o += '\\\\';
+      else if (c >= 32 && c < 127) o += s.charAt(i);
+      else if (c < 32) o += ' ';
+      else if (c >= 0xD800 && c <= 0xDFFF) o += '?';
+      else o += '\\X2\\' + ('000' + c.toString(16).toUpperCase()).slice(-4) + '\\X0\\';
+    }
+    return "'" + o + "'";
+  }
+  function areaIfc(P) { var s = 0; for (var i = 0; i < P.length; i++) { var a = P[i], b = P[(i + 1) % P.length]; s += a.x * b.y - b.x * a.y; } return s / 2; }
+  // Sem pontos repetidos em seguida nem o último igual ao primeiro.
+  function limpaPoli(P) {
+    var Q = [];
+    P.forEach(function (p) { if (!Q.length || Math.hypot(p.x - Q[Q.length - 1].x, p.y - Q[Q.length - 1].y) > 1e-5) Q.push(p); });
+    while (Q.length > 2 && Math.hypot(Q[0].x - Q[Q.length - 1].x, Q[0].y - Q[Q.length - 1].y) <= 1e-5) Q.pop();
+    return Q;
+  }
+  // Triângulos de um polígono simples (orelhas). Devolve índices de P.
+  function triangular(P) {
+    var idx = P.map(function (p, i) { return i; }), T = [], guarda = 0;
+    var cruz = function (a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); };
+    if (areaIfc(P) < 0) idx.reverse();
+    while (idx.length > 3 && guarda++ < 5000) {
+      var n = idx.length, cortou = false;
+      for (var k = 0; k < n && !cortou; k++) {
+        var i0 = idx[(k + n - 1) % n], i1 = idx[k], i2 = idx[(k + 1) % n], a = P[i0], b = P[i1], c = P[i2], cr = cruz(a, b, c);
+        if (Math.abs(cr) < 1e-12) { idx.splice(k, 1); cortou = true; break; }      // ponto alinhado: sai sem triângulo
+        if (cr < 0) continue;
+        var livre = true;
+        for (var m = 0; m < n && livre; m++) {
+          var q = idx[m];
+          if (q === i0 || q === i1 || q === i2) continue;
+          if (cruz(a, b, P[q]) >= 0 && cruz(b, c, P[q]) >= 0 && cruz(c, a, P[q]) >= 0) livre = false;
+        }
+        if (!livre) continue;
+        T.push([i0, i1, i2]); idx.splice(k, 1); cortou = true;
+      }
+      if (!cortou) break;
+    }
+    if (idx.length === 3) T.push(idx.slice());
+    else if (idx.length > 3) for (var j = 1; j + 1 < idx.length; j++) T.push([idx[0], idx[j], idx[j + 1]]);      // sem orelha: leque
+    return T;
+  }
+  function coplanar(P) {
+    if (P.length <= 3) return true;
+    var nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0, n = P.length, i;
+    for (i = 0; i < n; i++) { var a = P[i], b = P[(i + 1) % n]; nx += (a.y - b.y) * (a.z + b.z); ny += (a.z - b.z) * (a.x + b.x); nz += (a.x - b.x) * (a.y + b.y); cx += a.x; cy += a.y; cz += a.z; }
+    var l = Math.hypot(nx, ny, nz);
+    if (l < 1e-12) return false;
+    nx /= l; ny /= l; nz /= l; cx /= n; cy /= n; cz /= n;
+    for (i = 0; i < n; i++) if (Math.abs((P[i].x - cx) * nx + (P[i].y - cy) * ny + (P[i].z - cz) * nz) > 5e-4) return false;
+    return true;
+  }
+  // Teto no ponto p sem limitar ao contorno: o forro inclinado é um plano, e a parede e a laje de fora seguem o mesmo plano.
+  function zTetoPlano(p) {
+    if (amb.tipo === 'piscina' || amb.tipo === 'cisterna') return zTeto(p);
+    var pe = sala.pe;
+    if (pe == null) return provisorios().teto;
+    var F0 = sala.formas[0], fr = amb.forro;
+    if (!fr || !fr.inc || fr.lado >= nParedes(F0)) return pe;
+    var dmax = 0; F0.pts.forEach(function (q) { dmax = Math.max(dmax, distLinha(F0, fr.lado, q)); });
+    var baixo = forroBaixo(dmax);
+    if (baixo == null) return pe;
+    return baixo + (pe - baixo) * distLinha(F0, fr.lado, p) / (dmax || 1);
+  }
+  // Linhas deslocadas (s.n × s.e) de uma cadeia de segmentos {a, b, u, n, e}, com meia-esquadria onde dois se encontram.
+  // Devolve, por segmento, as pontas da linha deslocada {ia, ib}. Quase alinhados ou canto muito agudo: cada um na sua espessura.
+  function cantosOffset(S, fech) {
+    var off = function (s, p) { return { x: p.x + s.n.x * s.e, y: p.y + s.n.y * s.e }; }, m = S.length;
+    var R = S.map(function (s) { return { ia: off(s, s.a), ib: off(s, s.b) }; });
+    for (var k = fech ? 0 : 1; k < m; k++) {
+      var j = (k - 1 + m) % m, s1 = S[j], s2 = S[k];
+      if (j === k || dist(s1.b, s2.a) > 1e-6) continue;
+      if (Math.abs(s1.u.x * s2.u.y - s1.u.y * s2.u.x) < 0.02) continue;
+      var X = inter(off(s1, s1.a), off(s1, s1.b), off(s2, s2.a), off(s2, s2.b));
+      if (!X || dist(X, s2.a) > 4 * Math.max(s1.e, s2.e) + 0.05) continue;
+      R[j].ib = X; R[k].ia = X;
+    }
+    return R;
+  }
+  // Paredes do contorno (modelo): para cada parede, os pontos da face de dentro e os da face de fora; e o contorno de fora inteiro.
+  function paredesContornoIFC(F) {
+    var S = [], nw = nParedes(F), W = {}, fora = [], i, k;
+    for (i = 0; i < nw; i++) {
+      var w = F.paredes[i], nd = normalDentro(F, i), e = w.esp || 0.12;
+      var P = w.fl ? arcoPts(pA(F, i), pB(F, i), w.fl, normalFora(F, i), 12) : [pA(F, i), pB(F, i)];
+      for (k = 0; k + 1 < P.length; k++) {
+        var a = P[k], b = P[k + 1], l = dist(a, b);
+        if (l < 1e-6) continue;
+        var nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l;
+        if (nx * nd.x + ny * nd.y > 0) { nx = -nx; ny = -ny; }      // para fora
+        S.push({ a: a, b: b, u: { x: (b.x - a.x) / l, y: (b.y - a.y) / l }, n: { x: nx, y: ny }, e: e, i: i });
+      }
+    }
+    var R = cantosOffset(S, F.fechado);
+    S.forEach(function (s, k) {
+      var x = W[s.i] || (W[s.i] = { dentro: [s.a], fora: [], e: s.e });
+      x.dentro.push(s.b); x.fora.push(R[k].ia, R[k].ib);
+      fora.push(R[k].ia, R[k].ib);
+    });
+    Object.keys(W).forEach(function (i) { W[i].poli = limpaPoli(W[i].dentro.concat(W[i].fora.slice().reverse())); });
+    return { W: W, fora: F.fechado ? limpaPoli(fora) : null };
+  }
+  // Forma aberta (parede interna): por lado, o quadrilátero da parede centrada na linha, com meia-esquadria nos nós.
+  function bandasInternasIFC(F) {
+    var S = [], nw = nParedes(F), j;
+    for (j = 0; j < nw; j++) {
+      var a = pA(F, j), b = pB(F, j), l = dist(a, b);
+      if (l < 0.02) continue;
+      S.push({ a: a, b: b, u: { x: (b.x - a.x) / l, y: (b.y - a.y) / l }, n: { x: -(b.y - a.y) / l, y: (b.x - a.x) / l }, e: (F.paredes[j].esp || 0.1) / 2, j: j });
+    }
+    var E = cantosOffset(S, false), D = cantosOffset(S.map(function (s) { return { a: s.a, b: s.b, u: s.u, n: { x: -s.n.x, y: -s.n.y }, e: s.e }; }), false);
+    return S.map(function (s, k) { return { j: s.j, a: s.a, b: s.b, t: s.e, q: [E[k].ia, E[k].ib, D[k].ib, D[k].ia] }; });
+  }
+  function rotOp(tab, v) { for (var i = 0; i < tab.length; i++) if (tab[i][0] === v) return tab[i][1]; return v || ''; }
+
+  function gerarIFC() {
+    if (!sala) return '';
+    var F0 = sala.formas[0], cod = codigos(), L = [], nE = 0, ch = (lev.id || 'lev') + '|' + amb.id + '|', cab = lev.cab || {};
+    var N = ifcNum, S = ifcStr, O3 = { x: 0, y: 0, z: 0 };
+    var ent = function (t) { nE++; L.push('#' + nE + '=' + t + ';'); return '#' + nE; };
+    var lista = function (a) { return '(' + a.join(',') + ')'; };
+    var G = function (s) { return S(ifcGuid(ch + s)); };
+    var cP = {}, cD = {};
+    var pt = function (x, y, z) { var k = N(x) + ',' + N(y) + (z == null ? '' : ',' + N(z)); return cP[k] || (cP[k] = ent('IFCCARTESIANPOINT((' + k + '))')); };
+    var dir = function (x, y, z) { var l = Math.hypot(x, y, z || 0) || 1, k = N(x / l) + ',' + N(y / l) + (z == null ? '' : ',' + N(z / l)); return cD[k] || (cD[k] = ent('IFCDIRECTION((' + k + '))')); };
+    var pl3 = function (o, z, x) {      // os dois eixos ou nenhum (regra do IfcAxis2Placement3D)
+      var zz = z || { x: 0, y: 0, z: 1 }, xx = x || { x: 1, y: 0, z: 0 };
+      var padrao = Math.abs(zz.x) < 1e-9 && Math.abs(zz.y) < 1e-9 && zz.z > 0 && Math.abs(xx.y) < 1e-9 && Math.abs(xx.z || 0) < 1e-9 && xx.x > 0;
+      return ent('IFCAXIS2PLACEMENT3D(' + pt(o.x, o.y, o.z) + ',' + (padrao ? '$,$' : dir(zz.x, zz.y, zz.z) + ',' + dir(xx.x, xx.y, xx.z || 0)) + ')');
+    };
+    var lp = function (rel, o, z, x) { return ent('IFCLOCALPLACEMENT(' + (rel || '$') + ',' + pl3(o, z, x) + ')'); };
+    var I = function (p) { return { x: p.x, y: -p.y }; };      // modelo → IFC
+
+    // ---------- cabeçalho, unidades, contextos e estrutura espacial ----------
+    var org = ent("IFCORGANIZATION($,'Equiper',$,$,$)");
+    var app = ent('IFCAPPLICATION(' + org + ',' + S(VERSAO) + ',' + S('Equiper Medição') + ",'EquiperMedicao')");
+    var oh = ent('IFCOWNERHISTORY(' + ent('IFCPERSONANDORGANIZATION(' + ent('IFCPERSON($,$,' + S(cab.tecnico || 'Equiper') + ',$,$,$,$,$)') + ',' + org + ',$)') + ',' + app + ',$,.ADDED.,$,$,$,' + Math.floor(Date.now() / 1000) + ')');
+    var un = ent('IFCUNITASSIGNMENT(' + lista([ent('IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)'), ent('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)'), ent('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)'), ent('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)')]) + ')');
+    var ctx = ent("IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05," + pl3(O3) + ',$)');
+    var ctxB = ent("IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*," + ctx + ',$,.MODEL_VIEW.,$)');
+    var proj = ent('IFCPROJECT(' + G('projeto') + ',' + oh + ',' + S(tituloLev(lev)) + ',' + S('Levantamento de obra · Equiper Medição ' + VERSAO) + ',$,$,$,(' + ctx + '),' + un + ')');
+    var plSite = lp(null, O3), plBld = lp(plSite, O3), plSto = lp(plBld, O3);
+    var site = ent('IFCSITE(' + G('terreno') + ',' + oh + ",'Terreno'," + (cab.endereco ? S(cab.endereco) : '$') + ',$,' + plSite + ',$,$,.ELEMENT.,$,$,$,$,$)');
+    var bld = ent('IFCBUILDING(' + G('edificacao') + ',' + oh + ',' + S(cab.obra || cab.cliente || 'Edificação') + ',' + (cab.cliente && cab.obra ? S(cab.cliente) : '$') + ',$,' + plBld + ',$,$,.ELEMENT.,$,$,$)');
+    var sto = ent('IFCBUILDINGSTOREY(' + G('pavimento') + ',' + oh + ',' + S(amb.nome) + ',' + S(TIPOS[amb.tipo].nome) + ',$,' + plSto + ',$,$,.ELEMENT.,0.)');
+
+    // ---------- geometria ----------
+    var cEst = {};
+    var estilo = function (it, cor, transp) {
+      if (!cor) return;
+      var k = cor + '|' + (transp || 0);
+      if (!cEst[k]) {
+        var n = parseInt(cor.slice(1), 16), c = [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+        var rend = ent('IFCSURFACESTYLERENDERING(' + ent('IFCCOLOURRGB($,' + N(c[0]) + ',' + N(c[1]) + ',' + N(c[2]) + ')') + ',' + N(transp || 0) + ',$,$,$,$,$,$,.NOTDEFINED.)');
+        cEst[k] = ent('IFCPRESENTATIONSTYLEASSIGNMENT((' + ent('IFCSURFACESTYLE($,.BOTH.,(' + rend + '))') + '))');
+      }
+      ent('IFCSTYLEDITEM(' + it + ',(' + cEst[k] + '),$)');
+    };
+    var poli2 = function (P) { var ids = P.map(function (q) { return pt(q.x, q.y); }); ids.push(ids[0]); return ent('IFCPOLYLINE(' + lista(ids) + ')'); };
+    var perfil = function (P, furos) {
+      if (furos && furos.length) return ent('IFCARBITRARYPROFILEDEFWITHVOIDS(.AREA.,$,' + poli2(P) + ',' + lista(furos.map(poli2)) + ')');
+      return ent('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + poli2(P) + ')');
+    };
+    var circulo = function (r) { return ent('IFCCIRCLEPROFILEDEF(.AREA.,$,' + ent('IFCAXIS2PLACEMENT2D(' + pt(0, 0) + ',$)') + ',' + N(r) + ')'); };
+    var extrusao = function (pf, o, z, x, prof) { return ent('IFCEXTRUDEDAREASOLID(' + pf + ',' + pl3(o, z, x) + ',' + dir(0, 0, 1) + ',' + N(prof) + ')'); };
+    var brep = function (faces) {
+      return ent('IFCFACETEDBREP(' + ent('IFCCLOSEDSHELL(' + lista(faces.map(function (f) {
+        return ent('IFCFACE((' + ent('IFCFACEOUTERBOUND(' + ent('IFCPOLYLOOP(' + lista(f.map(function (q) { return pt(q.x, q.y, q.z); })) + ')') + ',.T.)') + '))');
+      })) + ')') + ')');
+    };
+    // Prisma vertical no referencial do elemento: B = [{x, y, z0, z1}]. Alturas iguais: extrusão; senão, sólido de faces.
+    var prisma = function (B0, furos) {
+      var B = limpaPoli(B0), n = B.length, k, hmax = 0;
+      if (n < 3 || Math.abs(areaIfc(B)) < 1e-8) return null;
+      B.forEach(function (q) { hmax = Math.max(hmax, q.z1 - q.z0); });
+      if (hmax < 0.002) return null;
+      B = B.map(function (q) { return { x: q.x, y: q.y, z0: q.z0, z1: Math.max(q.z1, q.z0 + 0.001) }; });
+      if (areaIfc(B) < 0) B.reverse();
+      var z0 = B[0].z0, z1 = B[0].z1, plano = true;
+      B.forEach(function (q) { if (Math.abs(q.z0 - z0) > 5e-4 || Math.abs(q.z1 - z1) > 5e-4) plano = false; });
+      if (plano) return { it: extrusao(perfil(B, furos), { x: 0, y: 0, z: z0 }, null, null, z1 - z0), tipo: 'SweptSolid' };
+      var faces = [], tri = null;
+      var tampa = function (c, cima) {
+        var P = B.map(function (q) { return { x: q.x, y: q.y, z: q[c] }; });
+        if (coplanar(P)) { faces.push(cima ? P : P.slice().reverse()); return; }
+        tri = tri || triangular(B);
+        tri.forEach(function (t) { var T3 = [P[t[0]], P[t[1]], P[t[2]]]; faces.push(cima ? T3 : T3.reverse()); });
+      };
+      tampa('z1', true); tampa('z0', false);
+      for (k = 0; k < n; k++) { var a = B[k], b = B[(k + 1) % n]; faces.push([{ x: a.x, y: a.y, z: a.z0 }, { x: b.x, y: b.y, z: b.z0 }, { x: b.x, y: b.y, z: b.z1 }, { x: a.x, y: a.y, z: a.z1 }]); }
+      return { it: brep(faces), tipo: 'Brep' };
+    };
+    // Referencial do elemento: origem o (IFC, com z) e eixo x (IFC) no plano; z para cima.
+    var ref = function (o, cx, cy) { return { o: o, c: cx == null ? 1 : cx, s: cy == null ? 0 : cy }; };
+    var loc = function (R, q) { var dx = q.x - R.o.x, dy = q.y - R.o.y; return { x: dx * R.c + dy * R.s, y: -dx * R.s + dy * R.c }; };
+    var plRef = function (rel, R) { var reto = Math.abs(R.s) < 1e-12 && R.c > 0; return lp(rel, R.o, reto ? null : { x: 0, y: 0, z: 1 }, reto ? null : { x: R.c, y: R.s, z: 0 }); };
+    // Prisma a partir de pontos do modelo; z0 e z1 absolutos (número ou função do ponto).
+    var prismaM = function (R, pts, z0, z1, cor, transp, furos) {
+      var f = function (z, p) { return (typeof z === 'function' ? z(p) : z) - R.o.z; };
+      var conv = function (P) { return P.map(function (p) { return loc(R, I(p)); }); };
+      var r = prisma(pts.map(function (p) { var q = loc(R, I(p)); q.z0 = f(z0, p); q.z1 = f(z1, p); return q; }), furos ? furos.map(conv) : null);
+      if (r) { r.cor = cor; r.transp = transp; }
+      return r;
+    };
+    var forma = function (itens, cor, transp) {
+      itens = itens.filter(Boolean);
+      if (!itens.length) return '$';
+      var tp = {};
+      itens.forEach(function (x) { tp[x.tipo] = 1; estilo(x.it, x.cor || cor, x.transp != null ? x.transp : transp); });
+      var ks = Object.keys(tp), rt = ks.length > 1 ? 'SolidModel' : ks[0];
+      return ent('IFCPRODUCTDEFINITIONSHAPE($,$,(' + ent('IFCSHAPEREPRESENTATION(' + ctxB + ",'Body','" + rt + "'," + lista(itens.map(function (x) { return x.it; })) + ')') + '))');
+    };
+    // Tubo reto (cilindro) de a até b (IFC, com z), num referencial com o eixo z ao longo do tubo.
+    var cilindroEm = function (a, b, r) {
+      var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, Lg = Math.hypot(dx, dy, dz);
+      if (Lg < 1e-4) return null;
+      var u = { x: dx / Lg, y: dy / Lg, z: dz / Lg }, rf = Math.abs(u.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+      var d = rf.x * u.x + rf.y * u.y + rf.z * u.z, rx = { x: rf.x - d * u.x, y: rf.y - d * u.y, z: rf.z - d * u.z };
+      return { u: u, x: rx, L: Lg };
+    };
+
+    // ---------- elementos, propriedades, tipos, sistemas ----------
+    var contidos = [], vazios = [], preenche = [], psets = [], tipos = {}, ordemTipos = [], sistemas = {}, ordemSis = [];
+    var novo = function (classe, k, nome, objTipo, plac, rep, extra, descr) {
+      return ent(classe + '(' + G(k) + ',' + oh + ',' + S(nome) + ',' + (descr ? S(descr) : '$') + ',' + (objTipo ? S(objTipo) : '$') + ',' + plac + ',' + rep + ',$' + (extra != null ? ',' + extra : '') + ')');
+    };
+    var props = function (e, k, P) { P = (P || []).filter(function (x) { return x[2] != null && x[2] !== ''; }); if (P.length) psets.push({ e: e, k: k, p: P }); };
+    var porTipo = function (classe, nome, pred, e) {
+      var k = classe + '|' + nome;
+      if (!tipos[k]) { tipos[k] = { e: ent(classe + '(' + G('tipo|' + k) + ',' + oh + ',' + S(nome) + ',$,$,$,$,$,$,.' + pred + '.)'), o: [] }; ordemTipos.push(k); }
+      tipos[k].o.push(e);
+    };
+    var porSis = function (sis, e) { if (!sistemas[sis]) { sistemas[sis] = []; ordemSis.push(sis); } sistemas[sis].push(e); };
+    var cano = function (classe, k, nome, objTipo, a, b, r, cor) {      // cilindro de a até b (IFC, com z)
+      var C = cilindroEm(a, b, r);
+      if (!C) return null;
+      var it = { it: extrusao(circulo(r), O3, null, null, C.L), tipo: 'SweptSolid', cor: cor };
+      var e = novo(classe, k, nome, objTipo, lp(plSto, a, C.u, C.x), forma([it]));
+      contidos.push(e);
+      return e;
+    };
+    var M = function (v) { return v == null ? null : Math.round(v * 1000) / 1000; };
+    var seco = !TIPOS[amb.tipo].fundo, esPiso = seco ? 0.12 : 0.2, zB = baseFundo();
+    if (zB == null) zB = provisorios().fundo;
+    var hMedida = amb.tipo === 'piscina' ? amb.prof != null : amb.tipo === 'cisterna' ? amb.prof != null && amb.pesc != null : sala.pe != null;
+    var temTeto = amb.tipo !== 'piscina' && !ceuAberto() && F0.fechado;
+
+    // ---------- espaço ----------
+    // Espaço sem sólido: no Revit o IfcSpace vira um bloco (modelo genérico) que tampa o ambiente; nome, área e volume vão nas propriedades.
+    var cc = centroideArea(F0.pts), calc = calculos();
+    var esp = ent('IFCSPACE(' + G('espaco') + ',' + oh + ',' + S(amb.nome) + ',$,$,' + plRef(plSto, ref({ x: 0, y: 0, z: zB })) + ',$,' + S(TIPOS[amb.tipo].nome) + ',.ELEMENT.,' + (ceuAberto() ? '.EXTERNAL.' : '.INTERNAL.') + ',$)');
+    props(esp, 'espaco', [['Tipo de ambiente', 'l', TIPOS[amb.tipo].nome], ['Referência de nível (±0,00)', 'l', TIPOS[amb.tipo].ref], ['Pé-direito', 'm', seco ? M(sala.pe) : null],
+      ['Altura total', 'm', amb.tipo === 'cisterna' || amb.tipo === 'piscina' ? M(amb.prof) : null], ['Pescoço', 'm', amb.tipo === 'cisterna' ? M(amb.pesc) : null],
+      ['Medidas faltando', 'i', pendencias().length], ['Desenho com medidas', 'b', !!sala.temEscala]]);
+    var quant = [];
+    if (calc.area != null) quant.push(['GrossFloorArea', 'A', calc.area]);
+    if (calc.areaUtil != null) quant.push(['NetFloorArea', 'A', calc.areaUtil]);
+    if (calc.perim != null) quant.push(['GrossPerimeter', 'L', calc.perim]);
+    if (calc.vol != null) quant.push(['NetVolume', 'V', calc.vol]);
+
+    // ---------- paredes do contorno, com os vãos ----------
+    var pc = paredesContornoIFC(F0);
+    var nomeAb = function (ab) {
+      var porta = ab.tipo === 'porta';
+      return (porta ? 'Porta ' : 'Janela ') + (cod[ab.id] || '') + ' · ' + rotOp(porta ? ABRE_PORTA : ABRE_JANELA, ab.abre || (porta ? 'giro' : 'correr')).toLowerCase() + ', ' + nFolhas(ab) + (nFolhas(ab) > 1 ? ' folhas' : ' folha');
+    };
+    // vão (abertura na parede) com a porta ou janela dentro; R = referencial da parede, plP = colocação dela, (s0, s1) ao longo do eixo x
+    var vao = function (we, plP, R, ab, s0, s1, y0, y1, ym, z0, z1, eParede) {
+      var porta = ab.tipo === 'porta', zr0 = z0 - R.o.z, zr1 = z1 - R.o.z;
+      var box = function (ya, yb) { return [{ x: s0, y: ya }, { x: s1, y: ya }, { x: s1, y: yb }, { x: s0, y: yb }].map(function (q) { return { x: q.x, y: q.y, z0: zr0, z1: zr1 }; }); };
+      var plV = lp(plP, O3), ab0 = prisma(box(y0, y1));
+      if (!ab0) return;
+      var op = novo('IFCOPENINGELEMENT', 'vao|' + ab.id, 'Vão ' + (cod[ab.id] || ''), 'Opening', plV, forma([ab0]));
+      vazios.push([we, op, 'vao|' + ab.id]);
+      var ep = porta ? 0.04 : 0.03, pn = prisma(box(ym - ep / 2, ym + ep / 2));
+      if (pn) { pn.cor = porta ? COR3.folha : COR3.vidro; pn.transp = porta ? 0 : 0.55; }
+      var el = novo(porta ? 'IFCDOOR' : 'IFCWINDOW', (porta ? 'porta|' : 'janela|') + ab.id, nomeAb(ab), porta ? 'Porta' : 'Janela', lp(plV, O3), forma([pn]), N(z1 - z0) + ',' + N(s1 - s0));
+      contidos.push(el); preenche.push([op, el, 'preenche|' + ab.id]);
+      props(el, (porta ? 'porta|' : 'janela|') + ab.id, [['Código', 'l', cod[ab.id]], ['Largura', 'm', M(s1 - s0)], ['Largura medida', 'b', ab.larg != null], ['Altura', 'm', M(z1 - z0)], ['Altura medida', 'b', ab.alt != null],
+        ['Peitoril', 'm', porta ? null : M(ab.peit != null ? ab.peit : PADRAO.peit)], ['Peitoril medido', 'b', porta ? null : ab.peit != null],
+        ['Abertura', 'l', rotOp(porta ? ABRE_PORTA : ABRE_JANELA, ab.abre)], ['Folhas', 'i', nFolhas(ab)], ['Folha', 'l', ab.folha ? rotOp(FOLHAS, ab.folha) : null], ['Material', 'l', ab.mat ? rotOp(MAT_ESQ, ab.mat) : null],
+        ['Espessura da parede', 'm', M(eParede)]]);
+    };
+    for (var i = 0; i < nParedes(F0); i++) (function (i) {
+      var x = pc.W[i];
+      if (!x) return;
+      var w = F0.paredes[i], nd = normalDentro(F0, i), A = pA(F0, i), B = pB(F0, i), Lw = dist(A, B) || 1, meia = ehMeia(w);
+      var pt2 = function (s) { return { x: A.x + nd.ux * s, y: A.y + nd.uy * s }; }, dn = function (p, d) { return { x: p.x + nd.x * d, y: p.y + nd.y * d }; };
+      var zp = function (s) { return zChao(dn(pt2(clamp(s, 0.02, Lw - 0.02)), 0.03)); };
+      var zt = function (s) { return topoParede(w, zp(s), zTeto(dn(pt2(clamp(s, 0.02, Lw - 0.02)), 0.03))); };
+      var zb = zB, q;
+      for (q = 0; q <= 8; q++) zb = Math.min(zb, zp(Lw * q / 8));
+      var topoM = zt(Lw / 2), Ai = I(A), Bi = I(B), R = ref({ x: Ai.x, y: Ai.y, z: zb }, (Bi.x - Ai.x) / Lw, (Bi.y - Ai.y) / Lw);
+      var it = prismaM(R, x.poli, zb, function (p) { return meia ? topoM : zTetoPlano(p); }, COR3.parede);
+      var plP = plRef(plSto, R), k = 'parede|0|' + i;
+      var we = novo('IFCWALL', k, nomeParede(0, i) + (meia ? ' · meia parede' : ''), meia ? 'Meia parede' : 'Parede', plP, forma([it]));
+      contidos.push(we);
+      props(we, k, [['Comprimento', 'm', M(w.med != null ? w.med : comp(F0, i))], ['Comprimento medido', 'b', w.med != null], ['Espessura', 'm', M(x.e)], ['Espessura medida', 'b', !!w.esp],
+        ['Altura', 'm', M((meia ? topoM : zTetoPlano(meio(A, B))) - zb)], ['Altura medida', 'b', meia ? w.alt != null : hMedida], ['Material', 'l', w.mat ? rotOp(MAT_PAREDE, w.mat) : null], ['Parede curva', 'b', w.fl ? true : null]]);
+      if (w.fl) return;      // parede curva: sem vãos (como no 3D)
+      var yo = loc(R, I(dn(A, -x.e))).y, y0 = Math.min(0, yo) - 0.02, y1 = Math.max(0, yo) + 0.02;
+      w.ab.forEach(function (ab, k2) {
+        var g = abGeo(F0, i, k2), s0 = clamp(g.s, 0, Lw), s1 = clamp(g.s + g.w, 0, Lw);
+        if (s1 - s0 < 0.02) return;
+        var zf = zp((s0 + s1) / 2), z0 = ab.tipo === 'porta' ? zf : zf + (ab.peit != null ? ab.peit : PADRAO.peit), hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
+        if (meia && z0 >= zt((s0 + s1) / 2) - 0.01) return;
+        vao(we, plP, R, ab, s0, s1, y0, y1, yo / 2, z0, z0 + hh, x.e);
+      });
+    })(i);
+
+    // ---------- formas por cima: pilar, mureta, parede interna ----------
+    sala.formas.forEach(function (F, f) {
+      if (!f) return;
+      if (F.fechado) {      // pilar ou mureta (bloco cheio), até o teto ou na altura da meia parede, parando embaixo da laje apoiada
+        var base = contornoModelo(F, 10), cb = centroDe(base), w0 = F.paredes[0], meia = ehMeia(w0), z0 = zChao(cb), tol = tolLaje(w0);
+        var topo = function (p) { return topoSobLaje(cb, meia ? Math.min(z0 + altMeia(w0), zTetoPlano(p)) : zTetoPlano(p), tol); };
+        var Rf = ref({ x: cb.x, y: -cb.y, z: z0 }), kf = 'forma|' + f;
+        var ef = novo(meia ? 'IFCWALL' : 'IFCCOLUMN', kf, (meia ? 'Mureta' : 'Pilar') + ' · forma ' + (f + 1), meia ? 'Mureta' : 'Pilar', plRef(plSto, Rf), forma([prismaM(Rf, base, z0, topo, COR3.parede)]));
+        contidos.push(ef);
+        props(ef, kf, [['Altura', 'm', M(topo(cb) - z0)], ['Altura medida', 'b', meia ? w0.alt != null : hMedida]]);
+        return;
+      }
+      bandasInternasIFC(F).forEach(function (bd) {
+        var w = F.paredes[bd.j], meia = ehMeia(w), tolJ = tolLaje(w), a = bd.a, b = bd.b, Lw = dist(a, b), m = meio(a, b), zc0 = zChao(m);
+        var Ai = I(a), Bi = I(b), R = ref({ x: Ai.x, y: Ai.y, z: zc0 }, (Bi.x - Ai.x) / Lw, (Bi.y - Ai.y) / Lw), itens = [];
+        var topoBase = function (p) { return meia ? topoParede(w, zc0, zTeto(m)) : zTetoPlano(p); };
+        (trechosSobLaje(a, b, tolJ) || [[0, 1, false]]).forEach(function (tr) {      // trecho debaixo da laje apoiada para na face de baixo dela
+          var q = bd.q, Q = [lerp(q[0], q[1], tr[0]), lerp(q[0], q[1], tr[1]), lerp(q[3], q[2], tr[1]), lerp(q[3], q[2], tr[0])], mt = lerp(a, b, (tr[0] + tr[1]) / 2);
+          var zTr = function (p) { var z = topoBase(p); return tr[2] ? topoSobLaje(mt, z, tolJ) : z; };
+          itens.push(prismaM(R, Q, zc0, zTr, COR3.parede));
+        });
+        var plP = plRef(plSto, R), k = 'forma|' + f + '|' + bd.j;
+        var we = novo('IFCWALL', k, nomeParede(f, bd.j) + (F.div ? ' · parede do meio' : meia ? ' · meia parede' : ' · parede interna'), F.div ? 'Parede do meio (cisterna)' : meia ? 'Meia parede' : 'Parede interna', plP, forma(itens));
+        contidos.push(we);
+        props(we, k, [['Comprimento', 'm', M(w.med != null ? w.med : Lw)], ['Comprimento medido', 'b', w.med != null], ['Espessura', 'm', M(bd.t * 2)], ['Espessura medida', 'b', !!w.esp],
+          ['Altura', 'm', M(topoBase(m) - zc0)], ['Altura medida', 'b', meia ? w.alt != null : hMedida]]);
+        w.ab.forEach(function (ab, k2) {      // vãos na parede interna (o 3D não mostra; aqui atravessam a parede)
+          var g = posParede(F, bd.j, ab), s0 = clamp(g.s, 0, Lw), s1 = clamp(g.s + g.w, 0, Lw);
+          if (s1 - s0 < 0.02) return;
+          var zf = zChao(lerp(a, b, (s0 + s1) / 2 / Lw)), z0 = ab.tipo === 'porta' ? zf : zf + (ab.peit != null ? ab.peit : PADRAO.peit), hh = ab.alt != null ? ab.alt : (ab.tipo === 'porta' ? PADRAO.portaAlt : PADRAO.janelaAlt);
+          if (meia && z0 >= topoBase(m) - 0.01) return;
+          vao(we, plP, R, ab, s0, s1, -bd.t - 0.02, bd.t + 0.02, 0, z0, z0 + hh, bd.t * 2);
+        });
+      });
+    });
+
+    // ---------- piso, níveis, laje para a caixa, laje do teto ----------
+    var contFora = pc.fora || contornoModelo(F0, 14), Rp = ref({ x: 0, y: 0, z: zB }), plPiso = plRef(plSto, Rp);
+    var piso = novo('IFCSLAB', 'piso', seco ? 'Piso' : amb.tipo === 'piscina' ? 'Fundo da piscina' : 'Fundo da cisterna', 'Piso', plPiso, forma([prismaM(Rp, contFora, zB - esPiso, zB, COR3.piso)]), '.FLOOR.', 'Espessura convencional (como no corte), não medida');
+    contidos.push(piso);
+    props(piso, 'piso', [['Espessura', 'm', esPiso], ['Espessura medida', 'b', false], ['Nível', 'm', M(zB)], ['Nível medido', 'b', seco || baseFundo() != null]]);
+    amb.regs.forEach(function (r, kr) {
+      if (r.pts.length < 3 || r.cota == null) return;
+      var kk = 'regiao|' + (r.id || kr), nome = r.laje ? 'Laje para a caixa' : (r.nome || (r.tipo === 'rampa' ? 'Rampa ' : 'Nível ') + (kr + 1)), Rr = ref({ x: 0, y: 0, z: zB });
+      if (r.laje) {
+        var el = espLaje(r), lj = novo('IFCSLAB', kk, nome + ' ' + (kr + 1), 'Laje para a caixa', plRef(plSto, Rr), forma([prismaM(Rr, r.pts, r.cota - el, r.cota, COR3.nivel)]), '.FLOOR.');
+        contidos.push(lj);
+        props(lj, kk, [['Nível (em cima da laje)', 'm', M(r.cota)], ['Espessura', 'm', M(el)], ['Espessura medida', 'b', r.esp != null]]);
+        return;
+      }
+      var zs = function (p) { return cotaReg(r, p); }, zmin = Infinity, zmax = -Infinity;
+      r.pts.forEach(function (p) { zmin = Math.min(zmin, zs(p)); zmax = Math.max(zmax, zs(p)); });
+      if (zmin >= zB - 0.001) {      // mais alto que o piso: bloco do piso até o nível
+        if (zmax <= zB + 0.001) return;
+        var ne = novo('IFCSLAB', kk, nome, r.tipo === 'rampa' ? 'Rampa' : 'Nível', plRef(plSto, Rr), forma([prismaM(Rr, r.pts, zB, zs, COR3.nivel)]), '.FLOOR.');
+        contidos.push(ne);
+        props(ne, kk, [['Nível', 'm', M(r.cota)], ['Nível no outro lado (rampa)', 'm', r.tipo === 'rampa' ? M(r.cota2) : null]]);
+        return;
+      }
+      // rebaixo: vão no piso e um piso mais baixo, na mesma espessura
+      var op = novo('IFCOPENINGELEMENT', kk + '|vao', 'Rebaixo ' + nome, 'Opening', lp(plPiso, O3), forma([prismaM(Rp, r.pts, zB - esPiso - 0.01, zB + 0.01)]));
+      vazios.push([piso, op, kk + '|vao']);
+      var nb = novo('IFCSLAB', kk, nome + ' (rebaixo)', 'Rebaixo', plRef(plSto, Rr), forma([prismaM(Rr, r.pts, function (p) { return zs(p) - esPiso; }, zs, COR3.nivel)]), '.FLOOR.');
+      contidos.push(nb);
+      props(nb, kk, [['Nível', 'm', M(r.cota)], ['Nível no outro lado (rampa)', 'm', r.tipo === 'rampa' ? M(r.cota2) : null]]);
+    });
+    if (temTeto) {
+      var Rt = ref({ x: 0, y: 0, z: 0 }), cis = amb.tipo === 'cisterna', plTeto = plRef(plSto, Rt);
+      var tB = function (p) { return cis ? zTeto(p) : zTetoPlano(p); }, tT = function (p) { return cis ? zLajeTopo() : zTetoPlano(p) + 0.12; };
+      var teto = novo('IFCSLAB', 'teto', cis ? 'Laje da cisterna' : 'Laje do teto', cis ? 'Laje da cisterna' : 'Laje do teto', plTeto, forma([prismaM(Rt, contFora, tB, tT, '#d8d4cc')]), '.FLOOR.', cis ? null : 'Espessura convencional de 12 cm (como no corte), não medida');
+      contidos.push(teto);
+      props(teto, 'teto', cis ? [['Espessura', 'm', M(zLajeTopo() - zTeto(cc))], ['Espessura medida', 'b', amb.laje != null]] :
+        [['Espessura', 'm', 0.12], ['Espessura medida', 'b', false], ['Pé-direito', 'm', M(sala.pe)], ['Pé-direito medido', 'b', sala.pe != null], ['Forro inclinado', 'b', amb.forro && amb.forro.inc ? true : null]]);
+      if (cis) amb.elems.forEach(function (e) {      // tampa: vão na laje, pescoço (10 cm) até a boca e a tampa em cima
+        if (e.tipo !== 'tampa' || e.x == null) return;
+        var ei = eixoTampa(e), tm = tamTampa(e), circ = e.forma === 'circ', kt = 'tampa|' + e.id;
+        var cont = function (d) {
+          if (circ) { var L2 = []; for (var j = 0; j < 32; j++) L2.push({ x: e.x + Math.cos(j / 16 * Math.PI) * (tm.a / 2 + d), y: e.y + Math.sin(j / 16 * Math.PI) * (tm.a / 2 + d) }); return L2; }
+          return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (s) { return { x: e.x + ei.ux * s[0] * (tm.a / 2 + d) + ei.nx * s[1] * (tm.b / 2 + d), y: e.y + ei.uy * s[0] * (tm.a / 2 + d) + ei.ny * s[1] * (tm.b / 2 + d) }; });
+        };
+        var Rk = ref({ x: e.x, y: -e.y, z: 0 }), zl = zLajeTopo();
+        var opT = novo('IFCOPENINGELEMENT', kt + '|vao', 'Vão da tampa ' + (cod[e.id] || ''), 'Opening', lp(plTeto, O3), forma([prismaM(Rt, cont(0), zTeto(cc) - 0.01, zl + 0.01)]));
+        vazios.push([teto, opT, kt + '|vao']);
+        var pes = novo('IFCWALL', kt + '|pescoco', 'Pescoço da tampa ' + (cod[e.id] || ''), 'Pescoço', plRef(plSto, Rk), forma([prismaM(Rk, cont(0.1), zl, 0, COR3.parede, null, [cont(0)])]));
+        contidos.push(pes);
+        props(pes, kt + '|pescoco', [['Altura (da laje até a boca)', 'm', M(-zl)], ['Pescoço medido', 'b', amb.pesc != null]]);
+        var tp = novo('IFCBUILDINGELEMENTPROXY', kt, 'Tampa ' + (cod[e.id] || '') + (e.dupla ? ' (dupla)' : ''), 'Tampa', plRef(plSto, Rk), forma([prismaM(Rk, cont(0.13), 0, 0.03, '#7a7d82')]), '$');
+        contidos.push(tp);
+        props(tp, kt, [['Vão', 'l', circ ? 'Ø ' + fmt2(tm.a) + ' m' : fmt2(tm.a) + ' × ' + fmt2(tm.b) + ' m'], ['Vão medido', 'b', circ ? e.diam != null : e.larg != null && e.comp != null], ['Dupla', 'b', !!e.dupla]]);
+      });
+    }
+
+    // ---------- vigas ----------
+    amb.vigas.forEach(function (v, kv) {
+      var l = dist(v.p1, v.p2);
+      if (l < 0.02) return;
+      var lg = v.larg != null ? v.larg : 0.15, al = v.alt != null ? v.alt : 0.4, nx = -(v.p2.y - v.p1.y) / l * lg / 2, ny = (v.p2.x - v.p1.x) / l * lg / 2;
+      var Q = [{ x: v.p1.x + nx, y: v.p1.y + ny }, { x: v.p2.x + nx, y: v.p2.y + ny }, { x: v.p2.x - nx, y: v.p2.y - ny }, { x: v.p1.x - nx, y: v.p1.y - ny }];
+      var a = I(v.p1), b = I(v.p2), Rv = ref({ x: a.x, y: a.y, z: zTetoPlano(v.p1) - al }, (b.x - a.x) / l, (b.y - a.y) / l), kv2 = 'viga|' + (v.id || kv);
+      var ev = novo('IFCBEAM', kv2, 'Viga V' + (kv + 1), 'Viga', plRef(plSto, Rv), forma([prismaM(Rv, Q, function (p) { return zTetoPlano(p) - al; }, zTetoPlano, '#d9d4ca')]));
+      contidos.push(ev);
+      props(ev, kv2, [['Largura', 'm', M(lg)], ['Largura medida', 'b', v.larg != null], ['Altura', 'm', M(al)], ['Altura medida', 'b', v.alt != null], ['Comprimento', 'm', M(l)]]);
+    });
+
+    // ---------- itens de parede: bancos, móveis, louças, equipamentos, pontos; caixas d'água e bombas ficam na etapa 2 ----------
+    var SANIT = { vaso: 'TOILETPAN', lavatorio: 'WASHHANDBASIN', bancada_cuba: 'WASHHANDBASIN', banheira: 'BATH', pia: 'SINK', tanque: 'SINK', box: 'SHOWER' };
+    var ELETRO = { fogao: 'ELECTRICCOOKER', geladeira: 'FRIDGE_FREEZER', lava_roupa: 'WASHINGMACHINE' };
+    var pecaIfc = function (classe, k, nome, objTipo, Q, zf, h, d, tipo) {
+      var c = centroDe(Q), R = ref({ x: c.x, y: -c.y, z: zf });
+      var itens = partesPeca(tipo, Q, zf, h, d).map(function (pp) { return prismaM(R, pp.b, pp.z0, pp.z1, pp.cor, pp.alfa != null && pp.alfa < 1 ? 1 - pp.alfa : null); });
+      var e = novo(classe, k, nome, objTipo, plRef(plSto, R), forma(itens), classe === 'IFCBUILDINGELEMENTPROXY' ? '$' : null);
+      contidos.push(e);
+      return e;
+    };
+    elementos().forEach(function (x) {
+      var e = x.e, d = ELEM[e.tipo], F = sala.formas[x.f], i = x.i;
+      if (!d || d.hidro) return;
+      var g = posParede(F, i, e), nd = normalDentro(F, i), A = pA(F, i), Lw = comp(F, i) || 1, k = 'item|' + (e.id || x.f + '|' + i + '|' + x.k), nome = d.nome + ' ' + (cod[e.id] || '');
+      var pt2 = function (s) { return { x: A.x + nd.ux * s, y: A.y + nd.uy * s }; }, dn = function (p, dd) { return { x: p.x + nd.x * dd, y: p.y + nd.y * dd }; };
+      if (e.tipo === 'banco') {
+        var b0 = g.s, b1 = g.s + g.w, pr = estBanco(e, 'prof', 0.5), zf = zChao(dn(pt2(clamp((b0 + b1) / 2, 0.02, Lw - 0.02)), 0.03)), itens = [];
+        var R = ref({ x: I(pt2(b0)).x, y: I(pt2(b0)).y, z: zf });
+        var nivel = function (d0, d1, h) { itens.push(prismaM(R, [dn(pt2(b0), d0), dn(pt2(b1), d0), dn(pt2(b1), d1), dn(pt2(b0), d1)], e.aberto ? zf + h - 0.05 : zf, zf + h, COR3.banco)); };
+        nivel(0, pr, e.alt != null ? e.alt : 0.9);
+        if (e.niveis === 2) nivel(pr, pr + estBanco(e, 'prof2', 0.4), e.alt2 != null ? e.alt2 : 0.45);
+        var eb = novo('IFCFURNISHINGELEMENT', k, nome, e.aberto ? 'Banco aberto' : 'Banco fechado', plRef(plSto, R), forma(itens));
+        contidos.push(eb);
+        props(eb, k, [['Comprimento', 'm', M(g.w)], ['Comprimento medido', 'b', e.comp != null], ['Profundidade', 'm', M(pr)], ['Profundidade medida', 'b', e.prof != null], ['Altura', 'm', M(e.alt != null ? e.alt : 0.9)], ['Altura medida', 'b', e.alt != null],
+          ['Aberto', 'b', !!e.aberto], ['Níveis', 'i', e.niveis === 2 ? 2 : 1]]);
+        return;
+      }
+      if (d.caixa) {
+        var Q = quadCaixa(F, i, e), zq = zPiso(centroDe(Q)) + (e.alt || 0), hq = e.h != null ? e.h : (d.h || 0.6), cl, pred = null, tcl = null;
+        if (SANIT[e.tipo]) { cl = 'IFCFLOWTERMINAL'; tcl = 'IFCSANITARYTERMINALTYPE'; pred = SANIT[e.tipo]; }
+        else if (ELETRO[e.tipo]) { cl = 'IFCFLOWTERMINAL'; tcl = 'IFCELECTRICAPPLIANCETYPE'; pred = ELETRO[e.tipo]; }
+        else if (d.equip) cl = 'IFCENERGYCONVERSIONDEVICE';
+        else if (d.movel) cl = 'IFCFURNISHINGELEMENT';
+        else cl = 'IFCBUILDINGELEMENTPROXY';
+        var ep = pecaIfc(cl, k, nome, d.nome, Q, zq, hq, d, e.tipo);
+        if (tcl) porTipo(tcl, d.nome, pred, ep);
+        props(ep, k, [['Código', 'l', cod[e.id]], ['Largura', 'm', M(dist(Q[0], Q[1]))], ['Profundidade', 'm', M(dist(Q[0], Q[3]))], ['Altura', 'm', M(hq)], ['Medidas do catálogo (não medidas)', 'b', e.larg == null && e.fundo == null && e.h == null ? true : null],
+          ['Modelo', 'l', e.modelo ? (modeloPorId(e.modelo) ? modeloPorId(e.modelo).linha + ' ' + modeloPorId(e.modelo).kw + ' kW' : e.modelo) : null]]);
+        return;
+      }
+      // ponto na parede: plaquinha na face de dentro (2 cm)
+      var lw = Math.max(larguraItem(e) || 0, 0.12), sc = g.s + g.w / 2, hh = e.h != null ? e.h : 0.12, zc = zElemDesenho(e);
+      var p0 = pt2(sc - lw / 2), p1 = pt2(sc + lw / 2), Rq = ref({ x: I(pt2(sc)).x, y: I(pt2(sc)).y, z: zc - hh / 2 });
+      var ept = novo(d.tubo ? 'IFCFLOWTERMINAL' : 'IFCBUILDINGELEMENTPROXY', k, nome, d.nome, plRef(plSto, Rq), forma([prismaM(Rq, [p0, p1, dn(p1, 0.02), dn(p0, 0.02)], zc - hh / 2, zc + hh / 2, COR3.ponto)]), d.tubo ? null : '$');
+      contidos.push(ept);
+      props(ept, k, [['Código', 'l', cod[e.id]], ['Altura do centro', 'm', M(zc)], ['Altura medida', 'b', zElem(e) != null]]);
+    });
+    amb.elems.forEach(function (e, ke) {      // itens no piso (ralo, ralo de fundo): disco de 15 cm rente ao piso
+      if (e.tipo === 'tampa' || e.x == null || !ELEM[e.tipo]) return;
+      var c = { x: e.x, y: e.y }, z = zPiso(c), Rr = ref({ x: c.x, y: -c.y, z: z }), L2 = [], k = 'piso|' + (e.id || ke);
+      for (var j = 0; j < 16; j++) L2.push({ x: c.x + 0.075 * Math.cos(j * Math.PI / 8), y: c.y + 0.075 * Math.sin(j * Math.PI / 8) });
+      var er = novo(ELEM[e.tipo].tubo ? 'IFCFLOWTERMINAL' : 'IFCBUILDINGELEMENTPROXY', k, ELEM[e.tipo].nome + ' ' + (cod[e.id] || ''), ELEM[e.tipo].nome, plRef(plSto, Rr), forma([prismaM(Rr, L2, z - 0.01, z + 0.005, COR3.ponto)]), ELEM[e.tipo].tubo ? null : '$');
+      contidos.push(er);
+      props(er, k, [['Código', 'l', cod[e.id]]]);
+    });
+
+    // ---------- etapa 2: hidráulica ----------
+    var C3 = function (p, z) { return { x: p.x, y: -p.y, z: z }; };
+    caixasAgua().forEach(function (x) {      // caixa d'água: sólido de revolução (base mais estreita, borda e tampa), e os flanges
+      var o = x.o, Q = quadCaixa(x.F, x.i, o), c = centroDe(Q), D = dist(Q[0], Q[1]), h = o.h != null ? o.h : ELEM.cx_agua.h, zf = zPiso(c) + (o.alt || 0), R = D / 2;
+      var rb = Math.min(o.dbase ? o.dbase / 2 : 0.41 * D, 0.98 * R), Rc = ref({ x: c.x, y: -c.y, z: zf }), k = 'caixa|' + o.id;
+      var perf = [{ x: 0, y: 0 }, { x: rb, y: 0 }, { x: 0.97 * R, y: 0.8 * h }, { x: R, y: 0.86 * h }, { x: R, y: 0.95 * h }, { x: 0.6 * R, y: h }, { x: 0, y: h }];
+      var rev = ent('IFCREVOLVEDAREASOLID(' + perfil(perf) + ',' + pl3(O3, { x: 0, y: -1, z: 0 }, { x: 1, y: 0, z: 0 }) + ',' + ent('IFCAXIS1PLACEMENT(' + pt(0, 0, 0) + ',' + dir(0, 1, 0) + ')') + ',' + N(2 * Math.PI) + ')');
+      var nomeTipo = nomeCaixaAgua(o) || 'Caixa d’água';
+      var cx = novo('IFCFLOWSTORAGEDEVICE', k, 'Caixa d’água ' + (cod[o.id] || '') + (o.vol ? ' · ' + fmtLitros(o.vol) : ''), nomeTipo, plRef(plSto, Rc), forma([{ it: rev, tipo: 'SweptSolid', cor: '#8fb8e0' }]));
+      contidos.push(cx); porTipo('IFCTANKTYPE', nomeTipo, 'PREFORMED', cx);
+      props(cx, k, [['Código', 'l', cod[o.id]], ['Volume nominal (L)', 'i', o.vol || null], ['Marca', 'l', o.marca || null], ['Linha', 'l', o.linha || null], ['Diâmetro', 'm', M(D)], ['Diâmetro medido', 'b', o.larg != null && !o.vol ? true : null],
+        ['Altura', 'm', M(h)], ['Diâmetro da base', 'm', M(o.dbase || null)], ['Altura da base (do piso)', 'm', M(o.alt || 0)], ['Altura da base medida', 'b', o.alt != null],
+        ['Marcação de cima (acima da base)', 'm', M(hMarca(o, 'c'))], ['Marcação de cima medida', 'b', o.mc != null], ['Marcação de baixo (acima da base)', 'm', M(hMarca(o, 'b'))], ['Marcação de baixo medida', 'b', o.mb != null]]);
+      (o.fl || []).forEach(function (fl) {
+        var Fd = FLANGE[fl.tipo];
+        if (!Fd) return;
+        var pf = pontoFlange(x.F, x.i, o, fl), lq = dist(c, pf) || 1, ux = (pf.x - c.x) / lq, uy = (pf.y - c.y) / lq, zfl = zf + fl.h, bit = fl.bit || Fd.bit, r = Math.max(0.015, (DE_TUBO[bit] || 0.032) / 2);
+        var fe = cano('IFCFLOWFITTING', 'flange|' + (fl.id || o.id + '|' + fl.tipo), 'Flange ' + Fd.sig + ' · ' + (cod[o.id] || ''), Fd.nome + (bit ? ' ' + bit : ''), C3({ x: pf.x - ux * 0.06, y: pf.y - uy * 0.06 }, zfl), C3({ x: pf.x + ux * 0.07, y: pf.y + uy * 0.07 }, zfl), r, SIS_TUBO[Fd.sis].cor);
+        if (!fe) return;
+        porTipo('IFCPIPEFITTINGTYPE', 'Flange' + (bit ? ' ' + bit : ''), 'CONNECTOR', fe); porSis(Fd.sis, fe);
+        props(fe, 'flange|' + (fl.id || o.id + '|' + fl.tipo), [['Tipo', 'l', Fd.nome], ['Bitola', 'l', bit || null], ['Altura do centro (acima da base da caixa)', 'm', M(fl.h)], ['Na marcação do fabricante', 'l', fl.m === 'c' ? 'de cima' : fl.m === 'b' ? 'de baixo' : null],
+          ['Direção', 'l', direcaoFlange(o, fl) || null], ['Caixa', 'l', cod[o.id]]]);
+      });
+    });
+    elementos().forEach(function (x) {      // bombas
+      var e = x.e, d = ELEM[e.tipo];
+      if (!d || !d.hidro || e.tipo === 'cx_agua') return;
+      var Q = quadCaixa(sala.formas[x.f], x.i, e), zq = zPiso(centroDe(Q)) + (e.alt || 0), hq = e.h != null ? e.h : (d.h || 0.6), k = 'bomba|' + e.id;
+      var eb = pecaIfc('IFCFLOWMOVINGDEVICE', k, d.nome + ' ' + (cod[e.id] || ''), d.nome, Q, zq, hq, d, e.tipo);
+      porTipo('IFCPUMPTYPE', d.nome, 'NOTDEFINED', eb);
+      props(eb, k, [['Código', 'l', cod[e.id]], ['Modelo', 'l', d.nome], ['Altura da base (do piso)', 'm', M(e.alt || 0)], ['Altura da base medida', 'b', e.alt != null]]);
+    });
+    var VALV = { gaveta: 'ISOLATING', esfera: 'ISOLATING', pressao: 'REGULATING', retencao: 'CHECK' };
+    var Jt = juncoesTubos();
+    (amb.tubos || []).forEach(function (t, kt) {
+      var de = deTubo(t), r = de / 2, Si = sisTubo(t), cor = Si.cor, zc = zChao(t.pts[0]), nt = nTrechos(t), tid = t.id || 't' + kt, i;
+      var nomeT = 'T' + (kt + 1) + ' ' + Si.sig + (t.bit ? ' ' + t.bit : ''), tipoT = Si.sig + (t.bit ? ' ' + t.bit : ''), descT = Si.nome + (t.bit ? ' ' + t.bit : '');
+      var ligada = function (n) { return Jt.some(function (j) { return j.k === kt && j.n === n; }); };
+      var seg = function (k, nome, a, b, c2, P) {
+        var e = cano('IFCFLOWSEGMENT', k, nome, descT, a, b, r, c2 || cor);
+        if (!e) return null;
+        porTipo('IFCPIPESEGMENTTYPE', tipoT, 'RIGIDSEGMENT', e); porSis(t.sis, e);
+        props(e, k, [['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Diâmetro externo', 'm', de], ['Tubo', 'l', 'T' + (kt + 1)]].concat(P || []));
+        return e;
+      };
+      for (i = 0; i < nt; i++) {
+        var semH = zIni(t, i) == null, za = semH ? 0.05 : zIni(t, i), zb = semH ? 0.05 : zFim(t, i), a = C3(t.pts[i], zc + za + r), b = C3(t.pts[i + 1], zc + zb + r);
+        var C = cilindroEm(a, b, r);
+        if (!C) continue;
+        var e0 = i > 0 || t.pr0 || ligada(0) ? r : 0, e1 = i < nt - 1 || t.pr1 || ligada(t.pts.length - 1) ? r : 0;      // estende meia bitola nos nós: o canto fecha sem conexão
+        seg('tubo|' + tid + '|' + i, 'Tubo ' + nomeT + (nt > 1 ? ' · trecho ' + (i + 1) : ''), { x: a.x - C.u.x * e0, y: a.y - C.u.y * e0, z: a.z - C.u.z * e0 }, { x: b.x + C.u.x * e1, y: b.y + C.u.y * e1, z: b.z + C.u.z * e1 }, semH ? COR.l : null,
+          [['Altura no início', 'm', M(za)], ['Altura no fim', 'm', M(zb)], ['Altura medida', 'b', !semH], ['Altura (referência)', 'l', 'do piso até embaixo do tubo'], ['Comprimento', 'm', M(compTrecho(t, i))]]);
+      }
+      for (i = 1; i < nt; i++) {      // sobe ou desce no nó
+        var z0 = zFim(t, i - 1), z1 = zIni(t, i);
+        if (z0 == null || z1 == null || Math.abs(z0 - z1) < 0.005) continue;
+        seg('tubo|' + tid + '|v' + i, (z1 > z0 ? 'Subida · ' : 'Descida · ') + nomeT, C3(t.pts[i], zc + Math.min(z0, z1)), C3(t.pts[i], zc + Math.max(z0, z1) + de), null, [['Desnível', 'm', M(Math.abs(z1 - z0))]]);
+      }
+      [['pr0', 0, 0], ['pr1', t.pts.length - 1, nt - 1]].forEach(function (pr) {      // prumadas: sobe 1 m; desce até atravessar o piso
+        var dd = t[pr[0]];
+        if (!dd) return;
+        var zp = pr[0] === 'pr0' ? zIni(t, pr[2]) : zFim(t, pr[2]), q = t.pts[pr[1]];
+        if (zp == null) zp = 0.05;
+        var ax = zc + zp + r, nm = dd.nome ? ' ' + dd.nome : '';
+        if (dd.dir > 0) seg('prumada|' + tid + '|' + pr[0] + '|s', 'Prumada' + nm + ' (sobe) · ' + nomeT, C3(q, ax - r), C3(q, ax + 1), null, [['Prumada', 'l', dd.nome || null], ['Sentido', 'l', 'sobe']]);
+        if (dd.dir !== 1) seg('prumada|' + tid + '|' + pr[0] + '|d', 'Prumada' + nm + ' (desce) · ' + nomeT, C3(q, zc - 0.12), C3(q, ax + r), null, [['Prumada', 'l', dd.nome || null], ['Sentido', 'l', 'desce']]);
+      });
+      t.regs.forEach(function (rg, jr) {
+        if (rg.s >= nt) return;
+        var kr = 'registro|' + tid + '|' + (rg.id || jr), RT = REG_TUBO[rg.tipo] || REG_TUBO.gaveta, itens = [], Rv, zr, P, ac;
+        var barraZ = function (pA2, pB2, z0, z1, larg, c2) {      // barra deitada de pA2 a pB2 (modelo), largura larg, entre z0 e z1
+          var l = dist(pA2, pB2) || 1, nx = -(pB2.y - pA2.y) / l * larg / 2, ny = (pB2.x - pA2.x) / l * larg / 2;
+          itens.push(prismaM(Rv, [{ x: pA2.x + nx, y: pA2.y + ny }, { x: pB2.x + nx, y: pB2.y + ny }, { x: pB2.x - nx, y: pB2.y - ny }, { x: pA2.x - nx, y: pA2.y - ny }], z0, z1, c2));
+        };
+        var quadrado = function (p, h, z0, z1, c2) { itens.push(prismaM(Rv, [{ x: p.x - h, y: p.y - h }, { x: p.x + h, y: p.y - h }, { x: p.x + h, y: p.y + h }, { x: p.x - h, y: p.y + h }], z0, z1, c2)); };
+        var corpo = function (C, o3, L3) { itens.push({ it: extrusao(circulo(de * 0.85), o3, C.u, C.x, L3), tipo: 'SweptSolid', cor: '#c9a13c' }); };
+        if (rg.v) {      // registro na vertical: corpo em volta do tubo em pé, haste e manopla para o lado
+          var n3 = noDoReg(rg), Pn = t.pts[n3], Po = t.pts[n3 === rg.s ? rg.s + 1 : rg.s], L3 = dist(Pn, Po) || 1, ld3 = rg.lado || 1, hl = de * 0.85;
+          var px3 = -(Po.y - Pn.y) / L3 * ld3, py3 = (Po.x - Pn.x) / L3 * ld3, zv = zc + altRegVert(t, kt, rg);
+          Rv = ref({ x: Pn.x, y: -Pn.y, z: zv }); zr = zv - zc; P = Pn;
+          corpo({ u: { x: 0, y: 0, z: 1 }, x: { x: 1, y: 0, z: 0 } }, { x: 0, y: 0, z: -0.06 }, 0.12);
+          if (rg.tipo !== 'retencao') {
+            var E3 = { x: Pn.x + px3 * (hl + 0.07), y: Pn.y + py3 * (hl + 0.07) }, hh = rg.tipo === 'esfera' ? 0.08 : 0.04;
+            barraZ({ x: Pn.x + px3 * hl, y: Pn.y + py3 * hl }, E3, zv - 0.011, zv + 0.011, 0.022, '#8a8d92');
+            quadrado(E3, 0.013, zv - hh, zv + hh, rg.tipo === 'esfera' ? '#d0342c' : '#c8102e');
+          }
+        } else {
+          var a2 = t.pts[rg.s], b2 = t.pts[rg.s + 1], L2 = dist(a2, b2) || 1, ux = (b2.x - a2.x) / L2, uy = (b2.y - a2.y) / L2, m = Math.min(0.06, L2 / 2), lado = rg.lado || 1;
+          zr = zTubo(t, rg.s, rg.u); if (zr == null) zr = 0.05;
+          P = lerp(a2, b2, rg.u); ac = zc + zr + r;
+          if (rg.tipo === 'vent') {      // ventilação: tubo que sobe 1 m (ou a altura informada)
+            seg(kr, 'Ventilação · ' + nomeT, C3(P, zc + zr), C3(P, zc + zr + (rg.alt != null ? rg.alt : 1) + de), null, [['Altura acima do tubo', 'm', M(rg.alt != null ? rg.alt : 1)], ['Altura medida', 'b', rg.alt != null]]);
+            return;
+          }
+          Rv = ref({ x: P.x, y: -P.y, z: ac });
+          corpo({ u: { x: ux, y: -uy, z: 0 }, x: { x: 0, y: 0, z: 1 } }, { x: -ux * m, y: uy * m, z: 0 }, 2 * m);
+          if (rg.tipo !== 'retencao') {      // haste e manopla, para cima e um pouco para o lado escolhido
+            var hp = { x: P.x - uy * lado * de * 0.6, y: P.y + ux * lado * de * 0.6 }, lg = de * 1.7, es = rg.tipo === 'esfera', mm = es ? 0.07 : 0.035;
+            quadrado(hp, 0.012, zc + zr + de, zc + zr + lg + 0.07, '#8a8d92');
+            barraZ({ x: hp.x - (es ? 0 : ux * mm), y: hp.y - (es ? 0 : uy * mm) }, { x: hp.x + ux * mm * (es ? 1.6 : 1), y: hp.y + uy * mm * (es ? 1.6 : 1) }, zc + zr + lg + 0.07, zc + zr + lg + 0.092, 0.022, es ? '#d0342c' : '#c8102e');
+          }
+        }
+        var ev = novo('IFCFLOWCONTROLLER', kr, RT.nome + ' · ' + nomeT, RT.nome + (t.bit ? ' ' + t.bit : ''), plRef(plSto, Rv), forma(itens));
+        contidos.push(ev);
+        porTipo('IFCVALVETYPE', RT.nome + (t.bit ? ' ' + t.bit : ''), VALV[rg.tipo] || 'NOTDEFINED', ev); porSis(t.sis, ev);
+        props(ev, kr, [['Tipo', 'l', RT.nome], ['Tubo', 'l', 'T' + (kt + 1)], ['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Na vertical', 'b', !!rg.v],
+          ['Altura (do piso)', 'm', M(zr)], ['Altura medida', 'b', rg.v ? rg.vh != null : t.hs[rg.s] && t.hs[rg.s].h != null], ['Observação', 'l', rg.obs || null]]);
+      });
+    });
+    Jt.forEach(function (j) {      // ligação entre tubos em alturas diferentes: trecho vertical
+      if (j.z1 == null || j.z2 == null || Math.abs(j.z1 - j.z2) < 0.005) return;
+      var t = amb.tubos[j.k], de = deTubo(t), zc = zChao(t.pts[0]), Si = sisTubo(t), k = 'ligacao|' + (t.id || j.k) + '|' + j.n;
+      var e = cano('IFCFLOWSEGMENT', k, 'Ligação T' + (j.k + 1) + ' → T' + (j.k2 + 1), Si.nome + (t.bit ? ' ' + t.bit : ''), C3(j.p, zc + Math.min(j.z1, j.z2)), C3(j.p, zc + Math.max(j.z1, j.z2) + de), de / 2, Si.cor);
+      if (!e) return;
+      porTipo('IFCPIPESEGMENTTYPE', Si.sig + (t.bit ? ' ' + t.bit : ''), 'RIGIDSEGMENT', e); porSis(t.sis, e);
+      props(e, k, [['Sistema', 'l', Si.nome], ['Bitola', 'l', t.bit || null], ['Desnível', 'm', M(Math.abs(j.z1 - j.z2))]]);
+    });
+
+    // ---------- relações ----------
+    ent('IFCRELAGGREGATES(' + G('rel|projeto') + ',' + oh + ',$,$,' + proj + ',(' + site + '))');
+    ent('IFCRELAGGREGATES(' + G('rel|terreno') + ',' + oh + ',$,$,' + site + ',(' + bld + '))');
+    ent('IFCRELAGGREGATES(' + G('rel|edificacao') + ',' + oh + ',$,$,' + bld + ',(' + sto + '))');
+    ent('IFCRELAGGREGATES(' + G('rel|pavimento') + ',' + oh + ',$,$,' + sto + ',(' + esp + '))');
+    if (contidos.length) ent('IFCRELCONTAINEDINSPATIALSTRUCTURE(' + G('rel|contem') + ',' + oh + ',$,$,' + lista(contidos) + ',' + sto + ')');
+    vazios.forEach(function (v) { ent('IFCRELVOIDSELEMENT(' + G('rel|vazio|' + v[2]) + ',' + oh + ',$,$,' + v[0] + ',' + v[1] + ')'); });
+    preenche.forEach(function (v) { ent('IFCRELFILLSELEMENT(' + G('rel|' + v[2]) + ',' + oh + ',$,$,' + v[0] + ',' + v[1] + ')'); });
+    ordemTipos.forEach(function (k) { ent('IFCRELDEFINESBYTYPE(' + G('rel|tipo|' + k) + ',' + oh + ',$,$,' + lista(tipos[k].o) + ',' + tipos[k].e + ')'); });
+    var valor = function (t, v) {
+      if (t === 'b') return 'IFCBOOLEAN(' + (v ? '.T.' : '.F.') + ')';
+      if (t === 'l') return 'IFCLABEL(' + S(v) + ')';
+      if (t === 'm') return 'IFCLENGTHMEASURE(' + N(v) + ')';
+      if (t === 'i') return 'IFCINTEGER(' + Math.round(v) + ')';
+      return 'IFCREAL(' + N(v) + ')';
+    };
+    psets.forEach(function (p) {
+      var ps = ent("IFCPROPERTYSET(" + G('pset|' + p.k) + ',' + oh + ",'Equiper_Levantamento',$," + lista(p.p.map(function (x) { return ent('IFCPROPERTYSINGLEVALUE(' + S(x[0]) + ',$,' + valor(x[1], x[2]) + ',$)'); })) + ')');
+      ent('IFCRELDEFINESBYPROPERTIES(' + G('rel|pset|' + p.k) + ',' + oh + ',$,$,(' + p.e + '),' + ps + ')');
+    });
+    if (quant.length) {
+      var Qs = quant.map(function (q) { return ent((q[1] === 'A' ? 'IFCQUANTITYAREA(' : q[1] === 'V' ? 'IFCQUANTITYVOLUME(' : 'IFCQUANTITYLENGTH(') + S(q[0]) + ',$,$,' + N(q[2]) + ')'); });
+      var eq = ent('IFCELEMENTQUANTITY(' + G('quant|espaco') + ',' + oh + ",'BaseQuantities',$,$," + lista(Qs) + ')');
+      ent('IFCRELDEFINESBYPROPERTIES(' + G('rel|quant|espaco') + ',' + oh + ',$,$,(' + esp + '),' + eq + ')');
+    }
+    ordemSis.forEach(function (sis) {
+      var Si = SIS_TUBO[sis] || SIS_TUBO.af, sy = ent('IFCSYSTEM(' + G('sistema|' + sis) + ',' + oh + ',' + S(Si.sig + ' · ' + Si.nome) + ',$,$)');
+      ent('IFCRELASSIGNSTOGROUP(' + G('rel|sistema|' + sis) + ',' + oh + ',$,$,' + lista(sistemas[sis]) + ',$,' + sy + ')');
+      ent('IFCRELSERVICESBUILDINGS(' + G('rel|atende|' + sis) + ',' + oh + ',$,$,' + sy + ',(' + bld + '))');
+    });
+
+    var d = new Date(), dd = function (v) { return ('0' + v).slice(-2); };
+    var stamp = d.getFullYear() + '-' + dd(d.getMonth() + 1) + '-' + dd(d.getDate()) + 'T' + dd(d.getHours()) + ':' + dd(d.getMinutes()) + ':' + dd(d.getSeconds());
+    return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [CoordinationView_V2.0]'),'2;1');",
+      'FILE_NAME(' + S(nomeArquivo(amb.nome) + '.ifc') + ',' + S(stamp) + ',(' + S(cab.tecnico || '') + '),(' + S('Equiper') + '),' + S('Equiper Medição ' + VERSAO) + ',' + S('Equiper Medição ' + VERSAO) + ",'');",
+      "FILE_SCHEMA(('IFC2X3'));", 'ENDSEC;', 'DATA;'].concat(L).concat(['ENDSEC;', 'END-ISO-10303-21;']).join('\n') + '\n';
+  }
+  // Resumo do que o IFC leva, para a folha "Arquivo pronto".
+  function resumoIFC() {
+    var n = { par: 0, vaos: 0, tubos: (amb.tubos || []).length, cx: caixasAgua().length, bb: 0 };
+    formas().forEach(function (F) { n.par += nParedes(F); F.paredes.forEach(function (w) { n.vaos += w.ab.length; }); });
+    elementos().forEach(function (x) { if (/^bomba/.test(x.e.tipo)) n.bb++; });
+    var av = [];
+    if (!sala.temEscala) av.push('sem medidas: proporção do desenho');
+    var P = pendencias().length;
+    if (P) av.push(P + (P > 1 ? ' medidas faltando entram' : ' medida faltando entra') + ' com o valor de partida');
+    return 'Modelo 3D em IFC 2x3 (metros) para o Revit e outros programas BIM: paredes, vãos, portas e janelas, piso e lajes' + (n.cx || n.bb || n.tubos ? ', caixas d’água, bombas, tubos e registros' : '') + '. Abra no Revit em Inserir → Vincular IFC.' + (av.length ? ' Atenção: ' + av.join('; ') + '.' : '');
   }
   function nomeArquivo(s) { return String(s || 'levantamento').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'levantamento'; }
   function compartilhar(dados, nome, tipo) {
@@ -10498,7 +11192,7 @@ button:disabled{opacity:.38}
     duplicar: duplicarPeca, mini: miniCaixa, direcao: direcaoFlange,
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { vert: vertNo, altReg: altRegVert, regsCorte: function () { return projRegsCorte; }, criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
-    pdf: gerarPDF, dxf: gerarDXF, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
+    pdf: gerarPDF, dxf: gerarDXF, ifc: gerarIFC, ifcResumo: resumoIFC, ifcGuid: ifcGuid, partesPeca: partesPeca, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },
     novoLev: function () { abrirLev(novoLev()); salvar(); render(); },
     tipo: function (t) { amb.tipo = t; if (t === 'sauna_umida' && !amb.forro.inc) { amb.forro.inc = true; if (amb.forro.pct == null) amb.forro.pct = 10; } salvar(); render(); },
