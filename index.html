@@ -55,6 +55,13 @@ button:disabled{opacity:.38}
 #dica small{font-size:13px;margin-top:8px;max-width:280px}
 #btnAdd{position:absolute;left:8px;top:8px;border:1px solid var(--borda);background:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 #btnAdd.on{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
+#btnFoto{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:6px;border:1px solid var(--borda);background:#fff;border-radius:999px;padding:8px 13px 8px 11px;font-size:13px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#btnFoto[hidden]{display:none}
+#btnFoto svg{display:block}
+.miniFotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.miniFotos button{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.miniFotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:#eee}
+.miniFotos span{display:block;font-size:11px;color:var(--texto2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status{position:absolute;right:8px;top:8px;border:1px solid var(--borda);background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.08);max-width:58%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status.ok{color:var(--verde);border-color:#bfe3c8}
 #status.falta{color:var(--laranja);border-color:#f3d2a6}
@@ -210,7 +217,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.21</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.22</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -233,6 +240,7 @@ button:disabled{opacity:.38}
     <small>As linhas ficam retas sozinhas. O que for inclinado, desenhe bem inclinado. Um círculo vira forma redonda.</small>
   </div>
   <button id="btnAdd" hidden>+ Adicionar</button>
+  <button id="btnFoto" aria-label="Fotos do ambiente"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span id="btnFotoTxt">Foto</span></button>
   <button id="status" hidden></button>
   <div id="dicaModo" hidden></div>
   <div id="zoom" hidden>
@@ -310,7 +318,7 @@ button:disabled{opacity:.38}
       <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Para mover uma peça, toque nela e arraste: ela vai para qualquer lugar do cômodo, como posição de croqui, e passa a pertencer à parede mais próxima. Se o “Canto” ou o “Afast.” já foram medidos, a peça só anda no sentido que não foi medido. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
       <p><b>Equipamento da sauna:</b> o botão “✓” ao lado das alturas mostra o gerador de vapor ou o aquecedor Incisor / Namarra indicado para o volume medido (escolha antes o clima da obra). Ao escolher o modelo, as medidas dele vão para o desenho (planta e cortes) e a bitola da saída de vapor vai para a entrada de vapor. O gerador de vapor pode ser desenhado em qualquer ambiente: parede → “+ Item” → Gerador de vapor.</p>
       <p><b>Conferência:</b> o botão “✓ 0/8” ao lado das alturas abre a lista do que conferir na obra para aquele tipo de ambiente (tensão, pontos de água e esgoto, distâncias…). As respostas saem no texto e no PDF.</p>
-      <p><b>Fotos:</b> “+ Adicionar” → Foto. Depois de tirar, toque na planta de onde ela foi tirada e arraste o dedo para onde a câmera apontava: a foto fica com o cone de visão e o texto diz para qual parede ela olha. Para corrigir, selecione a foto e puxe a bolinha da seta. Selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
+      <p><b>Fotos:</b> o botão “Foto”, no canto de baixo do desenho, tira a foto ou escolhe da galeria e mostra as fotos do ambiente; funciona mesmo sem o ambiente desenhado (a foto fica guardada fora da planta e pode ir para ela depois). Depois de tirar, toque na planta de onde ela foi tirada e arraste o dedo para onde a câmera apontava: a foto fica com o cone de visão e o texto diz para qual parede ela olha. Para corrigir, selecione a foto e puxe a bolinha da seta. Selecione a foto na planta e toque em “Riscar” para desenhar cotas, setas, traços e textos por cima. Com uma cota selecionada, a medida da trena vai para ela.</p>
       <p><b>Foto em escala:</b> em “Riscar”, a ferramenta “Escala” põe um retângulo azul na foto. Arraste os 4 cantos para os cantos de algo retangular que você mediu (porta, janela, a parede) e meça os dois lados. Daí em diante, cada cota riscada sobre esse mesmo plano mostra a medida tirada da foto (≈), mesmo com a foto de lado. É precisão de foto, só no plano do retângulo: perto de 1 a 2% com um retângulo grande (a parede inteira, um vão largo) e 3 a 7%, às vezes mais, com um retângulo pequeno e a cota longe dele. Arrastando devagar, o canto anda menos que o dedo, para o ajuste fino. A medida da trena numa cota sempre vale mais.</p>
       <p><b>Sauna a vapor:</b> marque a entrada de vapor na parede (“+ Item” → Entrada de vapor), meça a posição e a altura e informe a bitola do tubo no botão “Bitola ?”. Os outros pontos de tubulação (água, ralo, bocais, sucção) também aceitam bitola.</p>
       <p><b>Cisterna:</b> desenhe o contorno e marque a tampa (“+ Adicionar” → Tampa simples ou Tampa dupla). Meça o vão por dentro da tampa e, da borda dela, a distância até cada parede: o app calcula o tamanho da cisterna, sem medir as paredes. Em “Alturas”: altura total (do piso da cisterna até embaixo da laje, sem o pescoço), profundidade útil (altura da água que dá para usar, do piso até o extravasor), pescoço (da boca da tampa até embaixo da laje) e ressalto da boca sobre o piso externo. Tampa dupla: tem uma segunda tampa por dentro, 5 cm abaixo da boca, com vedação.</p>
@@ -364,12 +372,13 @@ button:disabled{opacity:.38}
   <div id="edBarra"><div id="edAcoes" class="fila"></div><div id="edFerr" class="fila"></div></div>
 </div>
 <input id="arqFoto" type="file" accept="image/*" capture="environment" hidden>
+<input id="arqGaleria" type="file" accept="image/*" hidden>
 <input id="arqImport" type="file" accept=".json,application/json" hidden>
 
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.21';
+  var VERSAO = '3.22';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -4843,6 +4852,7 @@ button:disabled{opacity:.38}
       texto(g, { x: c.x, y: c.y - 14 * U }, 'N' + (k + 1), { tam: 8.5, cor: '#fff', halo: false, peso: 700 }, 'NOTA');
     });
     amb.fotos.forEach(function (o, k) {
+      if (o.solta) return;      // fora da planta
       var c = T(o), selec = ehSel('foto', null, null, k), cor = selec ? COR.v : COR.p, ud = o.dir != null ? dirFotoTela(o) : null;
       if (selec) {      // alça: puxar para onde a câmera apontava (tracejada e com “?” enquanto a direção não foi marcada)
         var al = alcaFoto(o);
@@ -6539,7 +6549,7 @@ button:disabled{opacity:.38}
     sala.formas.forEach(function (F) { L = L.concat(contornoModelo(F, 12)); });
     amb.regs.forEach(function (r) { L = L.concat(r.pts); });
     amb.elems.forEach(function (e) { L.push({ x: e.x, y: e.y }); });
-    amb.fotos.concat(amb.notas).forEach(function (e) { L.push({ x: e.x, y: e.y }); });
+    amb.fotos.concat(amb.notas).forEach(function (e) { if (!e.solta) L.push({ x: e.x, y: e.y }); });
     amb.cortes.forEach(function (c) { L.push(c.p1, c.p2); });
     return L;
   }
@@ -6599,7 +6609,7 @@ button:disabled{opacity:.38}
       if (sel.t === 'parede' && F) p = T(meio(pA(F, sel.i), pB(F, sel.i)));
       else if (sel.t === 'canto' && F) p = T(F.pts[sel.i]);
       else if ((sel.t === 'ab' || sel.t === 'el') && F && o) p = elTela(F, sel.i, o).C;
-      else if ((sel.t === 'piso' || sel.t === 'foto' || sel.t === 'nota') && o) p = T(o);
+      else if ((sel.t === 'piso' || sel.t === 'foto' || sel.t === 'nota') && o && !o.solta) p = T(o);
     }
     return p && p.x > 0 && p.x < W && p.y > 0 && p.y < H ? p : null;
   }
@@ -6624,7 +6634,7 @@ button:disabled{opacity:.38}
     viga: 'Arraste o dedo por onde a viga passa, de parede a parede.',
     divisoria: 'Arraste o dedo de uma parede à outra, por onde passa a parede do meio.',
     tubo: 'Desenhe o caminho do tubo. Toque num tubo para medir, pôr registro ou mudar a altura.',
-    foto: 'Toque de onde a foto foi tirada e arraste o dedo para onde a câmera apontava.',
+    foto: 'Toque de onde a foto foi tirada e arraste o dedo para onde a câmera apontava. “Cancelar” guarda sem pôr na planta.',
     nota: 'Toque no ponto da planta onde vai a nota.'
   };
   function textoModo() {
@@ -6652,6 +6662,8 @@ button:disabled{opacity:.38}
     ba.hidden = !sala || (aba !== 0 && TIPOS[amb.tipo].fundo);
     ba.className = modo || escolhaDiag ? 'on' : '';
     ba.textContent = modo === 'tubo' ? 'Concluir' : modo || escolhaDiag ? 'Cancelar' : aba > 0 ? '+ Tubo' : '+ Adicionar';
+    $('btnFoto').hidden = aba !== 0 || !!modo || !!escolhaDiag || !!traco;
+    $('btnFotoTxt').textContent = 'Foto' + (amb.fotos.length ? ' · ' + amb.fotos.length : '');
     var tm = textoModo();
     $('dicaModo').hidden = !(sala && tm && !traco);
     $('dicaModo').textContent = tm;
@@ -6906,8 +6918,8 @@ button:disabled{opacity:.38}
           a1 = [{ t: 'Ver o corte', c: 'sim', f: function () { aba = sel.k + 1; sel = null; render(); } }, { t: 'Inverter vista', f: function () { guardarHistorico(); var c = itemSel(sel); c.lado = -c.lado; salvar(); render(); } }, { t: 'Excluir', f: excluirItem }];
           break;
         case 'foto':
-          val.textContent = itemSel(sel).dir != null ? textoOlha(itemSel(sel)) : 'sem direção: puxe a bolinha “?”';
-          a1 = [{ t: 'Ver foto', f: abrirDetalhes }, { t: 'Riscar', c: 'sim', f: function () { abrirEditorFoto(sel.k); } }, { t: 'Excluir', f: excluirItem }];
+          val.textContent = itemSel(sel).solta ? 'fora da planta' : itemSel(sel).dir != null ? textoOlha(itemSel(sel)) : 'sem direção: puxe a bolinha “?”';
+          a1 = [{ t: 'Ver foto', f: abrirDetalhes }, { t: 'Riscar', c: 'sim', f: function () { abrirEditorFoto(sel.k); } }, itemSel(sel).solta ? { t: 'Pôr na planta', f: function () { porFotoNaPlanta(sel.k); } } : { t: 'Excluir', f: excluirItem }];
           break;
         case 'nota':
           val.textContent = (itemSel(sel).txt || '').slice(0, 30);
@@ -7701,20 +7713,7 @@ button:disabled{opacity:.38}
       botao(g, 'Inverter o lado da vista', mexeu(function () { o.lado = -o.lado; }));
       botao(g, 'Excluir corte', excluirItem, 'perigo');
     });
-    if (s.t === 'foto') return folha(rotuloSel(s), function (c) {
-      var g = grupo(c, null), img = add2(g, 'img', null, 'fotoGrande');
-      fotoGet(o.id).then(function (b) { return b ? fotoRiscada(o, b) : null; }).then(function (b) {
-        if (!b) { add2(g, 'p', 'Foto não encontrada neste aparelho.'); return; }
-        var u = URL.createObjectURL(b);
-        img.onload = function () { try { URL.revokeObjectURL(u); } catch (e) {} };
-        img.src = u;
-      }, function () { add2(g, 'p', 'Não consegui abrir a foto.'); });
-      botao(g, (o.riscos && o.riscos.length ? 'Editar as cotas e setas da foto' : 'Riscar cotas e setas na foto'), function () { abrirEditorFoto(s.k); }, 'forte');
-      var il = entrada(g, '', o.legenda, mexeu(function (v) { o.legenda = v; })); il.placeholder = 'Legenda da foto';
-      add2(g, 'p', o.dir != null ? 'Tirada ' + textoOlha(o) + '. Para mudar, puxe a bolinha da seta na planta.' : 'Direção não marcada: na planta, puxe a bolinha com “?” para onde a câmera apontava.');
-      if (o.dir != null) botao(g, 'Tirar a direção', mexeu(function () { delete o.dir; fecharFolha(); }));
-      botao(g, 'Excluir foto', excluirItem, 'perigo');
-    });
+    if (s.t === 'foto') return folhaFoto(s.k);
     if (s.t === 'nota') return folha(rotuloSel(s), function (c) {
       var g = grupo(c, null);
       var t = entrada(g, 'Texto da nota', o.txt, mexeu(function (v) { o.txt = v; }), { multi: true });
@@ -7740,7 +7739,12 @@ button:disabled{opacity:.38}
     });
   }
   function abrirAdicionar() {
-    if (modo || escolhaDiag) { modo = null; escolhaDiag = null; lajePendente = false; render(); return; }
+    if (modo || escolhaDiag) {
+      var eraFoto = modo === 'foto' && fotoPendente;
+      modo = null; escolhaDiag = null; lajePendente = false; fotoPendente = null; render();
+      if (eraFoto) toast('A foto ficou guardada fora da planta. Toque em “Foto” para ver ou pôr na planta.', 4500);
+      return;
+    }
     if (aba > 0) { entrarModoTubo(); return; }      // no corte: desenhar tubo de lado
     folha('Adicionar', function (c) {
       if (sala && !TIPOS[amb.tipo].fundo) {
@@ -7767,7 +7771,8 @@ button:disabled{opacity:.38}
         if (k === 'tampa') { [[false, 'Tampa simples'], [true, 'Tampa dupla']].forEach(function (tt) { botao(gr2, tt[1], function () { modo = { t: 'piso', tipo: k, dupla: tt[0] }; sel = null; fecharFolha(); render(); }); }); return; }
         botao(gr2, d.nome, function () { modo = { t: 'piso', tipo: k }; sel = null; fecharFolha(); render(); }); });
       var go = grupo(c, 'Registro'), gr3 = add2(go, 'div', null, 'grade2');
-      botao(gr3, 'Foto', function () { fecharFolha(); $('arqFoto').value = ''; $('arqFoto').click(); });
+      botao(gr3, 'Tirar foto', function () { fecharFolha(); pedirFoto('arqFoto'); });
+      botao(gr3, 'Foto da galeria', function () { fecharFolha(); pedirFoto('arqGaleria'); });
       botao(gr3, 'Nota', function () { modo = 'nota'; sel = null; fecharFolha(); render(); });
       if (itensConf().length) botao(go, 'Conferência de obra (' + confFeitos() + ' de ' + itensConf().length + ')', abrirConferencia);
       add2(go, 'p', 'Itens de parede (porta, janela, banco, bocais, pontos) entram pela parede selecionada.');
@@ -7825,8 +7830,8 @@ button:disabled{opacity:.38}
         for (i = 0; i < o.pts.length; i++) if (distSegmento(p, T(o.pts[i]), T(o.pts[(i + 1) % o.pts.length])).d < 20) return { tipo: 'regLado', k: sel.k, i: i };
         if (dentro(Tinv(p), o.pts)) return { tipo: 'reg', k: sel.k };
       }
-      if (sel.t === 'foto' && dist(alcaFoto(o), p) < 24) return { tipo: 'fotodir', o: o };
-      if ((sel.t === 'piso' || sel.t === 'foto' || sel.t === 'nota') && dist(T(o), p) < 28) return { tipo: 'item', o: o };
+      if (sel.t === 'foto' && !o.solta && dist(alcaFoto(o), p) < 24) return { tipo: 'fotodir', o: o };
+      if ((sel.t === 'piso' || sel.t === 'foto' || sel.t === 'nota') && !o.solta && dist(T(o), p) < 28) return { tipo: 'item', o: o };
       if ((sel.t === 'corte' || sel.t === 'viga') && distSegmento(p, T(o.p1), T(o.p2)).d < 22) return { tipo: 'linha', o: o };
       if (sel.t === 'ab' || sel.t === 'el') {
         var Fa = sala.formas[sel.f], t = elTela(Fa, sel.i, o);
@@ -8182,7 +8187,7 @@ button:disabled{opacity:.38}
     if (!s) {
       dm = 20;
       amb.notas.forEach(function (o, k2) { var q = T(o), d = dist({ x: q.x, y: q.y - 12 }, p); if (d < dm) { dm = d; s = { t: 'nota', k: k2 }; } });
-      amb.fotos.forEach(function (o, k2) { var d = dist(T(o), p); if (d < dm) { dm = d; s = { t: 'foto', k: k2 }; } });
+      amb.fotos.forEach(function (o, k2) { if (o.solta) return; var d = dist(T(o), p); if (d < dm) { dm = d; s = { t: 'foto', k: k2 }; } });
       amb.elems.forEach(function (o, k2) {
         var d = o.tipo === 'tampa' && dentro(Tinv(p), contornoTampa(o, 16)) ? 0 : dist(T(o), p);
         if (d < dm) { dm = d; s = { t: 'piso', k: k2 }; }
@@ -8451,16 +8456,17 @@ button:disabled{opacity:.38}
       amb.notas.push({ id: uid('nt'), x: q.x, y: q.y, txt: '' });
       modo = null; sel = { t: 'nota', k: amb.notas.length - 1 }; salvar(); render(); abrirDetalhes();
     } else if (modo === 'foto') {
-      if (!fotoPendente) { modo = null; render(); return; }
-      var id = uid('ft'), blob = fotoPendente;
+      var kf = -1;
+      amb.fotos.forEach(function (fo, i) { if (fo.id === fotoPendente) kf = i; });
       fotoPendente = null;
+      if (kf < 0) { modo = null; render(); return; }
       guardarHistorico();
-      var nf = { id: id, x: q.x, y: q.y, legenda: '', riscos: [] };
+      var nf = amb.fotos[kf];
+      nf.x = q.x; nf.y = q.y; delete nf.solta; delete nf.dir;
       if (mira && dist(p, mira) > 12) nf.dir = dirDoDedo(nf, mira);
-      amb.fotos.push(nf);
-      modo = null; sel = { t: 'foto', k: amb.fotos.length - 1 };
+      modo = null; sel = { t: 'foto', k: kf };
       salvar(); render();
-      fotoPut(id, blob).then(function () { toast(nf.dir != null ? 'Foto guardada, ' + textoOlha(nf) + '. “Riscar” põe cotas e setas nela.' : 'Foto guardada. Puxe a bolinha com “?” para onde a câmera apontava. “Riscar” põe cotas e setas nela.', 5200); }, function () { toast('Não consegui guardar a foto neste navegador.', 4500); });
+      toast(nf.dir != null ? 'Foto na planta, ' + textoOlha(nf) + '. “Riscar” põe cotas e setas nela.' : 'Foto na planta. Puxe a bolinha com “?” para onde a câmera apontava. “Riscar” põe cotas e setas nela.', 5200);
     }
   }
   /* ---------- direção da foto (desde a v3.21) ----------
@@ -8517,12 +8523,98 @@ button:disabled{opacity:.38}
     }
   }
   // Foto escolhida: reduz e guarda como JPEG; depois o técnico toca onde foi tirada e arrasta para onde a câmera apontava.
-  function aoEscolherFoto() {
-    var f = $('arqFoto').files && $('arqFoto').files[0];
+  function aoEscolherFoto(ev) {
+    var ent = ev && ev.target && ev.target.files ? ev.target : $('arqFoto'), f = ent.files && ent.files[0];
     if (!f) return;
     reduzirImagem(f, 1600, 0.82).then(function (b) {
-      fotoPendente = b; modo = 'foto'; sel = null; aba = 0; render();
+      var id = uid('ft');
+      guardarHistorico();
+      amb.fotos.push({ id: id, x: 0, y: 0, solta: true, legenda: '', riscos: [] });
+      var n = amb.fotos.length;
+      salvar();
+      fotoPut(id, b).then(function () {
+        if (!sala) toast('Foto F' + n + ' guardada neste ambiente. Toque em “Foto” para ver, riscar cotas e pôr em escala.', 5200);
+      }, function () { toast('Não consegui guardar a foto neste navegador.', 4500); });
+      if (sala) { fotoPendente = id; modo = 'foto'; sel = null; aba = 0; }
+      render();
     }, function () { toast('Não consegui abrir a imagem.'); });
+  }
+  /* ---------- botão “Foto” e fotos fora da planta (desde a v3.22) ----------
+     A foto é guardada assim que é tirada ou escolhida da galeria (foto.solta = true: ainda não está na planta).
+     Com o ambiente desenhado, o app pede o lugar e a direção; “Cancelar” deixa a foto guardada fora da planta.
+     Sem desenho, a foto fica só no ambiente: dá para ver, riscar e pôr em escala; depois de desenhar, “Pôr na planta”. */
+  function pedirFoto(idEntrada) { var e = $(idEntrada); e.value = ''; e.click(); }
+  function porFotoNaPlanta(k) {
+    var f = amb.fotos[k];
+    if (!f || !sala) return;
+    fecharFolha(); fotoPendente = f.id; modo = 'foto'; sel = null; aba = 0; render();
+  }
+  function excluirFoto(k) {
+    var f = amb.fotos[k];
+    if (!f) return;
+    guardarHistorico();
+    fotoDel(f.id); amb.fotos.splice(k, 1);
+    if (sel && sel.t === 'foto') sel = null;
+    fecharFolha(); salvar(); render();
+  }
+  // Linhas das fotos no texto do levantamento (também para ambiente sem desenho).
+  function linhasFotos() {
+    var L = [];
+    amb.fotos.forEach(function (o, k) {
+      var an = (o.riscos || []).map(function (r) { return r.txt; }).filter(Boolean);
+      var esc = homografiaFoto(o.ret) ? 'em escala (referência ' + fmt2(o.ret.w) + ' × ' + fmt2(o.ret.h) + ' m)' : '';
+      var olha = textoOlha(o), fora = o.solta ? (sala ? 'fora da planta' : 'sem lugar na planta') : '';
+      if (o.legenda || an.length || esc || olha || fora) L.push('Foto F' + (k + 1) + ': ' + [fora, olha, o.legenda, an.length ? 'anotações: ' + an.join('; ') : '', esc].filter(Boolean).join(' · '));
+    });
+    return L;
+  }
+  // Folha de uma foto (da planta ou fora dela). Não depende da seleção: serve também no ambiente sem desenho.
+  function folhaFoto(k) {
+    var o = amb.fotos[k];
+    if (!o) return;
+    return folha('Foto ' + (k + 1), function (c) {
+      var g = grupo(c, null), img = add2(g, 'img', null, 'fotoGrande');
+      fotoGet(o.id).then(function (b) { return b ? fotoRiscada(o, b) : null; }).then(function (b) {
+        if (!b) { add2(g, 'p', 'Foto não encontrada neste aparelho.'); return; }
+        var u = URL.createObjectURL(b);
+        img.onload = function () { try { URL.revokeObjectURL(u); } catch (e) {} };
+        img.src = u;
+      }, function () { add2(g, 'p', 'Não consegui abrir a foto.'); });
+      botao(g, (o.riscos && o.riscos.length) || o.ret ? 'Editar as cotas, setas e escala da foto' : 'Riscar cotas e setas na foto (e pôr em escala)', function () { abrirEditorFoto(k); }, 'forte');
+      var il = entrada(g, '', o.legenda, mexeu(function (v) { o.legenda = v; })); il.placeholder = 'Legenda da foto';
+      if (o.solta) {
+        add2(g, 'p', sala ? 'Esta foto está guardada fora da planta.' : 'Esta foto está guardada no ambiente. Depois de desenhar o ambiente, dá para pôr na planta de onde ela foi tirada.');
+        if (sala) botao(g, 'Pôr na planta (lugar e direção)', function () { porFotoNaPlanta(k); });
+      } else {
+        add2(g, 'p', o.dir != null ? 'Tirada ' + textoOlha(o) + '. Para mudar, puxe a bolinha da seta na planta.' : 'Direção não marcada: na planta, puxe a bolinha com “?” para onde a câmera apontava.');
+        if (o.dir != null) botao(g, 'Tirar a direção', mexeu(function () { delete o.dir; fecharFolha(); }));
+      }
+      botao(g, 'Excluir foto', function () { excluirFoto(k); }, 'perigo');
+    });
+  }
+  // Botão “Foto” da tela: tirar, escolher da galeria e ver as fotos do ambiente.
+  function abrirFotos() {
+    folha('Fotos · ' + amb.nome, function (c) {
+      var g = grupo(c, null), gr = add2(g, 'div', null, 'grade2');
+      botao(gr, 'Tirar foto', function () { fecharFolha(); pedirFoto('arqFoto'); }, 'forte');
+      botao(gr, 'Escolher da galeria', function () { fecharFolha(); pedirFoto('arqGaleria'); });
+      add2(g, 'p', sala ? 'Depois, toque na planta de onde a foto foi tirada e arraste o dedo para onde a câmera apontava. “Cancelar” guarda a foto sem pôr na planta.'
+        : 'Não precisa desenhar antes: a foto fica guardada neste ambiente, e dá para riscar cotas e pôr em escala. Depois de desenhar, ela pode ir para a planta.');
+      if (!amb.fotos.length) return;
+      var gf = grupo(c, amb.fotos.length === 1 ? '1 foto neste ambiente' : amb.fotos.length + ' fotos neste ambiente'), gd = add2(gf, 'div', null, 'miniFotos');
+      amb.fotos.forEach(function (f, k) {
+        var b = add2(gd, 'button'), im = add2(b, 'img');
+        add2(b, 'span', 'F' + (k + 1) + (f.solta ? ' · fora da planta' : '') + (f.legenda ? ' · ' + f.legenda : ''));
+        im.alt = 'Foto ' + (k + 1);
+        fotoGet(f.id).then(function (bl) { return bl ? fotoRiscada(f, bl, 420) : null; }).then(function (bl) {
+          if (!bl) return;
+          var u = URL.createObjectURL(bl);
+          im.onload = function () { try { URL.revokeObjectURL(u); } catch (e) {} };
+          im.src = u;
+        }, function () {});
+        b.addEventListener('click', function () { if (sala && !f.solta) { sel = { t: 'foto', k: k }; aba = 0; render(); } folhaFoto(k); });
+      });
+    });
   }
   /* ---------- riscos por cima das fotos ----------
      foto.riscos = [{t:'cota'|'seta', a:[x,y], b:[x,y], txt}, {t:'traco', pts:[[x,y]…]}, {t:'texto', a:[x,y], txt}]
@@ -9085,7 +9177,7 @@ button:disabled{opacity:.38}
   function textoAmbiente() {
     var L = [], P = pendencias();
     L.push('== ' + amb.nome + ' (' + TIPOS[amb.tipo].nome + ') ==');
-    if (!sala) { L.push('Sem desenho.'); linhasConf().forEach(function (x) { L.push(x); }); return L.join('\n'); }
+    if (!sala) { L.push('Sem desenho.'); linhasConf().forEach(function (x) { L.push(x); }); linhasFotos().forEach(function (x) { L.push(x); }); return L.join('\n'); }
     sala.formas.forEach(function (F, f) {
       var meiaF = f > 0 && ehMeia(F.paredes[0]) ? 'meia parede' + (F.fechado ? ' / mureta' : '') + ', h ' + (F.paredes[0].alt != null ? fmt2(F.paredes[0].alt) + ' m' : '?') : null;
       L.push(f === 0 ? (F.circ ? 'Contorno redondo:' : 'Paredes:') : (F.fechado ? 'Forma ' + (f + 1) + ' (' + (meiaF || 'pilar/mureta') + '):' : 'Forma ' + (f + 1) + ' (' + (meiaF || 'parede interna') + '):'));
@@ -9123,12 +9215,7 @@ button:disabled{opacity:.38}
     if (amb.tipo === 'piscina' && sala.temEscala) { L.push('Conferência NBR 10339:'); verificacoesPiscina(calculos()).forEach(function (x) { L.push('  ' + (x.n === 'ok' ? 'OK' : x.n === 'erro' ? 'NÃO ATENDE' : 'Atenção') + ': ' + x.t); }); }
     linhasConf().forEach(function (x) { L.push(x); });
     amb.notas.forEach(function (n, k) { if (n.txt) L.push('Nota N' + (k + 1) + ': ' + n.txt); });
-    amb.fotos.forEach(function (o, k) {
-      var an = (o.riscos || []).map(function (r) { return r.txt; }).filter(Boolean);
-      var esc = homografiaFoto(o.ret) ? 'em escala (referência ' + fmt2(o.ret.w) + ' × ' + fmt2(o.ret.h) + ' m)' : '';
-      var olha = textoOlha(o);
-      if (o.legenda || an.length || esc || olha) L.push('Foto F' + (k + 1) + ': ' + [olha, o.legenda, an.length ? 'anotações: ' + an.join('; ') : '', esc].filter(Boolean).join(' · '));
-    });
+    linhasFotos().forEach(function (x) { L.push(x); });
     if (P.length) L.push('Faltam ' + P.length + ': ' + P.slice(0, 12).map(function (p) { return minusc(rotuloSel(p)) + (p.campo && camposDe(p).length > 1 ? ' (' + (campoAtivo(p) || {}).rot.toLowerCase() + ')' : ''); }).join(', ') + (P.length > 12 ? '…' : ''));
     return L.join('\n');
   }
@@ -9652,9 +9739,8 @@ button:disabled{opacity:.38}
     // 2. por ambiente: vistas e dados
     lev.ambientes.forEach(function (a) {
       comAmb(a, function () {
-        if (!sala) return;
-        pranchaAmbiente(d);
-        amb.fotos.forEach(function (f, k) { fotos.push({ id: f.id, f: f, leg: 'F' + (k + 1) + ' · ' + amb.nome + (f.dir != null ? ' · ' + textoOlha(f) : '') + (f.legenda ? ' · ' + f.legenda : ''), amb: amb }); });
+        if (sala) pranchaAmbiente(d);
+        amb.fotos.forEach(function (f, k) { fotos.push({ id: f.id, f: f, leg: 'F' + (k + 1) + ' · ' + amb.nome + (f.dir != null && !f.solta ? ' · ' + textoOlha(f) : '') + (f.legenda ? ' · ' + f.legenda : ''), amb: amb }); });
       });
     });
     // 3. fotos (6 por folha)
@@ -10074,6 +10160,8 @@ button:disabled{opacity:.38}
   $('nome').addEventListener('change', function () { amb.nome = $('nome').value.trim() || 'Ambiente'; salvar(); });
   $('nome').addEventListener('keydown', function (ev) { if (ev && ev.key === 'Enter') { try { this.blur(); } catch (e) {} } });
   $('arqFoto').addEventListener('change', aoEscolherFoto);
+  $('arqGaleria').addEventListener('change', aoEscolherFoto);
+  $('btnFoto').addEventListener('click', abrirFotos);
   var t3 = $('v3Tela');
   t3.addEventListener('pointerdown', v3Baixar);
   t3.addEventListener('pointermove', v3Mover);
@@ -10383,7 +10471,7 @@ button:disabled{opacity:.38}
       soltar: function (i) { soltarGeral(lev.ambientes[i]); }, girar: function (i) { girarGeral(lev.ambientes[i]); }, arrumar: arrumarGeral,
       info: function () { return geralInfo; }, desligar: desligarPortaGeral, grupos: gruposGeral, massa: function () { return massaGeral(recalcularGeral()); } },
     v3: { abrir: abrir3D, fechar: fechar3D, estado: function () { return v3; }, render: render3D, modelo: construir3D },
-    homografia: homografiaFoto, distFoto: distFoto, fotoDir: { olha: fotoOlha, texto: textoOlha, alca: alcaFoto },
+    homografia: homografiaFoto, distFoto: distFoto, fotoDir: { olha: fotoOlha, texto: textoOlha, alca: alcaFoto }, fotos: { abrir: abrirFotos, folha: folhaFoto, por: porFotoNaPlanta, excluir: excluirFoto },
     conferencia: abrirConferencia, editorFoto: abrirEditorFoto, ed: function () { return ed; }, edFechar: edFechar, fotoPut: fotoPut, fotoRiscada: fotoRiscada, fotoGet: fotoGet,
     selecionar: function (s) { sel = s; render(); },
     modo: function (m) { modo = m; render(); },

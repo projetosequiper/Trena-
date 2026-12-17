@@ -266,6 +266,20 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.22 (16/12/2026): botão “Foto” à vista, galeria e foto sem desenho
+
+Feita no chat do Claude (nuvem), em cima da v3.21 (commit e7b822b). O usuário abriu o app num ambiente vazio e não achou onde pôr a foto: ela só entrava por “+ Adicionar” → Registro → Foto, com o ambiente já desenhado, e só pela câmera. Ofereci o botão à vista, sem exigir desenho e com galeria; ele aceitou. Mudaram o `index.html` e o `sw.js`.
+
+- **Botão “Foto”** (`#btnFoto`, canto de baixo à esquerda da área de desenho, com o número de fotos do ambiente): aparece na planta e também no ambiente vazio; some enquanto há um modo ativo e nos cortes. Abre a folha **Fotos** (`abrirFotos`): “Tirar foto”, “Escolher da galeria” e as miniaturas das fotos do ambiente (tocar abre a folha da foto).
+- **Galeria:** segunda entrada de arquivo, `#arqGaleria`, sem `capture` (a `#arqFoto` continua abrindo a câmera direto). “+ Adicionar” → Registro passou a ter “Tirar foto” e “Foto da galeria”.
+- **Foto fora da planta:** a foto agora é gravada assim que é escolhida, com `foto.solta = true` (e `x`, `y` = 0, sem uso). Com desenho, o app entra no modo `foto` (`fotoPendente` passou a guardar o **id** da foto, não mais a imagem) e pede lugar e direção; “Cancelar” deixa a foto guardada fora da planta em vez de perdê-la. Sem desenho, ela fica só no ambiente. Depois, a folha da foto tem “Pôr na planta (lugar e direção)” (`porFotoNaPlanta`). Ao entrar na planta, `solta` é apagado.
+- Foto `solta` não é desenhada, não entra no enquadramento da planta, não é alvo de toque nem de arrasto. `folhaFoto(k)` substitui o bloco da foto em `abrirDetalhes` e não depende da seleção (serve no ambiente sem desenho); `excluirFoto(k)`.
+- **Texto e PDF:** `linhasFotos()` (tirado de `textoAmbiente`) lista também as fotos fora da planta (“Foto F2: fora da planta”; no ambiente sem desenho, “sem lugar na planta”) e passa a valer para ambiente sem desenho; no PDF, as fotos de um ambiente sem desenho também saem (antes o ambiente inteiro era pulado).
+
+Limites: “Apagar desenho” continua apagando as fotos do ambiente; a foto fora da planta não tem lugar nem direção no relatório; a galeria depende do seletor de arquivos do navegador (no iPhone, o do sistema).
+
+Testes: `t52.py`, 26 conferências (ambiente vazio: botão, galeria pelo seletor de arquivos, foto guardada, miniatura, editor e escala sem desenho, texto, PDF; depois de desenhar: a foto não mexe no enquadramento, “Pôr na planta” com lugar e direção mantendo a escala; foto nova + “Cancelar” fica fora da planta; excluir; reabrir). `t51`–`t33`, `t26`, `t25` passam (o `t50` depende de tempo no ajuste fino e pode falhar se rodar junto com outros; sozinho passa); levantamento antigo igual na v3.21 e na v3.22. Não testado no iPhone: falta confirmar no Bluefy que “Escolher da galeria” abre a galeria.
+
 ### v3.21 (16/12/2026): direção da foto na planta
 
 Feita no chat do Claude (nuvem), em cima da v3.20 (commit 17df672). Ao pôr a primeira foto, o usuário estranhou que o app só pedia o ponto na planta: a foto tinha que ficar de onde foi tirada **e apontando para onde a câmera apontava**. Mudaram o `index.html` e o `sw.js`.
