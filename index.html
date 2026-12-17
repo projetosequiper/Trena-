@@ -217,7 +217,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.25</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.26</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -336,7 +336,8 @@ button:disabled{opacity:.38}
       <p><b>Acertar o tubo:</b> com a ferramenta aberta, os pontos onde o tubo gruda (flanges, bocais das bombas, pontas de tubo) aparecem com um anel vermelho; o traço que passa perto deles se alinha sozinho. Depois de desenhar, toque no tubo e arraste: pelo meio de um trecho ele anda de lado; por um nó, o nó vai para onde o dedo for, com lupa e linha-guia quando alinha.</p>
       <p><b>Desce, sobe, ventilação:</b> o botão “↓ Desce / sobe” troca a cada toque: desce → sobe → desce e sobe → nada. Para a ventilação depois do registro, toque no tubo depois do registro, “+ Reg.” e troque o tipo para “Ventilação (sobe)”.</p>
       <p><b>Tubulação:</b> “+ Adicionar” → Tubulação. Escolha o sistema e a bitola, meça a altura (do piso até embaixo do tubo) e desenhe o caminho com o dedo: a altura vale para os próximos tubos até você medir outra. Começando o traço em cima de um tubo, sai uma saída dele, na mesma altura (é assim que se faz o barrilete: o tubo principal e um traço para cada saída). Toque num tubo para medir a distância até a parede, o comprimento da ponta ou trocar a bitola; “+ Reg.” põe o registro onde você tocou, já alinhado, e “Virar” troca o lado da manopla. Para o tubo subir ou descer, toque no tubo, depois no nó, e meça “Segue a”. Na ponta, “Prumada” marca a coluna que desce ou sobe. O 3D mostra os tubos nas alturas, para conferir.</p>
-      <p><b>Elétrica:</b> “+ Adicionar” → Elétrica. Tomada baixa, média ou alta, interruptor, arandela, ponto de força e quadro: toque junto à parede onde fica o ponto (dá para marcar vários seguidos) e meça do canto até o meio da caixa. A luminária de teto vai em qualquer ponto da planta, medida até duas paredes. Tomada e interruptor têm caixa 4x2 ou 4x4 (botão no painel); luminárias, 3x3. A altura em branco vale a padrão (tomada baixa 0,30, média 1,30, alta 2,00; interruptor 1,10; arandela 2,20): meça só a que for diferente. Símbolos da NBR 5444: tomada é triângulo apontando para fora da parede (baixa vazado, média meio cheio, alta cheio), interruptor é bolinha cheia (uma por tecla), luminária é círculo com X.</p>
+      <p><b>Nomenclatura da elétrica:</b> tomada de uso geral é TUG1, TUG2… e a de uso específico, TUE1… com o aparelho (TUE1 AC); interruptor é S, S2 ou S3 pelas teclas, S3w o paralelo e S4w o intermediário, com as letras do que comanda (Sa, S2ab); luminária e arandela são L1, L2… com a letra de comando; o quadro é QDC (ou o nome que você der). Circuito (sai entre traços: -3-), potência, letra de comando e aparelho entram em “Detalhes” do ponto ou, antes de marcar, no botão “Circuito…” do painel, e valem para os próximos pontos. O resumo soma os pontos por circuito.</p>
+      <p><b>Elétrica:</b> “+ Adicionar” → Elétrica. Tomada baixa, média ou alta, TUE, interruptor, arandela e quadro: toque junto à parede onde fica o ponto (dá para marcar vários seguidos) e meça do canto até o meio da caixa. A luminária de teto vai em qualquer ponto da planta, medida até duas paredes. Tomada e interruptor têm caixa 4x2 ou 4x4 (botão no painel); luminárias, 3x3. A altura em branco vale a padrão (tomada baixa 0,30, média 1,30, alta 2,00; interruptor 1,10; arandela 2,20): meça só a que for diferente. Símbolos da NBR 5444: tomada é triângulo apontando para fora da parede (baixa vazado, média meio cheio, alta cheio), interruptor é bolinha cheia (uma por tecla), luminária é círculo com X.</p>
       <p><b>Eletroduto e eletrocalha:</b> “+ Adicionar” → Eletroduto (1/2" a 4") ou Eletrocalha (50×50 a 500×100 mm). Funcionam como a tubulação: meça a altura ou toque em “No teto” / “No piso” e desenhe o caminho. Terminando numa tomada, interruptor ou luminária, o eletroduto liga nela e desce até a caixa (no corte, no 3D, no IFC e no comprimento). Eletroduto no piso sai tracejado na planta. Eles não se ligam aos tubos da hidráulica.</p>
       <p><b>Zoom:</b> abra dois dedos sobre o desenho ou use os botões + e − no canto. Com zoom, arraste um dedo no vazio para andar pelo desenho; ⤢ volta a mostrar tudo.</p>
       <p><b>Porta:</b> com a porta selecionada, ⇄ troca o lado da dobradiça e ⇅ troca entre abrir para dentro e para fora.</p>
@@ -381,7 +382,7 @@ button:disabled{opacity:.38}
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.25';
+  var VERSAO = '3.26';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -1212,6 +1213,8 @@ button:disabled{opacity:.38}
   ELEM.interruptor = { nome: 'Interruptor', sig: 'I', onde: 'parede', amb: SECOS, campos: ['dist', 'alt'] };
   ELEM.luminaria_teto = { nome: 'Luminária de teto', sig: 'LU', onde: 'piso', amb: SECOS, campos: ['am0', 'am1'] };
   ['ponto_forca', 'quadro', 'tomada', 'interruptor', 'luminaria', 'luminaria_teto'].forEach(function (k) { ELEM[k].ele = 1; });
+  // Nomenclatura (desde a v3.26): TUG / TUE (o ponto de força é uma TUE), S no interruptor, L na luminária e na arandela, QDC no quadro.
+  ELEM.tomada.sig = 'TUG'; ELEM.ponto_forca.sig = 'TUE'; ELEM.interruptor.sig = 'S'; ELEM.luminaria.sig = 'L'; ELEM.luminaria_teto.sig = 'L'; ELEM.quadro.sig = 'QDC';
   // Caixas d'água de catálogo: [litros, diâmetro de fora (com tampa), altura (com tampa), diâmetro da base]. Medidas aproximadas,
   // dos manuais técnicos da Fortlev (caixa d'água 06/2020; tanque) e das fichas da Acqualimp. A Fortlev de 750 L ficou de fora:
   // as fontes trazem medidas diferentes. O que for medido na obra vale no lugar do catálogo.
@@ -2132,10 +2135,11 @@ button:disabled{opacity:.38}
   var ALT_INTERRUPTOR = 1.10, ALT_ARANDELA = 2.20;
   var CAIXAS_EL = ['4x2', '4x4'];
   var PLACA_EL = { '4x2': { w: 0.072, h: 0.116 }, '4x4': { w: 0.116, h: 0.116 }, '3x3': { w: 0.10, h: 0.10 } };      // espelho de cada caixa (m)
-  var OPCOES_EL = [[{ tipo: 'tomada', nivel: 'baixa' }, 'Tomada baixa'], [{ tipo: 'tomada', nivel: 'media' }, 'Tomada média'], [{ tipo: 'tomada', nivel: 'alta' }, 'Tomada alta'],
-    [{ tipo: 'interruptor' }, 'Interruptor'], [{ tipo: 'luminaria_teto' }, 'Luminária de teto'], [{ tipo: 'luminaria' }, 'Arandela'], [{ tipo: 'ponto_forca' }, 'Ponto de força'], [{ tipo: 'quadro' }, 'Quadro elétrico']];
-  var NOMES_EL = [['tomada_baixa', 'tomada baixa', 'tomadas baixas'], ['tomada_media', 'tomada média', 'tomadas médias'], ['tomada_alta', 'tomada alta', 'tomadas altas'], ['interruptor', 'interruptor', 'interruptores'],
-    ['luminaria_teto', 'luminária de teto', 'luminárias de teto'], ['luminaria', 'arandela', 'arandelas'], ['ponto_forca', 'ponto de força', 'pontos de força'], ['quadro', 'quadro elétrico', 'quadros elétricos']];
+  var OPCOES_EL = [[{ tipo: 'tomada', nivel: 'baixa' }, 'Tomada baixa'], [{ tipo: 'tomada', nivel: 'media' }, 'Tomada média'], [{ tipo: 'tomada', nivel: 'alta' }, 'Tomada alta'], [{ tipo: 'tomada', nivel: 'baixa', uso: 'tue' }, 'TUE (uso específico)'],
+    [{ tipo: 'interruptor' }, 'Interruptor'], [{ tipo: 'luminaria_teto' }, 'Luminária de teto'], [{ tipo: 'luminaria' }, 'Arandela'], [{ tipo: 'quadro' }, 'Quadro elétrico']];
+  var NOMES_EL = [['tug_baixa', 'TUG baixa', 'TUG baixas'], ['tug_media', 'TUG média', 'TUG médias'], ['tug_alta', 'TUG alta', 'TUG altas'], ['tue', 'TUE', 'TUE'], ['interruptor', 'interruptor', 'interruptores'],
+    ['luminaria_teto', 'luminária de teto', 'luminárias de teto'], ['luminaria', 'arandela', 'arandelas'], ['quadro', 'quadro elétrico', 'quadros elétricos']];
+  var TINT = { s: { nome: 'Simples', sig: 'S' }, p: { nome: 'Paralelo (three-way)', sig: 'S3w' }, i: { nome: 'Intermediário (four-way)', sig: 'S4w' } };      // tipo do interruptor
   var famTubo = 'h', cxCarimbo = '4x2';      // ferramenta de tubo aberta para a hidráulica ('h') ou a elétrica ('e'); caixa da última tomada / interruptor
   // diâmetro externo aproximado (m) de cada bitola, só para a espessura no desenho e no 3D
   var DE_TUBO = { '1/2"': 0.020, '3/4"': 0.025, '1"': 0.032, '1.1/4"': 0.040, '1.1/2"': 0.050, '2"': 0.060, '2.1/2"': 0.075, '3"': 0.085, '4"': 0.110 };
@@ -3483,8 +3487,9 @@ button:disabled{opacity:.38}
     var cod = {}, cont = {};
     var add = function (o, sig) { cont[sig] = (cont[sig] || 0) + 1; cod[o.id] = sig + cont[sig]; };
     formas().forEach(function (F) { F.paredes.forEach(function (w) { w.ab.forEach(function (ab) { add(ab, ab.tipo === 'porta' ? 'P' : 'J'); }); }); });
-    formas().forEach(function (F) { F.paredes.forEach(function (w) { w.el.forEach(function (e) { add(e, ELEM[e.tipo] ? ELEM[e.tipo].sig : 'X'); }); }); });
-    if (amb) amb.elems.forEach(function (e) { add(e, ELEM[e.tipo] ? ELEM[e.tipo].sig : 'X'); });
+    formas().forEach(function (F) { F.paredes.forEach(function (w) { w.el.forEach(function (e) { add(e, sigEl(e)); }); }); });
+    if (amb) amb.elems.forEach(function (e) { add(e, sigEl(e)); });
+    codigosEl(cod, cont);
     return cod;
   }
   function itemSel(s) {
@@ -6961,7 +6966,7 @@ button:disabled{opacity:.38}
           if (diagIdx(sala.formas[sel.f], sel.a, sel.b) < 0) a2 = [{ t: 'Em vez disso: cantos de 90° no esquadro', f: function () { travarTodos(sel.f); } }];
           break;
         case 'ab': case 'el': case 'piso': case 'reg': case 'viga': {
-          a1 = [bMedir, bDigitar, modo && modo.t === 'el' && !(at && at.val != null) ? { t: 'Marcar ▾', w: 1.05, f: escolherCarimboEl } : bLimpar, bDet];      // marcando pontos: troca de tipo no lugar do Limpar (que estaria apagado)
+          a1 = [bMedir, bDigitar, modo && modo.t === 'el' && !(at && at.val != null) ? { t: 'Marcar ▾', w: 1.05, f: function () { sel = null; render(); } } : bLimpar, bDet];      // marcando pontos: troca de tipo no lugar do Limpar (que estaria apagado)
           var oi = itemSel(sel);
           if (sel.t === 'ab' && oi.tipo === 'porta') {
             a2 = linhaCampos(cs, at).concat([{ t: '⇄', w: 0.62, f: function () { espelharPorta(1); } }, { t: '⇅', w: 0.62, f: function () { espelharPorta(2); } }]);
@@ -10137,27 +10142,110 @@ button:disabled{opacity:.38}
   }
   function iniciarEl(o, x) {      // valores de partida de um ponto novo (x = escolhas do modo de marcar)
     x = x || {};
-    if (o.tipo === 'tomada') { o.nivel = NIVEL_EL[x.nivel] ? x.nivel : 'baixa'; o.cx = CAIXAS_EL.indexOf(x.cx) >= 0 ? x.cx : cxCarimbo; }
-    if (o.tipo === 'interruptor') { o.teclas = x.teclas >= 1 && x.teclas <= 3 ? x.teclas : 1; o.cx = CAIXAS_EL.indexOf(x.cx) >= 0 ? x.cx : cxCarimbo; }
-    if (o.tipo === 'luminaria' || o.tipo === 'luminaria_teto') o.cx = '3x3';
+    var txt = function (k) { var v = x[k] == null ? '' : String(x[k]).trim(); if (v) o[k] = v; };
+    if (o.tipo === 'tomada') {
+      o.nivel = NIVEL_EL[x.nivel] ? x.nivel : 'baixa'; o.cx = CAIXAS_EL.indexOf(x.cx) >= 0 ? x.cx : cxCarimbo;
+      if (x.uso === 'tue') { o.uso = 'tue'; txt('apar'); }
+      txt('circ'); if (x.pot > 0) o.pot = x.pot;
+    }
+    if (o.tipo === 'interruptor') {
+      o.teclas = x.teclas >= 1 && x.teclas <= 3 ? x.teclas : 1; o.cx = CAIXAS_EL.indexOf(x.cx) >= 0 ? x.cx : cxCarimbo;
+      if (x.tint === 'p' || x.tint === 'i') o.tint = x.tint;
+      txt('cmd'); txt('circ');
+    }
+    if (o.tipo === 'luminaria' || o.tipo === 'luminaria_teto') { o.cx = '3x3'; txt('cmd'); txt('circ'); if (x.pot > 0) o.pot = x.pot; }
+    if (o.tipo === 'quadro') txt('nome');
     return o;
   }
-  function descrEl(e) {      // começo da descrição do ponto no texto: nível, teclas, caixa
-    var p = [];
+  function descrEl(e) {      // começo da descrição do ponto no texto: uso, nível, teclas, comando, circuito, potência, caixa
+    var p = [], lum = e.tipo === 'luminaria' || e.tipo === 'luminaria_teto';
+    if (e.tipo === 'tomada' && e.uso === 'tue') p.push('uso específico' + (e.apar ? ' (' + e.apar + ')' : ''));
+    if (e.tipo === 'ponto_forca' && e.apar) p.push(e.apar);
     if (e.tipo === 'tomada' && e.nivel) p.push(NIVEL_EL[nivelEl(e)].nome.toLowerCase());
-    if (e.tipo === 'interruptor') p.push((e.teclas || 1) + ((e.teclas || 1) > 1 ? ' teclas' : ' tecla'));
+    if (e.tipo === 'interruptor') {
+      if (e.tint === 'p' || e.tint === 'i') p.push(TINT[e.tint].nome.toLowerCase());
+      p.push((e.teclas || 1) + ((e.teclas || 1) > 1 ? ' teclas' : ' tecla'));
+      if (e.cmd) p.push('comanda ' + e.cmd);
+    }
+    if (lum && e.cmd) p.push('comando ' + e.cmd);
+    if (e.circ) p.push('circuito ' + e.circ);
+    if (e.pot > 0) p.push(txtPot(e, true));
     if (e.cx) p.push('caixa ' + e.cx);
     return p;
   }
-  function rotuloPontoEl(o, cod) {      // código, caixa e a altura quando foge do padrão
-    var s = cod + (o.cx && o.tipo !== 'luminaria' && o.tipo !== 'luminaria_teto' ? ' ' + o.cx : ''), ap = altPadraoEl(o);
+  function rotuloPontoEl(o, cod) {      // como na NBR 5444: código, aparelho ou letra de comando, circuito entre traços, potência, caixa
+    var P = [cod], ap = altPadraoEl(o), lum = o.tipo === 'luminaria' || o.tipo === 'luminaria_teto';
+    if (ehTUE(o) && o.apar) P.push(o.apar);
+    if (lum && o.cmd) P.push(o.cmd);
+    if (o.tipo !== 'interruptor' && txtCirc(o)) P.push(txtCirc(o));
+    if (txtPot(o)) P.push(txtPot(o));
+    if (o.cx && !lum) P.push(o.cx);
+    var s = P.join(' ');
     if (o.alt != null && (ap == null || Math.abs(o.alt - ap) > 0.02)) s += ' h ' + fmt2(o.alt);
     else if (o.alt == null && ap == null && ELEM[o.tipo].campos.indexOf('alt') >= 0) s += ' h ?';
     return s;
   }
-  function nomePontoEl(o) {
-    if (o.tipo === 'tomada') return 'Tomada ' + NIVEL_EL[nivelEl(o)].nome.toLowerCase();
-    return ELEM[o.tipo].nome;
+  function ehTUE(o) { return o.tipo === 'ponto_forca' || (o.tipo === 'tomada' && o.uso === 'tue'); }
+  function unPot(o) { return o.tipo === 'tomada' && o.uso !== 'tue' ? 'VA' : 'W'; }
+  function txtPot(o, esp) { return o.pot > 0 ? String(Math.round(o.pot * 100) / 100).replace('.', ',') + (esp ? ' ' : '') + unPot(o) : ''; }
+  function txtCirc(o) { var c = o.circ == null ? '' : String(o.circ).trim(); return c ? '-' + c + '-' : ''; }
+  // Sigla do interruptor: S, S2, S3 (teclas) com as letras do que ele comanda; S3w paralelo, S4w intermediário.
+  function rotuloS(e) {
+    var n = Math.max(1, Math.min(3, e.teclas || 1)), t = TINT[e.tint] ? e.tint : 's', L = (e.cmd || '').trim();
+    return TINT[t].sig + (n > 1 ? n : '') + (L ? (t === 's' ? '' : ' ') + L : '');
+  }
+  function sigEl(e) {
+    var d = ELEM[e.tipo];
+    if (!d) return 'X';
+    if (e.tipo === 'tomada') return e.uso === 'tue' ? 'TUE' : 'TUG';
+    if (e.tipo === 'interruptor') return 'INT';
+    return d.sig;
+  }
+  // O interruptor leva a sigla no lugar do número; o quadro, o nome dele (um só: QDC).
+  function codigosEl(cod, cont) {
+    formas().forEach(function (F) { F.paredes.forEach(function (w) { w.el.forEach(function (e) {
+      if (e.tipo === 'interruptor') cod[e.id] = rotuloS(e);
+      else if (e.tipo === 'quadro') { if (e.nome) cod[e.id] = e.nome; else if (cont.QDC === 1) cod[e.id] = 'QDC'; }
+    }); }); });
+  }
+  function dadosCarimboTxt(m) {
+    if (m.tipo === 'quadro') return m.nome ? 'Nome: ' + m.nome : 'Nome…';
+    var p = [];
+    if (m.apar) p.push(m.apar);
+    if (m.cmd) p.push(m.cmd);
+    if (m.circ) p.push('-' + m.circ + '-');
+    if (m.pot > 0) p.push(txtPot(m));
+    return p.length ? p.join(' ') : 'Circuito…';
+  }
+  // Dados que entram em cada ponto marcado a partir de agora (circuito, potência, letra de comando, aparelho, nome do quadro).
+  function folhaDadosCarimbo() {
+    var m = modo;
+    if (!m || m.t !== 'el') return;
+    folha('Próximos pontos · ' + rotCarimbo(m, true), function (c) {
+      var g = grupo(c, 'Entram em cada ponto marcado');
+      var txt = function (rot, k, ph) { var i = entrada(g, rot, m[k] || '', function (v) { m[k] = (v || '').trim(); render(); }); if (ph) i.placeholder = ph; };
+      if (m.tipo === 'quadro') txt('Nome do quadro', 'nome', 'QDC');
+      else {
+        if (m.tipo === 'tomada' && m.uso === 'tue') txt('Aparelho', 'apar', 'AC, chuveiro, forno…');
+        if (m.tipo === 'interruptor') txt('Comanda (letras)', 'cmd', 'ex.: ab');
+        if (m.tipo === 'luminaria' || m.tipo === 'luminaria_teto') txt('Letra de comando', 'cmd', 'ex.: a');
+        txt('Circuito', 'circ', 'ex.: 3');
+        if (m.tipo !== 'interruptor') entrada(g, 'Potência (' + unPot(m) + ')', m.pot > 0 ? String(m.pot).replace('.', ',') : '', function (v) {
+          v = (v || '').trim();
+          if (!v) { m.pot = null; render(); return; }
+          var n = lerNumero(v, 0, 1000000);
+          if (n === null) { toast('Potência inválida.'); return; }
+          m.pot = n; render();
+        }, { dec: true });
+      }
+      add2(g, 'p', 'Vale para os pontos marcados a partir de agora, até trocar. Em cada ponto dá para mudar em “Detalhes”.');
+      botao(grupo(c, null), 'Pronto', fecharFolha, 'forte');
+    });
+  }
+  function nomePontoEl(o, min) {
+    if (ehTUE(o)) return 'TUE' + (o.apar ? ' ' + o.apar : '');
+    var n = o.tipo === 'tomada' ? 'Tomada ' + NIVEL_EL[nivelEl(o)].nome.toLowerCase() : ELEM[o.tipo].nome;
+    return min ? n.toLowerCase() : n;
   }
   // Ponto na parede, no modelo: meio do item, sobre a linha da parede (no contorno, a face de dentro).
   function posElParede(F, i, o) { var g = posParede(F, i, o), a = pA(F, i), nd = normalDentro(F, i), s = g.s + g.w / 2; return { x: a.x + nd.ux * s, y: a.y + nd.uy * s }; }
@@ -10202,11 +10290,11 @@ button:disabled{opacity:.38}
      tomada = triângulo ligado à parede (baixa vazado, média meio cheio, alta cheio); interruptor = bolinha cheia, uma por tecla;
      arandela = círculo com X ligado à parede; luminária de teto = círculo maior com X. Ponto de força e quadro: o desenho de antes. */
   function desenharPontoEl(g, F, f, i, o, t, cor, corT, cod, selec) {
-    if (o.tipo !== 'tomada' && o.tipo !== 'interruptor' && o.tipo !== 'luminaria') return false;
+    if (o.tipo !== 'tomada' && o.tipo !== 'ponto_forca' && o.tipo !== 'interruptor' && o.tipo !== 'luminaria') return false;
     var w = t.w, sd = F.fechado && f > 0 ? 1 : -1, d0 = f === 0 ? 0 : (F.fechado ? w.off : w.off / 2), cam = 'ELETRICA', L0 = 4 * U, prof;
     var P = function (al, sa) { var dd = d0 + sa; return { x: t.C.x + w.ux * al + w.nx * sd * dd, y: t.C.y + w.uy * al + w.ny * sd * dd }; };
     linha(g, P(0, 0), P(0, L0), cor, 1.2, cam);
-    if (o.tipo === 'tomada') {
+    if (o.tipo === 'tomada' || o.tipo === 'ponto_forca') {
       // tomada aponta para fora da parede: base no traço, ponta para dentro do ambiente (ponta na parede é o símbolo de telefone)
       var hT = 9 * U, bw = hT / Math.sqrt(3), nv = nivelEl(o), V = P(0, L0 + hT), B1 = P(-bw, L0), B2 = P(bw, L0);
       poli(g, [B1, B2, V], true, { fill: nv === 'alta' ? cor : '#fff', stroke: cor, w: 1.3 }, cam);
@@ -10248,28 +10336,35 @@ button:disabled{opacity:.38}
   }
 
   /* ---------- marcar pontos tocando na planta ---------- */
-  function rotCarimbo(m) { return m.tipo === 'tomada' ? 'Tomada ' + NIVEL_EL[m.nivel || 'baixa'].nome.toLowerCase() : ELEM[m.tipo].nome; }
+  function rotCarimbo(m, min) {
+    if (m.tipo !== 'tomada') return min ? ELEM[m.tipo].nome.toLowerCase() : ELEM[m.tipo].nome;
+    var nv = NIVEL_EL[m.nivel || 'baixa'].nome.toLowerCase();
+    return m.uso === 'tue' ? 'TUE ' + nv : (min ? 'tomada ' : 'Tomada ') + nv;
+  }
   function iniciarCarimbo(op) {
-    modo = { t: 'el', tipo: op.tipo, nivel: op.nivel || null, cx: op.tipo === 'tomada' || op.tipo === 'interruptor' ? cxCarimbo : null, teclas: 1 };
+    modo = { t: 'el', tipo: op.tipo, nivel: op.nivel || null, uso: op.uso || null, cx: op.tipo === 'tomada' || op.tipo === 'interruptor' ? cxCarimbo : null, teclas: 1, tint: 's', apar: '', cmd: '', circ: '', pot: null, nome: '' };
     sel = null; escolhaDiag = null; fecharFolha(); render();
     toast(textoCarimboEl() + ' Pode marcar vários seguidos.', 4500);
   }
   function textoCarimboEl() {
     var m = modo;
     if (m.tipo === 'luminaria_teto') return 'Toque na planta onde fica a luminária de teto. Toque num ponto já marcado para medir.';
-    return 'Toque junto à parede onde fica: ' + rotCarimbo(m).toLowerCase() + (m.cx ? ' (caixa ' + m.cx + ')' : '') + '. Toque num ponto já marcado para medir.';
+    return 'Toque junto à parede onde fica: ' + rotCarimbo(m, true) + (m.cx ? ' (caixa ' + m.cx + ')' : '') + '. Toque num ponto já marcado para medir.';
   }
   function escolherCarimboEl() {
     folha('Marcar na planta', function (c) {
       var g = grupo(c, 'Elétrica'), gr = add2(g, 'div', null, 'grade2');
-      OPCOES_EL.forEach(function (x) { botao(gr, x[1], function () { iniciarCarimbo(x[0]); }, modo && modo.t === 'el' && modo.tipo === x[0].tipo && (modo.nivel || null) === (x[0].nivel || null) ? 'sim' : ''); });
+      OPCOES_EL.forEach(function (x) { botao(gr, x[1], function () { iniciarCarimbo(x[0]); }, modo && modo.t === 'el' && modo.tipo === x[0].tipo && (modo.nivel || null) === (x[0].nivel || null) && (modo.uso || null) === (x[0].uso || null) ? 'sim' : ''); });
     });
   }
   function painelCarimboEl() {
     var m = modo, a1 = [{ t: rotCarimbo(m) + ' ▾', w: 2, f: escolherCarimboEl }];
     if (m.tipo === 'tomada' || m.tipo === 'interruptor') a1.push({ t: 'Caixa ' + (m.cx || cxCarimbo), w: 1.2, f: function () { m.cx = cxCarimbo = (m.cx || cxCarimbo) === '4x2' ? '4x4' : '4x2'; render(); } });
-    if (m.tipo === 'interruptor') a1.push({ t: (m.teclas || 1) + ((m.teclas || 1) > 1 ? ' teclas' : ' tecla'), w: 1.1, f: function () { m.teclas = (m.teclas || 1) % 3 + 1; render(); } });
-    var a2 = [{ t: '↶ Desfazer', f: function () { if (!historico.length) { toast('Nada para desfazer.'); return; } desfazer(); } }, { t: 'Concluir', f: function () { modo = null; render(); } }];
+    if (m.tipo === 'interruptor') {
+      a1.push({ t: (m.teclas || 1) + ((m.teclas || 1) > 1 ? ' teclas' : ' tecla'), w: 1.1, f: function () { m.teclas = (m.teclas || 1) % 3 + 1; render(); } });
+      a1.push({ t: TINT[m.tint || 's'].sig, w: 0.8, f: function () { m.tint = m.tint === 'p' ? 'i' : m.tint === 'i' ? 's' : 'p'; render(); toast('Interruptor ' + TINT[m.tint].nome.toLowerCase() + ': ' + TINT[m.tint].sig + '.', 2500); } });
+    }
+    var a2 = [{ t: dadosCarimboTxt(m), w: 1.5, f: folhaDadosCarimbo }, { t: '↶ Desfazer', f: function () { if (!historico.length) { toast('Nada para desfazer.'); return; } desfazer(); } }, { t: 'Concluir', f: function () { modo = null; render(); } }];
     return { nome: 'Elétrica · toque para marcar', a1: a1, a2: a2 };
   }
   // Ponto elétrico já marcado perto do dedo (pixels): a seleção dele, ou null.
@@ -10335,19 +10430,42 @@ button:disabled{opacity:.38}
   }
   function grupoEletricaParede(c) {
     var g = grupo(c, 'Elétrica'), gr = add2(g, 'div', null, 'grade2');
-    OPCOES_EL.forEach(function (x) { if (ELEM[x[0].tipo].onde === 'parede') botao(gr, x[1], function () { adicionarElemParede(x[0].tipo, { nivel: x[0].nivel, cx: cxCarimbo }); }); });
+    OPCOES_EL.forEach(function (x) { if (ELEM[x[0].tipo].onde === 'parede') botao(gr, x[1], function () { adicionarElemParede(x[0].tipo, { nivel: x[0].nivel, uso: x[0].uso, cx: cxCarimbo }); }); });
   }
   function detalhesEl(g, o) {
+    var txt = function (rot, k, ph) { var i = entrada(g, rot, o[k] || '', mexeu(function (v) { v = (v || '').trim(); if (v) o[k] = v; else delete o[k]; })); if (ph) i.placeholder = ph; };
+    var lum = o.tipo === 'luminaria' || o.tipo === 'luminaria_teto';
     if (o.tipo === 'tomada') {
+      rotulo(g, 'Uso');
+      seg(g, [['tug', 'TUG · uso geral'], ['tue', 'TUE · uso específico']], o.uso === 'tue' ? 'tue' : 'tug', mexeu(function (v) { if (v === 'tue') o.uso = 'tue'; else delete o.uso; }));
+      if (o.uso === 'tue') txt('Aparelho', 'apar', 'AC, chuveiro, forno…');
       rotulo(g, 'Altura da tomada (NBR 5444)');
       seg(g, ORDEM_NIVEL.map(function (n) { return [n, NIVEL_EL[n].nome + ' ' + fmt2(NIVEL_EL[n].h)]; }), o.nivel || '', mexeu(function (v) { o.nivel = v; if (!o.cx) o.cx = cxCarimbo; }));
     }
-    if (o.tipo === 'interruptor') { rotulo(g, 'Teclas'); seg(g, [[1, '1 tecla'], [2, '2 teclas'], [3, '3 teclas']], o.teclas || 1, mexeu(function (v) { o.teclas = v; })); }
+    if (o.tipo === 'ponto_forca') txt('Aparelho', 'apar', 'AC, chuveiro, bomba…');
+    if (o.tipo === 'interruptor') {
+      rotulo(g, 'Tipo');
+      seg(g, [['s', 'Simples'], ['p', 'Paralelo (S3w)'], ['i', 'Intermediário (S4w)']], TINT[o.tint] ? o.tint : 's', mexeu(function (v) { if (v === 's') delete o.tint; else o.tint = v; }));
+      rotulo(g, 'Teclas'); seg(g, [[1, '1 tecla'], [2, '2 teclas'], [3, '3 teclas']], o.teclas || 1, mexeu(function (v) { o.teclas = v; }));
+      txt('Comanda (letras)', 'cmd', 'ex.: ab');
+    }
+    if (lum) txt('Letra de comando', 'cmd', 'ex.: a');
+    if (o.tipo === 'quadro') txt('Nome do quadro', 'nome', 'QDC');
+    else {
+      txt('Circuito', 'circ', 'ex.: 3');
+      if (o.tipo !== 'interruptor') entrada(g, 'Potência (' + unPot(o) + ')', o.pot > 0 ? String(o.pot).replace('.', ',') : '', mexeu(function (v) {
+        v = (v || '').trim();
+        if (!v) { delete o.pot; return; }
+        var n = lerNumero(v, 0, 1000000);
+        if (n === null) { toast('Potência inválida.'); return; }
+        o.pot = n;
+      }), { dec: true });
+    }
     if (o.tipo === 'tomada' || o.tipo === 'interruptor') {
       rotulo(g, 'Caixa');
       seg(g, CAIXAS_EL.map(function (x) { return [x, x + '"']; }), o.cx || '', mexeu(function (v) { o.cx = v; if (o.tipo === 'tomada' && !o.nivel) o.nivel = nivelEl(o); }));
     }
-    if (o.tipo === 'luminaria' || o.tipo === 'luminaria_teto') add2(g, 'p', o.tipo === 'luminaria_teto' ? 'Caixa 3x3" no teto (octogonal). Meça a distância até as duas paredes indicadas.' : 'Caixa 3x3" na parede.');
+    if (lum) add2(g, 'p', o.tipo === 'luminaria_teto' ? 'Caixa 3x3" no teto (octogonal). Meça a distância até as duas paredes indicadas.' : 'Caixa 3x3" na parede.');
     var ap = altPadraoEl(o);
     if (ap != null) add2(g, 'p', 'Altura: do piso até o centro da caixa. Em branco vale a padrão, ' + fmt2(ap) + ' m; meça só se for diferente.');
   }
@@ -10386,7 +10504,7 @@ button:disabled{opacity:.38}
     for (var i = 0; i < nTrechos(t); i++) Lp += dist(t.pts[i], t.pts[i + 1]);
     [0, t.pts.length - 1].forEach(function (n) {
       var g = ligadoEmEl(t, n), qc = quedaCx(t, n);
-      if (g) ex.push('liga em ' + (cacheCod[g.e.id] || nomePontoEl(g.e).toLowerCase()) + (qc ? ' (' + (qc.z < qc.ze ? 'desce ' : 'sobe ') + fmt2(Math.abs(qc.ze - qc.z)) + ' m até a caixa)' : ''));
+      if (g) ex.push('liga em ' + (cacheCod[g.e.id] || nomePontoEl(g.e, true)) + (qc ? ' (' + (qc.z < qc.ze ? 'desce ' : 'sobe ') + fmt2(Math.abs(qc.ze - qc.z)) + ' m até a caixa)' : ''));
     });
     toast(nomeTubo(k) + ': ' + fmt2(Lp) + ' m' + (t.hs[0].h != null ? ', ' + altTxtEl(t.hs[0].h, true).replace('h ', 'altura ') : '') + (ex.length ? '; ' + ex.join('; ') : '') + (t.hs[0].h == null ? '. Meça a altura: do piso até embaixo.' : '.'), 5000, { rot: '↶ Desfazer', fn: desfazer });
   }
@@ -10410,7 +10528,7 @@ button:disabled{opacity:.38}
       J.forEach(function (j2) { if (j2.k === k) tx += '; ' + (j2.ponta ? 'emenda no' : 'sai do') + ' ' + codTubo(j2.k2); });
       [0, t.pts.length - 1].forEach(function (n) {
         var g = ligadoEmEl(t, n), qc = quedaCx(t, n);
-        if (g) tx += '; liga em ' + (cacheCod[g.e.id] || '?') + ' (' + nomePontoEl(g.e).toLowerCase() + (g.e.cx ? ', caixa ' + g.e.cx : '') + ')' + (qc ? ', ' + (qc.z < qc.ze ? 'desce ' : 'sobe ') + fmt2(Math.abs(qc.ze - qc.z)) + ' m até a caixa' : '');
+        if (g) tx += '; liga em ' + (cacheCod[g.e.id] || '?') + ' (' + nomePontoEl(g.e, true) + (g.e.cx ? ', caixa ' + g.e.cx : '') + ')' + (qc ? ', ' + (qc.z < qc.ze ? 'desce ' : 'sobe ') + fmt2(Math.abs(qc.ze - qc.z)) + ' m até a caixa' : '');
       });
       ['pr0', 'pr1'].forEach(function (ch) { if (t[ch]) tx += '; prumada ' + t[ch].nome + ' (' + txtSentido(t[ch].dir) + ')'; });
       if (t.obs) tx += '. ' + t.obs;
@@ -10425,14 +10543,24 @@ button:disabled{opacity:.38}
   // Resumo da elétrica: pontos por tipo, caixas e metros de eletroduto e eletrocalha.
   function linhasEletrica() {
     if (!sala) return [];
-    var L = [], c = {}, cx = {}, add = function (k) { c[k] = (c[k] || 0) + 1; };
-    var conta = function (e) { if (!ELEM[e.tipo] || !ELEM[e.tipo].ele) return; add(e.tipo === 'tomada' ? 'tomada_' + nivelEl(e) : e.tipo); if (e.cx) cx[e.cx] = (cx[e.cx] || 0) + 1; };
+    var L = [], c = {}, cx = {}, cir = {}, ordC = [], add = function (k) { c[k] = (c[k] || 0) + 1; };
+    var conta = function (e) {
+      if (!ELEM[e.tipo] || !ELEM[e.tipo].ele) return;
+      add(ehTUE(e) ? 'tue' : e.tipo === 'tomada' ? 'tug_' + nivelEl(e) : e.tipo);
+      if (e.cx) cx[e.cx] = (cx[e.cx] || 0) + 1;
+      var k = e.circ == null ? '' : String(e.circ).trim();
+      if (k && e.tipo !== 'interruptor' && e.tipo !== 'quadro') { if (!cir[k]) { cir[k] = { n: 0, p: 0 }; ordC.push(k); } cir[k].n++; if (e.pot > 0) cir[k].p += e.pot; }
+    };
     elementos().forEach(function (x) { conta(x.e); });
     amb.elems.forEach(conta);
     var P = NOMES_EL.filter(function (n) { return c[n[0]]; }).map(function (n) { return c[n[0]] + ' ' + (c[n[0]] > 1 ? n[2] : n[1]); });
     if (P.length) L.push('Elétrica: ' + P.join(', '));
     var C = ['4x2', '4x4', '3x3'].filter(function (k) { return cx[k]; });
     if (C.length) L.push('Caixas: ' + C.map(function (k) { return cx[k] + ' de ' + k; }).join(', '));
+    if (ordC.length) {
+      ordC.sort(function (a, b) { var x = parseFloat(a), y = parseFloat(b); return isFinite(x) && isFinite(y) && x !== y ? x - y : a < b ? -1 : a > b ? 1 : 0; });
+      L.push('Circuitos: ' + ordC.map(function (k) { return '-' + k + '- ' + cir[k].n + (cir[k].n > 1 ? ' pontos' : ' ponto') + (cir[k].p ? ', ' + Math.round(cir[k].p) + ' VA' : ''); }).join('; '));
+    }
     var tot = {}, ordem = [], J = null;
     (amb.tubos || []).forEach(function (t, k) {
       if (!ehEl(t)) return;
@@ -10446,11 +10574,11 @@ button:disabled{opacity:.38}
   }
   // IFC: classe e tipo de cada ponto elétrico.
   function classeEl(e) {
-    var cx = e.cx ? ' · caixa ' + e.cx : '';
+    var cx = e.cx ? ' · caixa ' + e.cx : '', tec = (e.teclas || 1) + ((e.teclas || 1) > 1 ? ' teclas' : ' tecla');
     switch (e.tipo) {
-      case 'tomada': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCOUTLETTYPE', pred: 'POWEROUTLET', nomeTipo: (e.nivel || e.alt != null ? 'Tomada ' + NIVEL_EL[nivelEl(e)].nome.toLowerCase() : 'Tomada') + cx };
-      case 'ponto_forca': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCOUTLETTYPE', pred: 'POWEROUTLET', nomeTipo: 'Ponto de força' };
-      case 'interruptor': return { c: 'IFCFLOWCONTROLLER', tipo: 'IFCSWITCHINGDEVICETYPE', pred: 'TOGGLESWITCH', nomeTipo: 'Interruptor ' + (e.teclas || 1) + ((e.teclas || 1) > 1 ? ' teclas' : ' tecla') + cx };
+      case 'tomada': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCOUTLETTYPE', pred: 'POWEROUTLET', nomeTipo: (e.uso === 'tue' ? 'TUE' : 'TUG') + (e.nivel || e.alt != null ? ' ' + NIVEL_EL[nivelEl(e)].nome.toLowerCase() : '') + cx };
+      case 'ponto_forca': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCOUTLETTYPE', pred: 'POWEROUTLET', nomeTipo: 'TUE' };
+      case 'interruptor': return { c: 'IFCFLOWCONTROLLER', tipo: 'IFCSWITCHINGDEVICETYPE', pred: 'TOGGLESWITCH', nomeTipo: 'Interruptor ' + (e.tint === 'p' ? 'paralelo ' : e.tint === 'i' ? 'intermediário ' : '') + tec + cx };
       case 'luminaria': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCLIGHTFIXTURETYPE', pred: 'DIRECTIONSOURCE', nomeTipo: 'Arandela' + cx };
       case 'luminaria_teto': return { c: 'IFCFLOWTERMINAL', tipo: 'IFCLIGHTFIXTURETYPE', pred: 'POINTSOURCE', nomeTipo: 'Luminária de teto' + cx };
       case 'quadro': return { c: 'IFCELECTRICDISTRIBUTIONPOINT', x: '.DISTRIBUTIONBOARD.,$' };
@@ -10458,8 +10586,11 @@ button:disabled{opacity:.38}
     return null;
   }
   function propsEl(e) {
-    return [['Nível', 'l', e.tipo === 'tomada' && (e.nivel || e.alt != null) ? NIVEL_EL[nivelEl(e)].nome : null], ['Caixa', 'l', e.cx ? e.cx + '"' : null],
-      ['Teclas', 'i', e.tipo === 'interruptor' ? e.teclas || 1 : null], ['Altura padrão (não medida)', 'b', e.alt == null && altPadraoEl(e) != null ? true : null]];
+    return [['Uso', 'l', e.tipo === 'tomada' ? (e.uso === 'tue' ? 'TUE' : 'TUG') : e.tipo === 'ponto_forca' ? 'TUE' : null], ['Aparelho', 'l', e.apar || null],
+      ['Nível', 'l', e.tipo === 'tomada' && (e.nivel || e.alt != null) ? NIVEL_EL[nivelEl(e)].nome : null], ['Caixa', 'l', e.cx ? e.cx + '"' : null],
+      ['Tipo de interruptor', 'l', e.tipo === 'interruptor' ? TINT[TINT[e.tint] ? e.tint : 's'].nome : null], ['Teclas', 'i', e.tipo === 'interruptor' ? e.teclas || 1 : null], ['Comando', 'l', e.cmd || null],
+      ['Circuito', 'l', e.circ ? String(e.circ) : null], ['Potência', 'r', e.pot > 0 ? e.pot : null], ['Unidade da potência', 'l', e.pot > 0 ? unPot(e) : null],
+      ['Altura padrão (não medida)', 'b', e.alt == null && altPadraoEl(e) != null ? true : null]];
   }
   function tipoTuboIfc(t) {
     if (ehEl(t)) return { c: 'IFCCABLECARRIERSEGMENTTYPE', n: sisTubo(t).nome + (t.bit ? ' ' + t.bit : ''), p: ehCalha(t) ? 'CABLETRAYSEGMENT' : 'CONDUITSEGMENT' };
@@ -11695,7 +11826,7 @@ button:disabled{opacity:.38}
     duplicar: duplicarPeca, mini: miniCaixa, direcao: direcaoFlange,
     flange: { pontos: pontosHidro, copiar: copiarFlanges, marca: hMarca, folha: folhaFlanges, em: flangeEm, caixas: caixasAgua, ponto: pontoFlange, peca: adicionarPecaHidro, descer: descerTubo },
     tubo: { vert: vertNo, altReg: altRegVert, regsCorte: function () { return projRegsCorte; }, criar: criarTubo, entrar: entrarModoTubo, em: tuboEm, juncoes: juncoesTubos, comp: compTubo, padrao: tbp, registro: adicionarRegTubo, virar: virarRegTubo, prumada: alternarPrumada, linhas: linhasTubos },
-    el: { pontos: pontosEl, queda: quedaCx, colocar: colocarPontoEl, carimbo: iniciarCarimbo, cod: codTubo, rot: rotTubo, linhas: linhasEletrodutos, resumo: linhasEletrica,
+    el: { pontos: pontosEl, queda: quedaCx, colocar: colocarPontoEl, carimbo: iniciarCarimbo, rotuloS: rotuloS, rotulo: rotuloPontoEl, dados: folhaDadosCarimbo, cod: codTubo, rot: rotTubo, linhas: linhasEletrodutos, resumo: linhasEletrica,
       padrao: altPadraoEl, nivel: nivelEl, classe: classeEl, tbe: tbe, fam: function () { return famTubo; }, rapida: alturaRapidaEl, ligado: ligadoEmEl, paredePerto: paredeMaisPerto, emTela: pontoElTela },
     pdf: gerarPDF, dxf: gerarDXF, ifc: gerarIFC, ifcResumo: resumoIFC, ifcGuid: ifcGuid, partesPeca: partesPeca, detalhes: abrirDetalhes, exportar: abrirExportar, levantamento: abrirLevantamento,
     adicionar: abrirAdicionar, novoAmbiente: novoAmbiente, abrirAmb: function (k) { abrirAmb(k); render(); },
