@@ -266,6 +266,20 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.27 (17/12/2026): tomada de piso
+
+Feita no chat do Claude (nuvem), em cima da v3.26 (commit 5dcfe72). Pedido do usuário ("as tomadas são na parede, salvo as tomadas de piso que são no piso"; "pode colocar as tomadas de piso").
+
+- **Item novo** `tomada_piso` em `amb.elems` (como a luminária de teto: `x`, `y`, amarração `am` em duas paredes), com `cx` ('4x2' | '4x4'), `uso` ('tue' ou ausente), `apar`, `circ`, `pot`. Entra na **mesma numeração** das tomadas de parede (TUG1… / TUE1…: `ehTom`, `sigEl`).
+- **Marcar:** "+ Adicionar" → Elétrica → "Tomada de piso"; toque no piso. No painel de marcar: botão TUG/TUE, caixa e "Circuito…".
+- **Símbolo** (`desenharTomadaPiso`, camada ELETRICA): o triângulo da tomada dentro de um quadrado (cheio na TUE). Rótulo como o das outras ("TUG3 -5- 100VA 4x2").
+- **Eletroduto:** a ponta liga na tomada de piso como nos outros pontos; embutido no piso chega direto (sem trecho de subida: `quedaCx` com folga de 12 cm); vindo do teto, desce até o piso.
+- **Texto e resumo:** "TUG3 Tomada de piso (piso): circuito 5, 100 VA, caixa 4x2…"; no resumo "1 TUG de piso" (a TUE de piso soma nas TUE).
+- **3D e IFC:** tampa da caixa rente ao piso (tamanho da placa 4x2 ou 4x4); `IfcFlowTerminal` + `IfcOutletType` POWEROUTLET, tipo "TUG de piso · caixa 4x2", propriedade Nível = "Piso".
+- Nada mudou no bloco do ERP nem nos dados dos levantamentos existentes.
+
+Testes (Chrome do ambiente do Claude, 390 px): t57 (23 verificações: marcar, numeração, TUE, detalhes, eletroduto no piso ligado, texto, DXF, 3D, IFC validado no IfcOpenShell) e todas as séries anteriores sem falha; levantamento antigo idêntico ao da v3.26 (DXF, PDF, SVG, painel, cálculos). **Não testado no iPhone.**
+
 ### v3.26 (17/12/2026): nomenclatura típica nos pontos elétricos
 
 Feita no chat do Claude (nuvem), em cima da v3.25 (commit 94a3433). Pedido do usuário: "os pontos elétricos sigam a nomenclatura típica"; a proposta foi mostrada na conversa e aprovada.
