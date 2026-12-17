@@ -217,7 +217,7 @@ button:disabled{opacity:.38}
     <button id="cliTopo" aria-label="Cliente: trocar ou abrir outro">Sem cliente</button>
   </div>
   <button id="btnConn">Conectar trena</button>
-  <button id="btnVersao" aria-label="Versão: buscar atualização">3.27</button>
+  <button id="btnVersao" aria-label="Versão: buscar atualização">3.28</button>
   <button id="btnMenu" aria-label="Trena e ajuda">⋯</button>
 </header>
 <div id="ambBarra">
@@ -314,6 +314,7 @@ button:disabled{opacity:.38}
       <p><b>Cortes:</b> cada linha de corte vira uma aba “Corte n”, montada a partir da planta. Em obra você só mede as alturas.</p>
       <p><b>Detalhes:</b> material, tipo de folha, aberto/fechado e outras propriedades ficam em “Detalhes”. Toque em ◎ ao lado de um campo para a trena preenchê-lo.</p>
       <p><b>IFC (BIM):</b> em Exportar → “IFC deste ambiente”, o ambiente sai como modelo 3D em IFC 2x3, em metros, para vincular no Revit (Inserir → Vincular IFC) ou abrir em outro programa BIM: paredes com os vãos, portas e janelas, pilares, vigas, piso, níveis, lajes, bancos, móveis, louças, caixas d’água, bombas, tubos por sistema e registros. O que não foi medido sai com o valor de partida e fica marcado nas propriedades (grupo “Equiper_Levantamento”). Piso e laje do teto têm espessura convencional (12 cm), como no corte. A planta sai como na tela (sem espelhar).</p>
+      <p><b>Catálogo do Revit:</b> no Revit, aba Equiper EL → “Catálogo para o app” grava um arquivo com as famílias e os tipos do projeto (tomadas, interruptores, luminárias, quadros, portas, janelas, eletrodutos, eletrocalhas, paredes, tubos…). Mande o arquivo para o celular e, aqui, Exportar → Catálogo do Revit → “Importar o catálogo”. Ele fica só neste aparelho; importar outro troca o anterior. Nas próximas versões, cada ponto vai poder levar a família e o tipo do Revit, para o levantamento entrar no Revit como elementos de verdade.</p>
       <p><b>Vista 3D:</b> o botão “3D”, ao lado das abas de planta e cortes, levanta o ambiente: paredes na altura do pé-direito, portas e janelas, bancos, equipamentos e peças da biblioteca. Arraste para girar, use dois dedos para aproximar. As paredes do lado de quem olha ficam baixas para mostrar o interior. “Imagem” gera uma figura para mandar ao cliente.</p>
       <p><b>Planta geral:</b> em ≡ → “Planta geral: juntar os cômodos”, os ambientes do cliente aparecem juntos. Toque na bolinha da porta de um cômodo e depois na porta do cômodo vizinho: o segundo vem encaixar no primeiro. Um cômodo pode ter várias portas encaixadas, em qualquer ordem. As portas ficam alinhadas e a parede entre os cômodos engrossa ou afina para o conjunto fechar; a parede externa sai alinhada na fachada. Ponto laranja = portas que não fecham (confira a distância delas). Tocar numa porta já encaixada mostra a parede que ficou e deixa desfazer só aquele encaixe. Arrastar move o grupo, “Girar 90°” gira, “Soltar” desfaz os encaixes do cômodo. A planta geral entra no PDF com a área de cada cômodo e o total.</p>
       <p><b>Biblioteca de arquitetura:</b> toque na parede → “+ Item” → grupos “Biblioteca” (banheiro, cozinha e serviço, sala e quarto). As peças nascem com medida padrão; “↻ 90°” gira e “Afast.” afasta da parede. Para mover uma peça, toque nela e arraste: ela vai para qualquer lugar do cômodo, como posição de croqui, e passa a pertencer à parede mais próxima. Se o “Canto” ou o “Afast.” já foram medidos, a peça só anda no sentido que não foi medido. Na planta, a peça mais alta fica por cima (a mesa cobre a cadeira); para mudar, meça ou digite a “Alt. peça”. As medidas da peça (largura × profundidade e altura) aparecem dentro dela quando cabem — aproxime o desenho — e ao lado quando ela está selecionada; em cinza enquanto forem a medida padrão.</p>
@@ -378,11 +379,12 @@ button:disabled{opacity:.38}
 <input id="arqFoto" type="file" accept="image/*" capture="environment" hidden>
 <input id="arqGaleria" type="file" accept="image/*" hidden>
 <input id="arqImport" type="file" accept=".json,application/json" hidden>
+<input id="arqCatalogo" type="file" accept=".json,application/json" hidden>
 
 <script>
 (function () {
   'use strict';
-  var VERSAO = '3.27';
+  var VERSAO = '3.28';
   var $ = function (id) { return document.getElementById(id); };
 
   /* =====================================================================
@@ -9389,6 +9391,7 @@ button:disabled{opacity:.38}
       botao(ga, 'Backup do levantamento (.json)', function () { prepararBackup(this); });
       botao(ga, 'Importar um backup', function () { $('arqImport').value = ''; $('arqImport').click(); });
       add2(ga, 'p', 'Os dados ficam só neste aparelho. Faça um backup ao fim de cada obra.');
+      grupoCatalogo(c);
     });
   }
   /* =====================================================================
@@ -10685,6 +10688,118 @@ button:disabled{opacity:.38}
     for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Blob([a], { type: mime });
   }
+  /* =====================================================================
+     CATÁLOGO DO REVIT (desde a v3.28): famílias e tipos de um projeto do Revit, gravados pelo botão “Catálogo para o app”
+     da aba Equiper EL (pacote AutomacoesRevit2025 v914 em diante; formato "equiper-catalogo-revit", versão 1).
+     Fica só neste aparelho (localStorage), fora dos levantamentos, dos backups e do ERP: o repositório é público.
+     Etapa 1 do caminho Revit ⇄ app: por enquanto só importa e mostra. Escolher a família de cada ponto e importar o
+     levantamento no Revit vêm nas próximas etapas.
+     ===================================================================== */
+  var CH_CATALOGO = 'equiper-catalogo-revit';
+  var GRUPOS_CAT = [['tomada', 'Tomadas'], ['interruptor', 'Interruptores'], ['luminaria', 'Luminárias'], ['quadro', 'Quadros'], ['dados', 'Dados e telefone'],
+    ['eletroduto', 'Eletrodutos'], ['eletrocalha', 'Eletrocalhas'], ['porta', 'Portas'], ['janela', 'Janelas'], ['parede', 'Paredes'], ['laje', 'Lajes'],
+    ['peca_sanitaria', 'Peças sanitárias'], ['equipamento', 'Equipamentos'], ['registro', 'Registros e acessórios'], ['tubo', 'Tubos']];
+  var HOSP_CAT = { parede: 'na parede', piso: 'no piso', teto: 'no teto', telhado: 'no telhado', face: 'em face', hospedeiro: 'hospedeira', plano: 'plano de trabalho', nivel: 'no nível', dois_niveis: 'entre níveis', linha: 'por linha' };
+  function lerCatalogo() { try { var o = JSON.parse(localStorage.getItem(CH_CATALOGO) || 'null'); return o && Array.isArray(o.itens) && o.itens.length ? o : null; } catch (e) { return null; } }
+  function normalizarCatalogo(o) {
+    if (!o || o.formato !== 'equiper-catalogo-revit' || !Array.isArray(o.itens)) return null;
+    var tx = function (v) { return v == null ? '' : String(v).trim().slice(0, 200); };
+    var nm = function (v) { return typeof v === 'number' && isFinite(v) && v > 0 && v < 1000 ? Math.round(v * 1000) / 1000 : null; };
+    var itens = [], visto = {};
+    o.itens.forEach(function (x) {
+      if (!x || typeof x !== 'object') return;
+      var it = { grupo: tx(x.grupo), categoria: tx(x.categoria), cat: tx(x.cat), familia: tx(x.familia), tipo: tx(x.tipo), hosp: tx(x.hosp) };
+      if (!it.grupo || !(it.familia || it.tipo)) return;
+      var k = it.grupo + '|' + it.familia + '|' + it.tipo;
+      if (visto[k]) return;
+      visto[k] = 1;
+      ['larg', 'alt', 'esp'].forEach(function (c) { var v = nm(x[c]); if (v != null) it[c] = v; });
+      itens.push(it);
+    });
+    if (!itens.length) return null;
+    return { formato: o.formato, versao: +o.versao || 1, pacote: tx(o.pacote), projeto: tx(o.projeto), gerado: tx(o.gerado), importado: Date.now(), itens: itens };
+  }
+  // Grava o catálogo do texto do arquivo; devolve o catálogo gravado ou o aviso (texto) do que deu errado.
+  function importarCatalogoTexto(txt) {
+    var o = null;
+    try { o = JSON.parse(txt); } catch (e) {}
+    var c = normalizarCatalogo(o);
+    if (!c) return o && (o.formato === 'equiper-medicao' || o.ambientes) ? 'Esse arquivo é um backup de levantamento. Para ele, use “Importar um backup”.'
+      : 'Arquivo não reconhecido. Use o arquivo gravado pelo botão “Catálogo para o app” da aba Equiper EL do Revit.';
+    try { localStorage.setItem(CH_CATALOGO, JSON.stringify(c)); } catch (e) { return 'Não deu para guardar o catálogo neste aparelho (memória cheia?).'; }
+    return c;
+  }
+  function aoImportarCatalogo() {
+    var f = $('arqCatalogo').files && $('arqCatalogo').files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var r = importarCatalogoTexto(fr.result);
+      if (typeof r === 'string') { toast(r, 5000); return; }
+      abrirExportar();
+      toast('Catálogo do Revit importado: ' + r.itens.length + (r.itens.length > 1 ? ' itens' : ' item') + (r.projeto ? ' (' + r.projeto + ')' : '') + '.' + (r.versao > 1 ? ' O catálogo é de uma versão mais nova do pacote: atualize o app.' : ''), 4500);
+    };
+    fr.readAsText(f);
+  }
+  function quandoCatalogo(c) { var g = c.gerado || ''; return /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(g) ? dataBR(g.slice(0, 10)) + ' ' + g.slice(11, 16) : g; }
+  function descrCatalogo(c) {
+    return (c.projeto ? 'Projeto “' + c.projeto + '”' : 'Projeto sem nome') + ' · ' + c.itens.length + (c.itens.length > 1 ? ' itens' : ' item') +
+      (c.gerado ? ' · gravado no Revit em ' + quandoCatalogo(c) : '') + (c.pacote ? ' (pacote ' + c.pacote + ')' : '') + '.';
+  }
+  function contaCatalogo(c) {
+    var n = {};
+    c.itens.forEach(function (x) { n[x.grupo] = (n[x.grupo] || 0) + 1; });
+    return n;
+  }
+  function resumoCatalogo(c) {
+    var n = contaCatalogo(c), p = [], conh = {};
+    GRUPOS_CAT.forEach(function (g) { conh[g[0]] = 1; if (n[g[0]]) p.push(g[1] + ' ' + n[g[0]]); });
+    var outros = 0;
+    Object.keys(n).forEach(function (k) { if (!conh[k]) outros += n[k]; });
+    if (outros) p.push('Outros ' + outros);
+    return p.join(' · ');
+  }
+  function linhaCatalogo(x) {
+    var p = [x.familia || '—', x.tipo || '—'];
+    if (HOSP_CAT[x.hosp]) p.push(HOSP_CAT[x.hosp]);
+    if (x.larg && x.alt) p.push(fmt2(x.larg) + ' × ' + fmt2(x.alt));
+    if (x.esp) p.push('espessura ' + fmt2(x.esp));
+    return p.join(' · ');
+  }
+  function grupoCatalogo(c) {
+    var g = grupo(c, 'Catálogo do Revit'), cat = lerCatalogo();
+    if (cat) {
+      add2(g, 'p', descrCatalogo(cat));
+      add2(g, 'p', resumoCatalogo(cat));
+      botao(g, 'Ver o catálogo', verCatalogo);
+    } else add2(g, 'p', 'Nenhum catálogo carregado. No Revit, aba Equiper EL → “Catálogo para o app” grava o arquivo com as famílias e os tipos do projeto; mande para o celular e importe aqui.');
+    botao(g, cat ? 'Importar o catálogo (troca este)' : 'Importar o catálogo', function () { $('arqCatalogo').value = ''; $('arqCatalogo').click(); });
+    if (cat) {
+      var b = botao(g, 'Apagar o catálogo', function () {
+        if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'Toque de novo para apagar'; return; }
+        try { localStorage.removeItem(CH_CATALOGO); } catch (e) {}
+        abrirExportar(); toast('Catálogo apagado deste aparelho.', 2500);
+      });
+    }
+    add2(g, 'p', 'Fica só neste aparelho: não vai no backup, no PDF nem no ERP. Nas próximas versões, cada ponto vai poder levar a família e o tipo do Revit.');
+  }
+  function verCatalogo() {
+    var cat = lerCatalogo();
+    if (!cat) { abrirExportar(); return; }
+    folha('Catálogo do Revit', function (c) {
+      add2(grupo(c, null), 'p', descrCatalogo(cat));
+      var conh = {};
+      GRUPOS_CAT.concat([['', 'Outros']]).forEach(function (gr) {
+        var L = cat.itens.filter(function (x) { return gr[0] ? x.grupo === gr[0] : !conh[x.grupo]; });
+        if (gr[0]) conh[gr[0]] = 1;
+        if (!L.length) return;
+        var g = grupo(c, gr[1] + ' (' + L.length + ')');
+        L.forEach(function (x) { add2(g, 'p', linhaCatalogo(x), 'cat-it'); });
+      });
+      botao(grupo(c, null), '‹ Voltar para Exportar', abrirExportar);
+    });
+  }
+
   function aoImportar() {
     var f = $('arqImport').files && $('arqImport').files[0];
     if (!f) return;
@@ -11560,6 +11675,7 @@ button:disabled{opacity:.38}
   ['pointerdown', 'touchend', 'click'].forEach(function (n) { document.addEventListener(n, destravarSom, true); });
   renderSom();
   $('arqImport').addEventListener('change', aoImportar);
+  $('arqCatalogo').addEventListener('change', aoImportarCatalogo);
   window.addEventListener('resize', function () { if (ed) edAjustar(); if (gv) gerRender(); if (v3) ajustar3D(); if (!arrasto) render(); });
 
   /* =====================================================================
@@ -11826,6 +11942,7 @@ button:disabled{opacity:.38}
 
   // ganchos usados só nos testes
   window.__app = {
+    catalogo: { ler: lerCatalogo, importar: importarCatalogoTexto, ver: verCatalogo, resumo: function () { var c = lerCatalogo(); return c ? resumoCatalogo(c) : ''; }, linha: linhaCatalogo },
     processar: processar, ajustar: ajustar, analisar: analisar, conflitos: conflitos, desvioPres: desvioPres, interpretar: interpretar,
     estado: function () { return { lev: lev, amb: amb, sala: sala, sel: sel, aba: aba, modo: modo, vista: vista, pendente: pendente, historico: historico.length }; },
     desenhar: function (pontos) { traco = null; terminarTraco(pontos); },

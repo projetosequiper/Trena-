@@ -266,6 +266,20 @@ Feita no Claude Code (Windows), em cima da v1.3 trazida do GitHub (`git pull`). 
 
 Testes da v1.4 (navegador do Claude Code, 375 px): sauna seca em trapézio com banco aberto de 2 níveis e banco fechado (recorte nos cantos), aquecedor a 30° com afastamento, porta com visor (vidro 0,18 m²), piso 0,12 m acima; sauna a vapor 2,40 × 2,00 × 2,30 com caimento 10% (mínimo 2,06 m, volume 9,92 m³ conferido à mão, teórico 12,58 m³), entrada de vapor sob o banco e em nicho; cortes das duas; folhas de Detalhes e Alturas; espessura em todas as paredes no primeiro toque; PDF de 6 ambientes (texto ao lado do carimbo). **Ainda não testado no iPhone.**
 
+### v3.28 (17/12/2026): catálogo do Revit (etapa 1 do caminho Revit ⇄ app)
+
+Feita no chat do Claude (nuvem), em cima da v3.27 (commit 14a63aa), junto com o pacote AutomacoesRevit2025 v914, que ganhou o botão "Catálogo para o app" (aba Equiper EL, painel "App Medição").
+
+- **Arquivo** (formato `equiper-catalogo-revit`, versão 1, gravado pelo Revit): `{ formato, versao, pacote, projeto, gerado, itens: [ { grupo, categoria, cat, familia, tipo, hosp, larg?, alt?, esp? } ] }`. `grupo`: tomada, interruptor, luminaria, quadro, dados, porta, janela, peca_sanitaria, equipamento, registro, eletroduto, eletrocalha, parede, laje, tubo. `hosp`: parede, piso, teto, telhado, face, hospedeiro, plano, nivel, dois_niveis, linha, sistema, outro. Medidas em metros (porta e janela: largura e altura; parede e laje: espessura).
+- **Importar:** Exportar → grupo "Catálogo do Revit" → "Importar o catálogo" (input `#arqCatalogo`, `aoImportarCatalogo`, `importarCatalogoTexto`). `normalizarCatalogo` lê só o que entende (textos até 200 letras, medidas positivas), tira repetidos, recusa arquivo sem itens válidos e avisa quando é um backup de levantamento. Versão de formato maior que 1: lê assim mesmo e avisa para atualizar o app.
+- **Guardado só no aparelho:** `localStorage['equiper-catalogo-revit']` (`lerCatalogo`). Não entra no levantamento, no backup, no PDF nem no ERP (o repositório é público). Importar outro troca o anterior; "Apagar o catálogo" pede um segundo toque.
+- **Mostrar:** descrição (projeto, número de itens, quando foi gravado no Revit, versão do pacote), resumo por grupo e "Ver o catálogo" (folha com os grupos na ordem e cada item como "família · tipo · onde se apoia · medidas"); grupo desconhecido vai em "Outros".
+- Hooks novos para teste: `window.__app.catalogo` (`ler`, `importar`, `ver`, `resumo`, `linha`). Ajuda: parágrafo "Catálogo do Revit". Nada mudou no bloco do ERP nem nos dados dos levantamentos.
+
+Testes (Chrome do ambiente do Claude, 390 px): t58 (29 verificações, com um catálogo gerado pelo próprio código do pacote v914) e todas as séries anteriores sem falha; levantamento antigo idêntico ao da v3.27. **Não testado no iPhone nem com um arquivo gravado de verdade pelo Revit.**
+
+**Próximas etapas (não feitas):** escolher no app a família e o tipo de cada ponto (padrão por tipo de ponto, troca ponto a ponto em "Detalhes") e o comando do Revit que importa o levantamento como elementos nativos (pergunta quais plantas, casa dois cantos, prévia antes de criar).
+
 ### v3.27 (17/12/2026): tomada de piso
 
 Feita no chat do Claude (nuvem), em cima da v3.26 (commit 5dcfe72). Pedido do usuário ("as tomadas são na parede, salvo as tomadas de piso que são no piso"; "pode colocar as tomadas de piso").
